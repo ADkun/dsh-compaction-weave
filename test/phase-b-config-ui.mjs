@@ -552,7 +552,7 @@ for (const language of ['zh', 'en']) {
         assert.equal(control.props.value, 'true');
         assert.deepEqual(control.children.map(o => o.props.value), ['true', 'false']);
       }
-      assert.equal(h.field('weave-session-memory-enabled')?.props?.checked, false);
+      assert.equal(h.field('weave-session-memory-mode')?.props?.value, 'off');
 
       const pageText = textOf(h.render());
       assert.match(pageText, language === 'zh' ? /0 前缀缓存失效/ : /0 prefix-cache invalidation/);

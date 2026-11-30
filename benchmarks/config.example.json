@@ -1,0 +1,43 @@
+{
+  "profile": "quick",
+  "reasoningEffort": "high",
+  "concurrency": 2,
+  "arms": ["uncompressed", "dsh-basic", "weave"],
+  "sessionMemory": false,
+  "sampling": "curated",
+  "seed": 42,
+  "budgetUsd": 25.0,
+  "models": [
+    {
+      "id": "gpt-primary",
+      "label": "GPT Model (OpenAI-compatible)",
+      "baseUrl": "https://api.openai.com/v1",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "model": "gpt-4.1",
+      "contextWindow": 200000,
+      "priceInput": 2.0,
+      "priceCached": 0.5,
+      "priceOutput": 8.0
+    },
+    {
+      "id": "deepseek-paired",
+      "label": "DeepSeek Model (Paired Comparison)",
+      "baseUrl": "https://api.deepseek.com/v1",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "model": "deepseek-chat",
+      "contextWindow": 131072,
+      "priceInput": 0.27,
+      "priceCached": 0.07,
+      "priceOutput": 1.1
+    }
+  ],
+  "judge": {
+    "baseUrl": "https://api.deepseek.com/v1",
+    "apiKeyEnv": "DEEPSEEK_API_KEY",
+    "model": "deepseek-chat",
+    "contextWindow": 128000,
+    "priceInput": 0.27,
+    "priceCached": 0.07,
+    "priceOutput": 1.1
+  }
+}

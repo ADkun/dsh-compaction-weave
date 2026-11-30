@@ -10,4 +10,7 @@ coverage/
 !.env.example
 .DS_Store
 Thumbs.db
-/vedio/
+/video/
+benchmarks/.cache/
+benchmarks/runs/
+benchmarks/.venv*/

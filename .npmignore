@@ -1,0 +1,14 @@
+.local/
+benchmarks/
+dist/
+test/
+scripts/
+coverage/
+video/
+.github/
+.claude/
+*.log
+*.tgz
+*.zip
+.env
+.env.*

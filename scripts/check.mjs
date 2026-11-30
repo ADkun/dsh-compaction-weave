@@ -18,6 +18,11 @@ for(const entry of Object.values(pkg.exports)) {
   else assert.ok(fs.statSync(path.join(projectRoot,entry)).isFile(),'Missing export '+entry);
 }
 const files=filesUnder(projectRoot,sourceEntries),errors=[];
+assert.equal(files.includes('scripts/acon-prompt-eval.mjs'),false,'Release source payload must exclude scripts/acon-prompt-eval.mjs');
+assert.equal(files.includes('scripts/phase2-v070-experiments.mjs'),false,'Release source payload must exclude scripts/phase2-v070-experiments.mjs');
+for(const forbiddenPrefix of ['.local/','dist/','video/']) {
+  assert.equal(files.some((f)=>f.startsWith(forbiddenPrefix)),false,`Release source payload must exclude ${forbiddenPrefix}`);
+}
 const secret=/\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/;
 const personal=/[A-Z]:[/\\]Users[/\\](?!Public\b|Default\b)[^/\\\s]+[/\\]|\/home\/(?!user\/)[^/\s]+\//i;
 for(const relative of files) {

@@ -1,22 +1,91 @@
 [简体中文](../testing.md) · [English](testing.md)
 
-# DSH Compaction Weave Testing Record (`0.6.0`)
+# DSH Compaction Weave Testing Record (`0.7.0`)
 
-## 0.6.0 Stable Release Validation & Live Three-Way Comparison (Validated 2026-11-28; Live Capture 2026-11-25)
+## 0.7.0 Stable Release Validation & Bounded Phase 2 Experiment Decisions (2026-11-29)
 
-Under Windows / Node.js `v24.19.0`, `0.6.0` completes the 6-layer acyclic `lib/audit/` split, 8-domain `lib/engine/` modularization, pure-JS BM25F multi-field archive search (`history-search.js`), lossless Node.js 24 `zstd` archiving and storage governance, deterministic relative date grounding, Tier-4 salient prose previews, workspace file re-injection credential/unclosed-PEM redaction (`+4 KiB` bounded lookahead), `auditCoverageScope: 'recent'` (with conflict redlines globally enforced), DSH Desktop `0.2.3-alpha.2+` `webserver/index-inject` random token + non-owner `403` enforcement, `threadId` + `(dev, ino)` multi-worker lock reclamation, and `history_read` normalization of `null`/blank optional arguments under strict tool-calling schemas:
+Under Windows / Node.js `v24.19.0`, `0.7.0` delivers dispatch-level `ctx.llm.stream` billing accounting, in-memory `stage-trace` reason attribution, unified `coveredSeqs`-scoped `session-memory` invalidation, unified physical `[L#]` line coordinates with `history_read` line/pattern slicing (including GPT strict JSON Schema default compatibility), Tier-Test / Tier-Build previews, strict incremental `context_compact` guarding, 3 hot-savable Settings experience presets, and dynamic single-span checkpoint sizing (`DEFAULT_DYNAMIC_CHECKPOINT_ESTIMATE = true`):
 
 | Verification gate | Scope & conditions | Result | Reference |
 | --- | --- | --- | --- |
-| **Static & DAG topology (`npm run check`)** | `289` release files, package `0.6.0`, syntax, links, install examples, secrets, and module DAG | **91 non-client ESM modules, 0 cycles passed** | [../../scripts/check.mjs](../../scripts/check.mjs) |
-| **Offline unit suites (`npm test`)** | Separate child processes + isolated temp `DSH_HOME` | **104 suites, 1,605 checks passed, 0 failures** | [../../test/v060-audit-hardening.mjs](../../test/v060-audit-hardening.mjs), [../../test/v060-hardening-regressions.mjs](../../test/v060-hardening-regressions.mjs) |
-| **DSH `0.2.2-rc.1` host integration** | Real DSH `Session`, capacity, multi-gen prefix cache, and native `.rollback` transactions | **112 suites, 1,737 checks passed, 0 failures** | — |
-| **DSH `0.2.2-rc.3` host integration** | Real DSH `Session`, capacity, multi-gen prefix cache, and native `.rollback` transactions | **112 suites, 1,737 checks passed, 0 failures** | — |
-| **Clean release packaging (`npm run pack:release`)** | Generates `dist/dsh-compaction-weave-0.6.0.tgz`, `dsh-compaction-weave.tgz`, source tarball, and `SHA256SUMS.txt` | Payload matches `package.json.files` whitelist cleanly | [../../scripts/release.mjs](../../scripts/release.mjs) |
+| **Static & DAG topology (`npm run check`)** | `295` release files, package `0.7.0`, excluded eval scripts, links, secrets, and module DAG | **91 non-client ESM modules, 0 cycles passed** | [../../scripts/check.mjs](../../scripts/check.mjs) |
+| **Offline unit suites (`npm test`)** | Separate child processes + isolated temp `DSH_HOME` | **110 suites, 1,672 checks passed, 0 failures** | [../../test/phase0-v070-foundations.mjs](../../test/phase0-v070-foundations.mjs), [../../test/phase1-v070-experience.mjs](../../test/phase1-v070-experience.mjs), [../../test/phase2-v070-experiments.mjs](../../test/phase2-v070-experiments.mjs), [../../test/v070-p0-audit-realworld.mjs](../../test/v070-p0-audit-realworld.mjs), [../../test/v070-r3-prerelease-fixes.mjs](../../test/v070-r3-prerelease-fixes.mjs) |
+| **Real DSH host integration (`npm run test:host`)** | Dual local DSH host runtimes via `--host-modules` (`0.2.2-rc.3` & `0.2.3-alpha.2`) | **All 8 host integration suites (132 cases) passed on both `0.2.2-rc.3` and `0.2.3-alpha.2`** | [../../.github/workflows/ci.yml](../../.github/workflows/ci.yml) |
+| **Clean release packaging (`npm run pack:release`) & extracted source test** | `dist/dsh-compaction-weave-0.7.0.tgz`, `dsh-compaction-weave.tgz`, source tarball, `SHA256SUMS.txt`, and fresh temp extract re-run | **Clean allowlist + standalone extracted `check` & `test` passed** | [../../scripts/release.mjs](../../scripts/release.mjs) |
 
 ---
 
-### Three-System Distortion-Free Live Gateway Comparison (`Weave 0.6.0` vs `dsh-basic` vs latest `billion-context`, 2026-11-25 Single-Run Observations)
+## `v0.7.0` Open Reproducible Benchmark Harness & Upstream Dataset Provenance (`benchmarks/`)
+
+To let community reviewers and maintainers independently verify `v0.7.0` across long-horizon memory, multi-turn instruction following, multi-file engineering fixes, tool-heavy loops, and prompt-injection defenses, the repository now includes a model-agnostic open benchmark harness under `benchmarks/` (excluded from release npm/source tarballs via `scripts/files.mjs`).
+
+> **Live Evaluation Status**: Full `v0.7.0` multi-model / multi-arm live benchmark evaluation using this harness is **currently running**; raw artifacts and **Metrics v2** summaries will be appended here once complete, with zero placeholder or extrapolated metrics beforehand.
+
+### 1. Authoritative Upstream Datasets & Licenses (`P0` + `B01–B11`)
+
+Except for `P0` and `B04` (which run self-contained generators derived from repository sources), all 10 external benchmarks are downloaded verbatim from their official HuggingFace or GitHub upstream repositories at runtime via `node benchmarks/cli.mjs prepare` into the gitignored `benchmarks/.cache/` directory (never hand-edited or bundled into tarballs). Sampling profiles and curated subsets are declared in `benchmarks/manifests/curated.json`:
+
+| ID | Benchmark | Tier / Runtime | Official Upstream Dataset Source | License | Focus & Scoring Mode |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `P0` | **Smoke Calibration** | Tier 0 (no Docker) | Built-in protocol & rule-override generator (`curated: ["smoke-04"]`) | MIT | Key/value overrides, parenthetical negation scoping, retired-rule convergence (continuous) |
+| `B01` | **LongMemEval** | Tier 1 (no Docker) | HuggingFace: [`xiaowu0162/longmemeval-cleaned`](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) (`longmemeval_s_cleaned.json`) | MIT | Cross-span long-horizon conversational fact recall (binary) |
+| `B02` | **ComplexIF / Multi-IF** | Tier 1 (no Docker) | HuggingFace: [`Tongyi-CCAI/Complex-IF`](https://huggingface.co/datasets/Tongyi-CCAI/Complex-IF) (`EIFBench/data/sorted_dialogue450.json`) | Apache-2.0 | Multi-turn nested instruction & formatting fidelity (continuous) |
+| `B03` | **Compact-Bench** | Tier 1 (no Docker) | HuggingFace: [`caijanfeng/compact-bench`](https://huggingface.co/datasets/caijanfeng/compact-bench) (`e2/sessions.jsonl`) | Apache-2.0 | Dedicated context-compaction information retention (continuous) |
+| `B04` | **CompactionBench (Workspace Multi-Stage)** | Tier 1 (no Docker) | Built-in multi-stage workspace codebase audit builder | MIT | Multi-generation source/log compaction & rule survival (continuous) |
+| `B05` | **Terminal-Bench** | Tier 2 (Docker) | GitHub: [`harbor-framework/terminal-bench`](https://github.com/harbor-framework/terminal-bench) | Apache-2.0 | Containerized terminal engineering tasks, WAL ordering & debugging (binary + Partial Credit) |
+| `B06` | **SWE-bench Verified** | Tier 2 (Docker) | HuggingFace: [`princeton-nlp/SWE-bench_Verified`](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified) | MIT | Human-verified real GitHub repository issue resolution (binary + Partial Credit) |
+| `B07` | **Multi-SWE-bench (Mini)** | Tier 2 (Docker) | HuggingFace: [`ByteDance-Seed/Multi-SWE-bench_mini`](https://huggingface.co/datasets/ByteDance-Seed/Multi-SWE-bench_mini) | Apache-2.0 | Polyglot (Rust / TypeScript / Go) coding fixes (binary + Partial Credit) |
+| `B08` | **SWE-bench Pro** | Tier 2 (Docker) | HuggingFace: [`ScaleAI/SWE-bench_Pro`](https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro) | Apache-2.0 | High-difficulty multi-file long-context software engineering (binary + Partial Credit) |
+| `B09` | **AppWorld** | Tier 3 (Python venv) | GitHub: [`stonybrooknlp/appworld`](https://github.com/stonybrooknlp/appworld) | Apache-2.0 | Multi-app stateful API orchestration & scripting (binary + Partial Credit) |
+| `B10` | **tau2-bench** | Tier 3 (Python venv) | GitHub: [`sierra-research/tau2-bench`](https://github.com/sierra-research/tau2-bench) | MIT | Dual-control tool-policy consistency & refusal guardrails (`kTrials = 2`, binary) |
+| `B11` | **BrowseComp-Plus** | Tier 3 (no Docker) | HuggingFace: [`Tevatron/browsecomp-plus`](https://huggingface.co/datasets/Tevatron/browsecomp-plus) | MIT | Long-context web retrieval & untrusted prompt-injection isolation (binary) |
+
+### 2. Reproducible Sampling & **Metrics v2** Anti-Distortion Invariants
+
+The harness (`benchmarks/cli.mjs`, `benchmarks/lib/scheduler.mjs`, `benchmarks/lib/report.mjs`) prints the exact sampling parameters and `taskIds` at the top of every JSON/Markdown report, with per-model concurrency scheduling, HTTP 429 backoff, and lock-protected billing telemetry (`billing-events.jsonl`):
+
+- **Three Transparent Sampling Modes**:
+  - `--sampling curated` *(default)*: Curated subset from `benchmarks/manifests/curated.json` prioritizing context-heavy multi-file/long-log tasks while excluding trivial 5-step tasks and broken upstream images (`smoke` / `quick` / `full` profiles).
+  - `--sampling random --seed <int> --limit <N>`: Deterministic `mulberry32` PRNG shuffle over the full cached upstream dataset pool — identical seeds produce identical blind-test task lists.
+  - `--sampling custom --tasks <id1,id2,...>`: Deterministic execution on exact user-selected task IDs.
+- **Four Mandatory Metrics v2 Invariants (`benchmarks/lib/metrics.mjs`, `1e-6` tolerance)**:
+  1. **Paired Macro Retention (`Macro %`) + `Δ pp`**: Computed strictly over tasks where both `uncompressed` and the evaluated arm finished (`status === 'completed'`): $\text{Macro Retention \%} = \frac{\text{pairedArmAcc}}{\text{pairedBaseAcc}} \times 100$. When `pairedBaseAcc === 0`, `macroRetentionPct` is emitted as `null` (`N/A (Floor)`) and excluded from Pareto effective-signal averages (never inflated to `100%`); when `0 < pairedBaseAcc < 15`, `[Low-Base]` flags `Δ pp` as the primary metric.
+  2. **Side-by-Side Attempted Disclosure**: Reports `Completed %`, `Attempted %` (incomplete/timed-out/blocked tasks = `0`), and `Attempted Retention %`, marking incomplete arms with `⚠️` to prevent survivorship bias.
+  3. **2×2 Paired Flip & Baseline-Solved Fidelity**: Binary benchmarks disclose `1→1 / 1→0 / 0→1 / 0→0` and `keep / (keep + regress)`; continuous benchmarks disclose `↑ / = / ↓ / 0`; Docker/agent suites include `subtestsPassed / subtestsTotal` Partial Credit alongside KV Cache telemetry (`CompSelf%` / `R1%` / `R2-R6%`).
+  4. **Three Hard Pre-Report Assertions**: Report generation aborts with a hard error if `pairedBaseAcc === 0 ⇒ macroRetentionPct !== null`, exact ties deviate from `100%`, or improvements above baseline fail `macroRetentionPct > 100`.
+
+```bash
+# Inspect upstream URLs, local cache status, and dataset licenses
+node benchmarks/cli.mjs prepare --list
+
+# Fetch lightweight Tier-1 / Tier-3 JSON datasets (B01, B02, B03, B11)
+node benchmarks/cli.mjs prepare --benchmarks B01,B02,B03,B11
+
+# Run curated quick evaluation or deterministic random-seed blind testing
+node benchmarks/cli.mjs run --config benchmarks/my-config.json --profile quick --sampling curated
+node benchmarks/cli.mjs run --config benchmarks/my-config.json --benchmarks B01,B02 --sampling random --seed 2026 --limit 5
+
+# Strictly read-only offline Metrics v2 report regeneration
+node benchmarks/cli.mjs report --results-dir path/to/results --ledger path/to/billing-ledger.json --out-dir benchmarks/runs/my-report
+```
+
+---
+
+### Phase 2 Bounded Experiments & Default-Lock Summary (Honest Small-Sample Reporting)
+
+- **Experiment 1 (Dynamic single-span checkpoint estimate — promoted to default `true`)**:
+  - 80 offline trajectories: `baselineCacheSelected: 16/80` → `dynamicCacheSelected: 48/80` (rescuing all 32 `insufficient-saving` cases), `extraPaidFallbackCount: 0` (`0%`), `+368.03%` retained prefix tokens, and **`-5.21%` net billed tokens**.
+  - Paired live run (`deepseek/deepseek-flash` × 6 + `auto/gpt-6.1-sol` × 6, 12 interleaved pairs, `usageMissing = 0`): control triggered `0/12` cache-preserving compactions, treatment triggered **`12/12`** dynamic cache-preserving compactions with **`12/12`** full untouched-prefix survival, **`0/12` (`0%`)** extra fallback, **`48/48` vs `48/48`** accuracy, **`-3.57%`** total USD (`-6.77%` post-warmup USD), **`-30.77%`** observed p95 TTFT (`6425 ms → 4448 ms`), and **`-8.32%`** observed p95 total latency (`16457 ms → 15088 ms`).
+- **Experiment 2 (Opt-In `sessionMemoryMode` — default locked to `'off'`)**: Offline 80-trajectory simulation verified `jit` triggers strictly on `idle`/`turn/end` above the `>=85%` high-water mark, skips LLM calls when Stage-1 suffices, enforces a strict `<=1` stream dispatch cycle cap, and cuts continuous-workflow sync blocking p95 from `1850 ms` to `187 ms` (`-89.89%`) with `0` cap violations. Default remains strictly `'off'` (0 background charges unless opted in).
+- **Experiment 3 (`persisted-output` 24576 categorized threshold — conservatively kept at `32768` for all categories)**:
+  - 80 offline trajectories cleanly spilled all 50 pure-flood outputs while keeping all 15 `error-or-failure` cases (including DSH `isError: false` trailing non-zero `[exit code: N]` and hidden `[exit code: 0]` failures) plus 15 `code`/`unknown` cases untouched (`0` mis-spills).
+  - Live adversarial controls scored `4/4` (`0` mis-spills). After fixing `lib/tools.js` strict-schema default compatibility, a targeted 6-pair GPT Pure-Flood re-test achieved **`6/6` accuracy** with zero tool errors and **`-64.04%` USD** (`$0.127309 → $0.045782`), but extra `history_read` round trips on `mid-read` cases raised GPT observed p95 total latency from `3,147 ms` to **`14,326 ms` (`+355.23%`)**, failing the `<= +5%` latency gate. All category defaults therefore remain safely at **`32768`** in `v0.7.0`.
+
+---
+
+## 0.6.0 Historical Verification & Live Three-Way Comparison Baseline (Validated 2026-11-28; Live Capture 2026-11-25)
+
+Under Windows / Node.js `v24.19.0`, `0.6.0` passed `289` release files / `91` modules `0`-cycle DAG, `104` suites / `1,605` offline checks, and `112` suites / `1,737` host integration checks on DSH `0.2.2-rc.1` / `0.2.2-rc.3`. Below is the unmodified `2026-11-25` live three-way gateway comparison baseline:
 
 To measure real-world accuracy, compression, multi-cycle KV cache recovery, compaction wall time, and API spend fairly without artificial caps or header distortion, we benchmarked **3 systems** side-by-side over the local Magpie gateway:
 1. **`weave-0.6.0`**: Default `0.6.0` configuration (Stage-1 local observation masking, Tier-4 previews, BM25F archive search, `auditCoverageScope: 'recent'`, redacted file re-injection).
@@ -109,8 +178,8 @@ Core modules under `lib/` corresponding to the compaction pipeline, cache policy
 - Main compaction pipeline and outcome reporting: [../../lib/engine.js](../../lib/engine.js), [../../lib/engine/span-commit.js](../../lib/engine/span-commit.js)
 - Cache-prefix preservation policy, span selection, and date grounding: [../../lib/cache-policy.js](../../lib/cache-policy.js), [../../lib/region.js](../../lib/region.js), [../../lib/date-grounding.js](../../lib/date-grounding.js)
 - Layered acyclic auditing, negation scope, and progress fact validation: [../../lib/audit.js](../../lib/audit.js), [../../lib/audit/compaction.js](../../lib/audit/compaction.js), [../../lib/constraint-scope.js](../../lib/constraint-scope.js), [../../lib/progress-facts.js](../../lib/progress-facts.js)
-- Deterministic requirement reconstruction and requirement lifecycle tracking: [../../lib/reconstruct.js](../../lib/reconstruct.js), [../../lib/memory-policy.js](../../lib/memory-policy.js)
+- Deterministic requirement reconstruction, lifecycle tracking, and controlled fallback: [../../lib/reconstruct.js](../../lib/reconstruct.js), [../../lib/memory-policy.js](../../lib/memory-policy.js), [../../lib/audit-fallback.js](../../lib/audit-fallback.js)
 - Linear credential/PEM redaction, bounded file re-injection, and Tier-4 previews: [../../lib/redact.js](../../lib/redact.js), [../../lib/file-reinject.js](../../lib/file-reinject.js), [../../lib/tool-preview.js](../../lib/tool-preview.js)
-- Backend continuation paging, call budgets, and progress ledgers: [../../lib/continuation.js](../../lib/continuation.js), [../../lib/continuation-budget.js](../../lib/continuation-budget.js), [../../lib/continuation-progress.js](../../lib/continuation-progress.js)
+- Backend continuation paging, call budgets, progress ledgers, and stage tracing: [../../lib/continuation.js](../../lib/continuation.js), [../../lib/continuation-budget.js](../../lib/continuation-budget.js), [../../lib/continuation-progress.js](../../lib/continuation-progress.js), [../../lib/stage-trace.js](../../lib/stage-trace.js)
 - Local `zstd` archive, BM25F search, attachment store, tool handler, and transactional commit: [../../lib/history.js](../../lib/history.js), [../../lib/history-search.js](../../lib/history-search.js), [../../lib/attachments.js](../../lib/attachments.js), [../../lib/tools.js](../../lib/tools.js), [../../lib/transaction.js](../../lib/transaction.js)
 - Failure diagnostic metadata whitelist and audit rejection records: [../../lib/failure-diagnostics.js](../../lib/failure-diagnostics.js), [../../lib/audit-reject.js](../../lib/audit-reject.js)

@@ -1124,6 +1124,7 @@ await test('lifecycle-guards-busy-stopped-pending-drift-and-cancel', async () =>
 
     // status('') & matchForSpan invalid args & dispose()
     assert.deepEqual(mgrCancel.status('', policy), {
+      mode: 'continuous',
       enabled: true,
       ready: false,
       updating: false,

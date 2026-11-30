@@ -178,6 +178,31 @@ await test('image-attachment-defaults-to-verified-metadata-without-base64-or-hos
     );
     assert.match(crossToolOut, /^Cannot read archived attachment: .*does not belong/);
 
+    // Strict-schema default pattern: '' with attachmentId succeeds; non-empty pattern with attachmentId rejects
+    const strictAttachmentMeta = await runTool(
+      'history_read',
+      archive,
+      {
+        compactionId: 'cmp-1',
+        attachmentId: imgRef.attachmentId,
+        pattern: '',
+        raw: false,
+        charOffset: 0,
+        charLimit: 60000,
+      },
+      { session: { id: sid } },
+    );
+    assert.equal(JSON.parse(strictAttachmentMeta).attachmentId, imgRef.attachmentId);
+    assert.equal(
+      await runTool(
+        'history_read',
+        archive,
+        { compactionId: 'cmp-1', attachmentId: imgRef.attachmentId, pattern: 'abc' },
+        { session: { id: sid } },
+      ),
+      'history_read lineStart/lineEnd/pattern cannot be combined with attachmentId.',
+    );
+
     // Tampered .blob rejected cleanly (full SHA-256 verification)
     const blobPath = join(archive.dirFor(sid), 'attachments', `${imgDigest}.blob`);
     const corrupted = Buffer.from(imgBytes);

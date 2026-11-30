@@ -3,7 +3,17 @@ import {registerCompactionTool} from '../../lib/proactive.js';
 import {WeaveCompactionEngine} from '../../lib/engine.js';import {resolveConfig} from '../../lib/config.js';import {approxTokens,blocksToText} from '../../lib/meter.js';
 const root=process.env.WEAVE_TEST_ROOT;
 const {Session}=await import(pathToFileURL(path.join(process.env.DSH_TEST_NODE_MODULES,'@deepseek-ai/dsh-session/lib/index.js')));
-const {assertObjectJsonSchema}=await import(pathToFileURL(path.join(process.env.DSH_TEST_NODE_MODULES,'@deepseek-ai/dsh-tools/lib/types/json-schema.js')));
+let assertObjectJsonSchema;
+try {
+  ({ assertObjectJsonSchema } = await import(
+    pathToFileURL(path.join(process.env.DSH_TEST_NODE_MODULES, '@deepseek-ai/dsh-tools/lib/index.js')).href
+  ));
+} catch {}
+if (typeof assertObjectJsonSchema !== 'function') {
+  ({ assertObjectJsonSchema } = await import(
+    pathToFileURL(path.join(process.env.DSH_TEST_NODE_MODULES, '@deepseek-ai/dsh-tools/lib/types/json-schema.js')).href
+  ));
+}
 const report=[],hooks=new Map();let tool;
 const session=Session.create('session-'+randomUUID());
 const add=(role,text,kind='user')=>{const message={id:randomUUID(),role,content:[{type:'text',text}],source:role==='user'?{kind}:role==='system'?{kind:'system-prompt'}:{kind:'model',provider:'p',model:'m'}};return session.append(role+'/message',role==='user'?message:{message,...(role==='assistant'?{turn:0,step:0,stream:[],usage:{inputTokens:0,outputTokens:0}}:{})},{surfaceOp:'append'});};

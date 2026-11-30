@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Weave Context Compaction",
-    "description": "Cache-friendly incremental summaries with requirement and progress retention, live progress display, history lookup, resumable pages, failure retries, and billion-context migration with full backup."
+    "description": "Cache-friendly incremental summaries and 3 experience presets (Balanced / Cost Control / Fast Long-Horizon), with just-in-time pre-warm and slow-compaction nudge, requirement retention, live progress, sliced history lookup, resumable pages, and retries."
   }
 }

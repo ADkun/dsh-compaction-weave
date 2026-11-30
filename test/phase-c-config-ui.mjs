@@ -637,12 +637,15 @@ for (const language of ['zh', 'en']) {
       );
 
       // DOM elements render with exact IDs, types, defaults, and aria-describedby hints
-      const smCheckbox = h.field('weave-session-memory-enabled');
-      assert.ok(smCheckbox);
-      assert.equal(smCheckbox.type, 'input');
-      assert.equal(smCheckbox.props.type, 'checkbox');
-      assert.equal(smCheckbox.props.checked, false);
-      assert.equal(smCheckbox.props['aria-describedby'], 'weave-session-memory-hint');
+      const smModeSelect = h.field('weave-session-memory-mode');
+      assert.ok(smModeSelect);
+      assert.equal(smModeSelect.type, 'select');
+      assert.equal(smModeSelect.props.value, 'off');
+      assert.equal(smModeSelect.props['aria-describedby'], 'weave-session-memory-hint');
+      assert.deepEqual(
+        smModeSelect.children.map((o) => o.props.value),
+        ['off', 'jit', 'continuous'],
+      );
 
       const smCallsInput = h.field('weave-session-memory-max-calls');
       assert.ok(smCallsInput);
@@ -664,36 +667,45 @@ for (const language of ['zh', 'en']) {
       // Explicit warning & disambiguated copy for background pre-warming, billing fuse & expired-TTL cache safety
       const pageText = textOf(h.render());
       if (language === 'zh') {
-        assert.match(pageText, /非后台定时压缩.*回合间隙后台预生成摘要/);
-        assert.match(pageText, /默认关闭.*回合间隙.*API 余额.*Token 额度/);
+        assert.match(pageText, /默认关闭（off）.*jit 模式.*85%.*continuous 模式.*额外消耗 API 用量/);
         assert.match(pageText, /每次成功压缩后自动清零重算/);
         assert.match(pageText, /默认关闭.*idleCompactionMinutes 闲置恢复窗口.*Microcompact.*热提示词缓存.*API 余额/);
       } else {
-        assert.match(pageText, /Not scheduled in the background.*Pre-generate summaries in background between turns/);
-        assert.match(pageText, /Opt-in \(disabled by default\).*background between turns.*API balance.*token quota/);
+        assert.match(pageText, /Off by default\..*In jit mode.*85%.*In continuous mode.*consume extra API usage/);
         assert.match(pageText, /automatically resets after each successful compaction commit/);
         assert.match(pageText, /Opt-in \(disabled by default\).*expired idleCompactionMinutes resume window.*Microcompact.*NEVER runs during a warm prompt cache.*API balance/);
       }
 
-      // Untouched defaults omit all 3 Phase C fields on save & clear
+      // Untouched defaults omit all Phase C fields on save & clear
       await h.click('save');
       const untouchedSave = h.requests.filter(r => r.method === 'set').at(-1).params;
+      assert.equal(Object.hasOwn(untouchedSave, 'sessionMemoryMode'), false);
       assert.equal(Object.hasOwn(untouchedSave, 'sessionMemoryEnabled'), false);
       assert.equal(Object.hasOwn(untouchedSave, 'sessionMemoryMaxCallsPerSession'), false);
       assert.equal(Object.hasOwn(untouchedSave, 'contextCollapseEnabled'), false);
 
       await h.click('clear');
       const untouchedClear = h.requests.filter(r => r.method === 'set').at(-1).params;
+      assert.equal(Object.hasOwn(untouchedClear, 'sessionMemoryMode'), false);
       assert.equal(Object.hasOwn(untouchedClear, 'sessionMemoryEnabled'), false);
       assert.equal(Object.hasOwn(untouchedClear, 'sessionMemoryMaxCallsPerSession'), false);
       assert.equal(Object.hasOwn(untouchedClear, 'contextCollapseEnabled'), false);
 
-      // Touching one control at a time gates RPC payload cleanly
+      // Touching one control at a time gates RPC payload cleanly (jit + continuous sync)
       h.change('weave-summary-provider', 'p');
       h.change('weave-summary-model', 'm');
-      h.toggle('weave-session-memory-enabled', true);
+      h.change('weave-session-memory-mode', 'jit');
+      await h.click('save');
+      const onlyJit = h.requests.filter(r => r.method === 'set').at(-1).params;
+      assert.equal(onlyJit.sessionMemoryMode, 'jit');
+      assert.equal(onlyJit.sessionMemoryEnabled, true);
+      assert.equal(Object.hasOwn(onlyJit, 'sessionMemoryMaxCallsPerSession'), false);
+      assert.equal(Object.hasOwn(onlyJit, 'contextCollapseEnabled'), false);
+
+      h.change('weave-session-memory-mode', 'continuous');
       await h.click('save');
       const onlySm = h.requests.filter(r => r.method === 'set').at(-1).params;
+      assert.equal(onlySm.sessionMemoryMode, 'continuous');
       assert.equal(onlySm.sessionMemoryEnabled, true);
       assert.equal(Object.hasOwn(onlySm, 'sessionMemoryMaxCallsPerSession'), false);
       assert.equal(Object.hasOwn(onlySm, 'contextCollapseEnabled'), false);
@@ -714,11 +726,13 @@ for (const language of ['zh', 'en']) {
       h.toggle('weave-context-collapse-enabled', true);
       await h.click('save');
       const allThreeSaved = h.requests.filter(r => r.method === 'set').at(-1).params;
+      assert.equal(allThreeSaved.sessionMemoryMode, 'continuous');
       assert.equal(allThreeSaved.sessionMemoryEnabled, true);
       assert.equal(allThreeSaved.sessionMemoryMaxCallsPerSession, 12);
       assert.equal(allThreeSaved.contextCollapseEnabled, true);
 
       const savedDisk = readSummaryConfig(file, { strict: true });
+      assert.equal(savedDisk.sessionMemoryMode, 'continuous');
       assert.equal(savedDisk.sessionMemoryEnabled, true);
       assert.equal(savedDisk.sessionMemoryMaxCallsPerSession, 12);
       assert.equal(savedDisk.contextCollapseEnabled, true);
@@ -726,49 +740,53 @@ for (const language of ['zh', 'en']) {
       await h.click('clear');
       const clearedDisk = readSummaryConfig(file, { strict: true });
       assert.equal(clearedDisk.provider, '');
+      assert.equal(clearedDisk.sessionMemoryMode, 'continuous');
       assert.equal(clearedDisk.sessionMemoryEnabled, true);
       assert.equal(clearedDisk.sessionMemoryMaxCallsPerSession, 12);
       assert.equal(clearedDisk.contextCollapseEnabled, true);
 
-      // Reloading populates saved values and allows explicit toggle back to false
+      // Reloading populates saved values and allows explicit switch back to 'off'
       const reloaded = await mountSettings({ language, file });
-      assert.equal(reloaded.field('weave-session-memory-enabled').props.checked, true);
+      assert.equal(reloaded.field('weave-session-memory-mode').props.value, 'continuous');
       assert.equal(reloaded.field('weave-session-memory-max-calls').props.value, '12');
       assert.equal(reloaded.field('weave-context-collapse-enabled').props.checked, true);
 
-      reloaded.toggle('weave-session-memory-enabled', false);
+      reloaded.change('weave-session-memory-mode', 'off');
       reloaded.toggle('weave-context-collapse-enabled', false);
       await reloaded.click('save');
       const flippedParams = reloaded.requests.filter(r => r.method === 'set').at(-1).params;
+      assert.equal(flippedParams.sessionMemoryMode, 'off');
       assert.equal(flippedParams.sessionMemoryEnabled, false);
       assert.equal(flippedParams.sessionMemoryMaxCallsPerSession, 12);
       assert.equal(flippedParams.contextCollapseEnabled, false);
+      assert.equal(readSummaryConfig(file, { strict: true }).sessionMemoryMode, 'off');
       assert.equal(readSummaryConfig(file, { strict: true }).sessionMemoryEnabled, false);
       assert.equal(readSummaryConfig(file, { strict: true }).contextCollapseEnabled, false);
 
       // External file reset + reloadModels() clears fields & touched flags
       await writeFile(file, JSON.stringify({ version: 1, summarizationProvider: 'p', summarizationModel: 'm' }));
       const withCatalogErr = await mountSettings({ language, file, failModels: true });
-      withCatalogErr.toggle('weave-session-memory-enabled', true);
+      withCatalogErr.change('weave-session-memory-mode', 'continuous');
       withCatalogErr.change('weave-session-memory-max-calls', '20');
       withCatalogErr.toggle('weave-context-collapse-enabled', true);
       await withCatalogErr.click('reloadModels');
-      assert.equal(withCatalogErr.field('weave-session-memory-enabled').props.checked, false);
+      assert.equal(withCatalogErr.field('weave-session-memory-mode').props.value, 'off');
       assert.equal(withCatalogErr.field('weave-session-memory-max-calls').props.value, '8');
       assert.equal(withCatalogErr.field('weave-context-collapse-enabled').props.checked, false);
       await withCatalogErr.click('save');
       const afterReloadParams = withCatalogErr.requests.filter(r => r.method === 'set').at(-1).params;
+      assert.equal(Object.hasOwn(afterReloadParams, 'sessionMemoryMode'), false);
       assert.equal(Object.hasOwn(afterReloadParams, 'sessionMemoryEnabled'), false);
       assert.equal(Object.hasOwn(afterReloadParams, 'sessionMemoryMaxCallsPerSession'), false);
       assert.equal(Object.hasOwn(afterReloadParams, 'contextCollapseEnabled'), false);
 
       // Failed save retains pending user edits
       const failing = await mountSettings({ language, file, failSet: true });
-      failing.toggle('weave-session-memory-enabled', true);
+      failing.change('weave-session-memory-mode', 'jit');
       failing.change('weave-session-memory-max-calls', '25');
       failing.toggle('weave-context-collapse-enabled', true);
       await failing.click('save');
-      assert.equal(failing.field('weave-session-memory-enabled').props.checked, true);
+      assert.equal(failing.field('weave-session-memory-mode').props.value, 'jit');
       assert.equal(failing.field('weave-session-memory-max-calls').props.value, '25');
       assert.equal(failing.field('weave-context-collapse-enabled').props.checked, true);
     } finally {

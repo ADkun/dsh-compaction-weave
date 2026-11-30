@@ -37,20 +37,21 @@
 ## 安装与升级
 
 > [!IMPORTANT]
-> **安装前互斥与重启提示**
-> - 请勿与会改写 `compaction-basic` 或本地代理的其他压缩插件（如 `billion-context`）同时启用；多插件共存与第三方注入通道隔离细节见 [配置指南](docs/configuration.md) 与 [故障排查](docs/troubleshooting.md)。
-> - 停用或切换同类插件（及清理本地代理 `baseUrl`）后，请务必**彻底重启 DSH**，确保旧钩子与端口完全释放。
-> - 如需迁移其他插件遗留的旧会话，重启后可使用 `/compact migrate` 先备份原始会话再安全转换。
+> **单一压缩方案、自动退让与混用不受理说明**
+> - **单一压缩方案原则**：本插件仅设计用于独立接管 `@deepseek-ai/dsh-compaction-basic`，**严禁**与任何其他上下文压缩插件或本地压缩代理（如 `billion-context`、开启压缩接管的 `dsh-world` 或其他第三方压缩引擎/代理）同时启用或混用；共存隔离细节见 [配置指南](docs/configuration.md) 与 [故障排查](docs/troubleshooting.md)。
+> - **自带压缩引擎预设自动退让**：对于自带独立压缩引擎（不含 `@deepseek-ai/dsh-compaction-basic`）的第三方 Agent 预设，Weave 会自动跳过接管（引擎与 `/compact` 命令均原样保留，相当于在该预设下自动关闭 Weave），不提供跨引擎混跑支持。
+> - **混用 Issue 不予受理**：停用同类插件或还原供应商 `baseUrl` 后请务必**彻底重启 DSH** 以释放内存钩子与代理端口；因同时启用多个压缩插件、未彻底重启或在自带压缩引擎的第三方预设下混用导致的任何异常、命令失效或上下文异常，本项目一律不予受理。
+> - 切换回 Weave 单一引擎并彻底重启 DSH 后，可使用 `/compact migrate` 先备份原始会话再安全转换旧记录。
 
-支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。正式版已发布至 **[npm（`latest`）](https://www.npmjs.com/package/dsh-compaction-weave)** 与 [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest)：优先推荐通过 npm 安装 `dsh-compaction-weave`，也可手动使用无版本号 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.6.0.tgz`。
+支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。正式版已发布至 **[npm（`latest`）](https://www.npmjs.com/package/dsh-compaction-weave)** 与 [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest)：优先推荐通过 npm 安装 `dsh-compaction-weave`，也可手动使用无版本号 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.7.0.tgz`。
 
 ### 桌面端
 
 - **通过 npm / 插件市场安装（推荐，可自动获取更新）**：在 `dsh-market` 搜索或点击安装 `dsh-compaction-weave`（或使用 **插件 → 添加插件** 安装 npm 包名 `dsh-compaction-weave`），后续将自动跟踪 npm `latest` 标签提示升级。
 - **通过离线 `.tgz` 手动安装 / 升级**：
-  1. 从 [Releases 页面](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.6.0.tgz`。
+  1. 从 [Releases 页面](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.7.0.tgz`。
   2. 升级安装时，先在 **插件** 页面卸载旧版 Weave，保留独立存储目录中的历史归档与设置；首次安装可跳过此步。
-  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.6.0.tgz`），完成安装并启用。
+  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.7.0.tgz`），完成安装并启用。
   4. **重启 DSH**，在插件详情页确认版本号已更新。
 
 ### 命令行
@@ -64,7 +65,7 @@ dsh plugin --profile web add dsh-compaction-weave
 如需离线安装或手动指定版本 `.tgz` 包，也可改用本地文件路径：
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.6.0.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.7.0.tgz
 ```
 
 请将 `web` 替换为实际使用的命令行 profile 名称，完成后重新启动该 profile。桌面端用户请参考上方的插件管理页流程。
@@ -81,14 +82,14 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.6.0.tgz
 
 | 工具 | 作用 |
 | --- | --- |
-| `context_compact` | 在阶段任务边界排队申请上下文压缩 |
+| `context_compact` | 在阶段任务边界排队申请仅限增量的安全上下文压缩（无合法增量区时不重写前缀检查点） |
 | `history_list` | 查看已归档的历史消息区间 |
 | `history_search` | 相关性检索已归档历史原文与日志 |
-| `history_read` | 分段读取原始消息与附件内容 |
+| `history_read` | 按统一物理 `[L#]` 行号 / 字面子串切片或分页读取原始消息与附件内容 |
 
 ## 基本设置
 
-在 **设置 → 上下文压缩（Weave）**（或插件详情页）中修改常用项，**保存后无需重启 DSH，后续操作立即生效；进行中的压缩保留原设置**。
+在 **设置 → 上下文压缩（Weave）**（或插件详情页）顶部提供 3 档热保存体验预设（**均衡推荐 `balanced`** / **省费优先 `cost-control`** / **长会话极速 `fast-long`**，切换预设从不修改摘要模型或放宽来源/要求审计）；修改任意项并**保存后无需重启 DSH，后续操作立即生效；进行中的压缩保留原设置**。
 
 | 设置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -108,7 +109,9 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.6.0.tgz
 
 ## 测试与验证
 
-`0.6.0` 已在本地通过全部静态拓扑检查（`289` 源文件 / `91` 模块 `0` 环 DAG）、全量离线回归（**104 套 / 1,605 项用例**）及隔离的 **DSH `0.2.2-rc.1` / `0.2.2-rc.3`** 双宿主集成回归（各 **112 套 / 1,737 项用例**，0 失败）。真实模型网关三方无失真对比实盘摘要（`Weave 0.6.0` vs `DSH Basic` vs `billion-context@0.0.1328-master.ced22b1`，原始采样保留于 `2026-11-25` `candidateCommit: 01f6502` 的 [`docs/benchmarks/v0.6.0-live-three-way.json`](docs/benchmarks/v0.6.0-live-three-way.json)）：
+`0.7.0` 已在本地通过全部静态拓扑检查（`295` 源文件 / `91` 非客户端 ESM 模块 `0` 环 DAG）、全量离线回归（**110 套 / 1,672 项用例**，0 失败）、**DSH `0.2.2-rc.3` 与 `0.2.3-alpha.2` 双版本真实宿主集成测试**（各 110 套单元 + 8 套宿主集成共计 **1,804 项全部通过**）以及独立解包打包验收。
+
+仓库 `benchmarks/` 目录新增**模型无关的公开复现评测框架**（覆盖 `P0` + `B01–B11` 共 12 项基准：自包含校准、**LongMemEval**、**Complex-IF**、**Compact-Bench**、**CompactionBench**、**Terminal-Bench**、**SWE-bench Verified / Pro**、**Multi-SWE-bench**、**AppWorld**、**tau2-bench** 与 **BrowseComp-Plus**；外部数据集均于运行时从官方 HuggingFace / GitHub 原样拉取至 gitignore 缓存，支持确定性 `mulberry32` 盲测抽样与 **Metrics v2** 幸存者偏差校正）。`v0.7.0` 全谱系实盘评测目前**正在执行中**，完整数据将补充至 [测试记录](docs/testing.md)；此前 `2026-11-25`（`candidateCommit: 01f6502`）已归档的真实模型网关三方无失真对比历史基线摘要如下（原始采样见 [`docs/benchmarks/v0.6.0-live-three-way.json`](docs/benchmarks/v0.6.0-live-three-way.json)）：
 
 | 对比维度（2026-11-25 实盘） | `Weave 0.6.0` | `DSH Basic` | `billion-context@0.0.1328-master.ced22b1` |
 | --- | :---: | :---: | :---: |

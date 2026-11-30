@@ -3,7 +3,25 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const projectRoot=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-export const sourceEntries=['lib','locale','test','scripts','docs','package.json','cordis.patch.yml','README.md','README.en.md','CHANGELOG.md','LICENSE','.gitignore','.gitattributes','.github'];
+export const sourceEntries=[
+  'lib',
+  'locale',
+  'test',
+  'scripts/check.mjs',
+  'scripts/files.mjs',
+  'scripts/release.mjs',
+  'scripts/test.mjs',
+  'docs',
+  'package.json',
+  'cordis.patch.yml',
+  'README.md',
+  'README.en.md',
+  'CHANGELOG.md',
+  'LICENSE',
+  '.gitignore',
+  '.gitattributes',
+  '.github',
+];
 export function filesUnder(root,entries) {
   const files=[];
   function visit(relative) {

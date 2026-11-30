@@ -37,20 +37,21 @@ When context reaches the trigger threshold, resumes after idle time, or receives
 ## Installation and upgrade
 
 > [!IMPORTANT]
-> **Mutual exclusion & restart notice before installing**
-> - Never enable Weave alongside other compaction plugins that rewrite `compaction-basic` or hook a local proxy (such as `billion-context`); see [Configuration](docs/en/configuration.md) and [Troubleshooting](docs/en/troubleshooting.md) for plugin coexistence and external channel isolation.
-> - After disabling or switching such plugins (or restoring provider `baseUrl` settings), always perform a **full DSH restart** to clear in-memory hooks and local proxy ports.
-> - Existing legacy sessions can be backed up and safely converted afterwards via `/compact migrate`.
+> **Single-compaction-engine rule, mutual exclusion, and unsupported mixing**
+> - **Single compaction plugin only**: Weave is designed solely to take over `@deepseek-ai/dsh-compaction-basic` independently. **Never** run Weave together with any other compaction plugin or local compaction proxy (such as `billion-context`, `dsh-world` with compaction swap enabled, or other third-party compaction engines/proxies); see [Configuration](docs/en/configuration.md) and [Troubleshooting](docs/en/troubleshooting.md).
+> - **Automatic yield on third-party presets with a built-in compaction engine**: For any third-party Agent preset that ships its own compaction engine without `@deepseek-ai/dsh-compaction-basic`, Weave automatically skips taking over both the preset engine and `/compact` (effectively turning Weave off for that preset). Cross-engine mixing is unsupported.
+> - **Mixed-engine issues are not accepted**: Any error, broken `/compact` command, or context anomaly caused by enabling multiple compaction plugins together, failing to **fully restart DSH** to clear leftover in-memory hooks and local proxy listeners, or mixing Weave with a third-party preset's built-in compaction engine will not be accepted.
+> - Existing legacy sessions can be backed up and safely converted afterwards via `/compact migrate` after switching back to single-engine Weave and restarting DSH.
 
-Supports **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`** (verified across multiple host releases and Desktop RPC setups on **Node.js 24.9+**). Stable releases are published to **[npm (`latest`)](https://www.npmjs.com/package/dsh-compaction-weave)** and [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest): installing `dsh-compaction-weave` from npm is recommended, while manual installs via `dsh-compaction-weave.tgz` (versionless latest asset) or `dsh-compaction-weave-0.6.0.tgz` are also supported.
+Supports **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`** (verified across multiple host releases and Desktop RPC setups on **Node.js 24.9+**). Stable releases are published to **[npm (`latest`)](https://www.npmjs.com/package/dsh-compaction-weave)** and [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest): installing `dsh-compaction-weave` from npm is recommended, while manual installs via `dsh-compaction-weave.tgz` (versionless latest asset) or `dsh-compaction-weave-0.7.0.tgz` are also supported.
 
 ### Desktop
 
 - **Install from npm / plugin market (recommended for automatic updates)**: install `dsh-compaction-weave` via `dsh-market` (or enter package name `dsh-compaction-weave` under **Plugins → Add plugin**) to track the npm `latest` release channel.
 - **Manual `.tgz` install / upgrade**:
-  1. Download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.6.0.tgz` from [Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest).
+  1. Download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.7.0.tgz` from [Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest).
   2. When upgrading, uninstall the existing Weave package on the **Plugins** page first while keeping archives and settings in the independent storage directory. Skip this step for a fresh installation.
-  3. Open **Plugins → Add plugin**, enter the absolute path to the package (for example `C:/Downloads/dsh-compaction-weave-0.6.0.tgz`), then install and enable it.
+  3. Open **Plugins → Add plugin**, enter the absolute path to the package (for example `C:/Downloads/dsh-compaction-weave-0.7.0.tgz`), then install and enable it.
   4. **Restart DSH** and verify the version on the plugin details page.
 
 ### Command line
@@ -64,7 +65,7 @@ dsh plugin --profile web add dsh-compaction-weave
 For offline or manual tarball installation, pass a local `.tgz` path instead:
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.6.0.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.7.0.tgz
 ```
 
 Replace `web` with your command-line profile name and restart that profile afterwards. Desktop users should follow the plugin manager steps above.
@@ -81,14 +82,14 @@ Once enabled, chat normally. By default, Weave uses the active conversation mode
 
 | Tool | Purpose |
 | --- | --- |
-| `context_compact` | Queue a compaction request at a task boundary |
+| `context_compact` | Queue incremental-only context compaction at a task boundary without rewriting prior prefix checkpoints |
 | `history_list` | List archived message ranges |
 | `history_search` | Search archived history by relevance |
-| `history_read` | Read original messages and attachments in pages |
+| `history_read` | Read physical `[L#]` line slices, literal substring matches, or paginated messages/attachments |
 
 ## Basic settings
 
-Adjust common options under **Settings → Context Compaction (Weave)** (or on the plugin details page). **Saving applies immediately to subsequent operations without restarting DSH; an in-flight compaction keeps its original settings.**
+Three hot-savable experience presets (**Balanced** / **Cost Control** / **Fast Long-Horizon**) sit at the top of **Settings → Context Compaction (Weave)** (switching presets never alters your summary model/route or relaxes provenance/requirement audits). **Saving applies immediately to subsequent operations without restarting DSH; an in-flight compaction keeps its original settings.**
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -108,7 +109,9 @@ Adjust common options under **Settings → Context Compaction (Weave)** (or on t
 
 ## Tests and verification
 
-`0.6.0` passed all static topology checks (`289` release files / `91` modules, `0`-cycle DAG), offline unit regressions (**104 suites / 1,605 checks**), and isolated dual-host integration suites against **DSH `0.2.2-rc.1` / `0.2.2-rc.3`** (**112 suites / 1,737 checks each**, `0` failures). Live Magpie gateway three-way benchmark summary (`Weave 0.6.0` vs `DSH Basic` vs `billion-context@0.0.1328-master.ced22b1`, raw `2026-11-25` capture preserved at `candidateCommit: 01f6502` in [`docs/benchmarks/v0.6.0-live-three-way.json`](docs/benchmarks/v0.6.0-live-three-way.json)):
+`0.7.0` passed all static topology checks (`295` release files / `91` non-client ESM modules, `0`-cycle DAG), full offline unit regressions (**110 suites / 1,672 checks**, `0` failures), **dual local DSH host integration runs across `0.2.2-rc.3` and `0.2.3-alpha.2`** (`110` unit suites + `8` host suites = **1,804 / 1,804** cases passed on each runtime), and standalone source packaging verification.
+
+The repository also includes a **model-agnostic open reproducible benchmark harness** under `benchmarks/` (`P0` + `B01–B11`, covering built-in protocol calibration, **LongMemEval**, **Complex-IF**, **Compact-Bench**, **CompactionBench**, **Terminal-Bench**, **SWE-bench Verified / Pro**, **Multi-SWE-bench**, **AppWorld**, **tau2-bench**, and **BrowseComp-Plus**; upstream datasets are fetched verbatim at runtime into gitignored caches with deterministic `mulberry32` blind sampling and **Metrics v2** survivorship-bias guards). Full `v0.7.0` live benchmark evaluation is **currently running** and complete results will be published in [Testing](docs/en/testing.md); the archived `2026-11-25` (`candidateCommit: 01f6502`) live Magpie gateway three-way historical baseline (`Weave 0.6.0` vs `DSH Basic` vs `billion-context@0.0.1328-master.ced22b1`, raw JSON in [`docs/benchmarks/v0.6.0-live-three-way.json`](docs/benchmarks/v0.6.0-live-three-way.json)) is summarized below:
 
 | Comparison metric (2026-11-25 Live) | `Weave 0.6.0` | `DSH Basic` | `billion-context@0.0.1328-master.ced22b1` |
 | --- | :---: | :---: | :---: |

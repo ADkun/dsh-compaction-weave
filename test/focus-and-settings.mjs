@@ -606,7 +606,7 @@ for (const language of ['zh', 'en']) {
       assert.ok(reinjectField);
       assert.equal(reinjectField.props.value, 'true');
       assert.deepEqual(reinjectField.children.map(o => o.props.value), ['true', 'false']);
-      assert.equal(h.field('weave-session-memory-enabled')?.props?.checked, false);
+      assert.equal(h.field('weave-session-memory-mode')?.props?.value, 'off');
 
       const pageText = textOf(h.render());
       assert.match(pageText, language === 'zh' ? /0 次额外摘要模型调用/ : /0 extra summary LLM calls/);

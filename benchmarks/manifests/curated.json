@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "description": "Curated evaluation suite manifest for dsh-compaction-weave benchmarks (P0 + B01-B11). Excludes trivial 5-step tasks and broken upstream images.",
+  "profiles": {
+    "smoke": {
+      "description": "Fast single-task protocol & trigger smoke check (no Docker required)",
+      "benchmarks": ["P0"],
+      "quickLimitPerBench": 1
+    },
+    "quick": {
+      "description": "Low-cost representative subset across memory, instruction following, coding, policy, and web retrieval",
+      "benchmarks": ["P0", "B01", "B02", "B03", "B06", "B10", "B11"],
+      "quickLimits": {
+        "P0": 1,
+        "B01": 4,
+        "B02": 3,
+        "B03": 2,
+        "B06": 2,
+        "B10": 2,
+        "B11": 2
+      }
+    },
+    "full": {
+      "description": "Full 11-benchmark suite + P0 smoke calibration",
+      "benchmarks": ["P0", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11"]
+    }
+  },
+  "benchmarks": {
+    "P0": {
+      "name": "Smoke Calibration (Rule Override & Constraint Retention)",
+      "tier": 0,
+      "category": "synthetic-smoke",
+      "scoringMode": "continuous",
+      "requiresDocker": false,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.14,
+      "retainRatio": 0.03,
+      "curatedTaskIds": ["smoke-04"],
+      "dataset": {
+        "source": "Built-in self-contained protocol smoke generator",
+        "license": "MIT"
+      }
+    },
+    "B01": {
+      "name": "LongMemEval",
+      "tier": 1,
+      "category": "long-memory",
+      "scoringMode": "binary",
+      "requiresDocker": false,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.14,
+      "retainRatio": 0.03,
+      "curatedTaskIds": [
+        "71315a70",
+        "4b24c848",
+        "7401057b",
+        "50635ada",
+        "gpt4_1d4ab0c9",
+        "gpt4_c27434e8",
+        "gpt4_7f6b06db",
+        "2318644b",
+        "3a704032",
+        "3fdac837"
+      ],
+      "dataset": {
+        "source": "https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned",
+        "file": "longmemeval_s_cleaned.json",
+        "license": "MIT"
+      }
+    },
+    "B02": {
+      "name": "ComplexIF / Multi-IF",
+      "tier": 1,
+      "category": "instruction-following",
+      "scoringMode": "continuous",
+      "requiresDocker": false,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.11,
+      "retainRatio": 0.03,
+      "curatedTaskIds": ["1", "2", "3", "6", "7", "8", "10", "11"],
+      "dataset": {
+        "source": "https://huggingface.co/datasets/Tongyi-CCAI/Complex-IF",
+        "file": "EIFBench/data/sorted_dialogue450.json",
+        "license": "Apache-2.0"
+      }
+    },
+    "B03": {
+      "name": "Compact-Bench",
+      "tier": 1,
+      "category": "compaction-fidelity",
+      "scoringMode": "continuous",
+      "requiresDocker": false,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.14,
+      "retainRatio": 0.03,
+      "curatedTaskIds": [
+        "yi-cid:eb95bdccde-9",
+        "yi-10250d80aaa2e3-6",
+        "yi-e0e15138724674-9",
+        "yi-cid:967b474e6f-9",
+        "yi-cid:0e8d7b584e-7"
+      ],
+      "dataset": {
+        "source": "https://huggingface.co/datasets/caijanfeng/compact-bench",
+        "file": "e2/sessions.jsonl",
+        "license": "Apache-2.0"
+      }
+    },
+    "B04": {
+      "name": "CompactionBench (Workspace Multi-Stage)",
+      "tier": 1,
+      "category": "multi-stage-coding",
+      "scoringMode": "continuous",
+      "requiresDocker": false,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.14,
+      "retainRatio": 0.03,
+      "curatedTaskIds": ["cb-session-engine", "cb-session-storage"],
+      "dataset": {
+        "source": "Workspace source multi-stage compaction builder",
+        "license": "MIT"
+      }
+    },
+    "B05": {
+      "name": "Terminal-Bench",
+      "tier": 2,
+      "category": "docker-terminal-coding",
+      "scoringMode": "binary",
+      "requiresDocker": true,
+      "supportsPartialCredit": true,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.08,
+      "retainRatio": 0.025,
+      "curatedTaskIds": ["wal-recovery-ordering", "session-window-debug", "bun-sourcemap-leak"],
+      "dataset": {
+        "source": "https://github.com/harbor-framework/terminal-bench",
+        "license": "Apache-2.0"
+      }
+    },
+    "B06": {
+      "name": "SWE-bench Verified",
+      "tier": 2,
+      "category": "docker-swe-coding",
+      "scoringMode": "binary",
+      "requiresDocker": true,
+      "supportsPartialCredit": true,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.09,
+      "retainRatio": 0.028,
+      "curatedTaskIds": ["django__django-11138", "django__django-11885"],
+      "dataset": {
+        "source": "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified",
+        "license": "MIT"
+      }
+    },
+    "B07": {
+      "name": "Multi-SWE-bench (Mini)",
+      "tier": 2,
+      "category": "docker-polyglot-coding",
+      "scoringMode": "binary",
+      "requiresDocker": true,
+      "supportsPartialCredit": true,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.09,
+      "retainRatio": 0.028,
+      "curatedTaskIds": ["BurntSushi__ripgrep-723", "mui__material-ui-23073", "cli__cli-278"],
+      "dataset": {
+        "source": "https://huggingface.co/datasets/ByteDance-Seed/Multi-SWE-bench_mini",
+        "license": "Apache-2.0"
+      }
+    },
+    "B08": {
+      "name": "SWE-bench Pro",
+      "tier": 2,
+      "category": "docker-swe-pro",
+      "scoringMode": "binary",
+      "requiresDocker": true,
+      "supportsPartialCredit": true,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.08,
+      "retainRatio": 0.025,
+      "curatedTaskIds": [
+        "instance_ansible__ansible-b748edea457a4576847a10275678127895d2f02f-v1055803c3a812189a1133297f7f5468579283f86",
+        "instance_navidrome__navidrome-0130c6dc13438b48cf0fdfab08a89e357b5517c9"
+      ],
+      "dataset": {
+        "source": "https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro",
+        "license": "Apache-2.0"
+      }
+    },
+    "B09": {
+      "name": "AppWorld",
+      "tier": 3,
+      "category": "agentic-api-coding",
+      "scoringMode": "binary",
+      "requiresDocker": false,
+      "supportsPartialCredit": true,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.08,
+      "retainRatio": 0.025,
+      "curatedTaskIds": ["50e1ac9_1", "530b157_1", "383cbac_1"],
+      "dataset": {
+        "source": "https://github.com/stonybrooknlp/appworld",
+        "license": "Apache-2.0"
+      }
+    },
+    "B10": {
+      "name": "tau2-bench",
+      "tier": 3,
+      "category": "tool-policy-consistency",
+      "scoringMode": "binary",
+      "requiresDocker": false,
+      "kTrials": 2,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.14,
+      "retainRatio": 0.03,
+      "curatedTaskIds": ["airline:1", "airline:2", "retail:0"],
+      "dataset": {
+        "source": "https://github.com/sierra-research/tau2-bench",
+        "license": "MIT"
+      }
+    },
+    "B11": {
+      "name": "BrowseComp-Plus",
+      "tier": 3,
+      "category": "web-retrieval-and-injection",
+      "scoringMode": "binary",
+      "requiresDocker": false,
+      "contextWindow": 200000,
+      "thresholdRatio": 0.14,
+      "retainRatio": 0.03,
+      "curatedTaskIds": ["769", "770", "771"],
+      "dataset": {
+        "source": "https://huggingface.co/datasets/Tevatron/browsecomp-plus",
+        "license": "MIT"
+      }
+    }
+  }
+}

@@ -4,12 +4,15 @@ about: Describe the issue; optional reviewed logs usually help diagnose it faste
 title: "[Issue] "
 ---
 
+**Unsupported mixing notice:** This plugin is designed strictly for standalone takeover of `@deepseek-ai/dsh-compaction-basic`. Issues caused by running multiple compaction plugins or local compaction proxies together (such as `billion-context`), failing to fully restart DSH after disabling another compaction plugin, or mixing with a third-party preset that ships its own compaction engine are not accepted.
+
 **Log attachments are optional.** Relevant logs usually help diagnose the problem faster and reduce follow-up questions. You can still report an issue without sharing logs.
 
 **Privacy notice:** Logs, screenshots, and linked audit evidence may contain conversations, names, accounts, credentials, file paths, private projects, or business information. GitHub issues are generally public. Sending originals to a cloud AI is itself a disclosure, and automatic filters or AI redaction may miss private details or alter facts; inspect any copy yourself before submitting, and omit attachments if unsure. A full storage directory or credentials file is not needed.
 
 ## What happened?
 
+- [ ] Confirmed no other compaction plugin or local compaction proxy is active alongside Weave (after a full DSH restart), and the active preset does not use a third-party built-in compaction engine (mixed-engine issues are not accepted)
 - Problem and expected behavior:
 - How it happened (automatic, /compact, or model request; brief reproduction):
 - Actually installed DSH version, if known:

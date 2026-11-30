@@ -490,8 +490,9 @@ await test('issue5-runtime-finish-chunk-downgrade-single-billing-cache-and-abort
     signal: new AbortController().signal,
   });
   assert.deepEqual(attempts, ['high', 'medium', 'low']);
-  assert.equal(beforeCount, 1, 'beforeRequest must run exactly once across inner downgrade');
-  assert.equal(afterCount, 1, 'afterRequest must run exactly once across inner downgrade');
+  assert.equal(beforeCount, 3, 'beforeRequest must run once per actual stream dispatch across inner downgrade');
+  assert.equal(afterCount, 3, 'afterRequest must run once per actual stream dispatch across inner downgrade');
+  assert.equal(res.streamDispatches, 3, 'streamDispatches must equal actual stream dispatches');
   assert.equal(res.rawText, 'Clean summary.');
   assert.ok(!res.rawText.includes('PARTIAL_LEAK'), 'fresh SummaryAssembler per step');
 

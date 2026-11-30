@@ -935,7 +935,7 @@ await test('C3-compact-reset-guards-active-lock-and-pending-journal-plus-reset-b
     const stateFile = engine.sessionState.file(f.session.id);
     const tampered = JSON.parse(readFileSync(stateFile, 'utf8'));
     tampered.checksum = '0'.repeat(64);
-    writeFileSync(stateFile, JSON.stringify(tampered) + '\n', 'utf8');
+    writeFileSync(stateFile, JSON.stringify(tampered, null, 2) + '\n', 'utf8');
     await engine.journal.record({ sessionId: f.session.id, compactionId: 'c-pend-1', phase: 'started' });
 
     const pendRes = await cmd.handler({

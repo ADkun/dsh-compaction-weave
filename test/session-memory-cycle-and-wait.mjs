@@ -827,43 +827,43 @@ for (const language of ['zh', 'en']) {
 
       assert.deepEqual(Object.keys(dictionaries.zh).sort(), Object.keys(dictionaries.en).sort());
       const expectedLabels = language === 'zh'
-        ? ['非后台定时压缩', '回合间隙后台预生成摘要', '单轮压缩前后台预热上限（1–100）']
-        : ['Not scheduled in the background', 'Pre-generate summaries in background between turns', 'Background memory pre-warm limit per cycle (1–100)'];
+        ? ['非后台定时压缩', '后台摘要预热模式（可选）', '单轮压缩前后台预热上限（1–100）']
+        : ['Not scheduled in the background', 'Background summary pre-warm mode (optional)', 'Background memory pre-warm limit per cycle (1–100)'];
       assert.ok(dictionaries[language].idleCompactionHint.startsWith(expectedLabels[0]));
-      assert.equal(dictionaries[language].sessionMemoryEnabledToggle, expectedLabels[1]);
+      assert.equal(dictionaries[language].sessionMemoryMode, expectedLabels[1]);
       assert.equal(dictionaries[language].sessionMemoryMaxCalls, expectedLabels[2]);
       const pageText = textOf(tree);
       if (language === 'zh') {
         assert.match(pageText, /非后台定时压缩/);
-        assert.match(pageText, /回合间隙后台预生成摘要/);
+        assert.match(pageText, /后台摘要预热模式（可选）/);
         assert.match(pageText, /单轮压缩前后台预热上限（1–100）/);
         assert.match(pageText, /每次成功压缩后自动清零重算/);
       } else {
         assert.match(pageText, /Not scheduled in the background/);
-        assert.match(pageText, /Pre-generate summaries in background between turns/);
+        assert.match(pageText, /Background summary pre-warm mode \(optional\)/);
         assert.match(pageText, /Background memory pre-warm limit per cycle \(1–100\)/);
         assert.match(pageText, /automatically resets after each successful compaction commit/);
       }
 
-      // Disabled toggle visually mutes max-calls wrapper (opacity: 0.65) while keeping input editable
+      // Disabled mode ('off') visually mutes max-calls wrapper (opacity: 0.65) while keeping input editable
       const maxCallsWrapperOff = find(
         tree,
-        (n) => n.type === 'div' && find(n, (c) => c.props?.id === 'weave-session-memory-max-calls') && !find(n, (c) => c.props?.id === 'weave-session-memory-enabled'),
+        (n) => n.type === 'div' && find(n, (c) => c.props?.id === 'weave-session-memory-max-calls') && !find(n, (c) => c.props?.id === 'weave-session-memory-mode'),
       );
       assert.equal(maxCallsWrapperOff?.props?.style?.opacity, 0.65);
       const maxCallsInputOff = find(tree, (n) => n.props?.id === 'weave-session-memory-max-calls');
       assert.ok(!maxCallsInputOff.props.disabled, 'max-calls input must remain editable when disabled');
 
-      // Toggle on -> opacity returns to unmuted (undefined)
-      const checkbox = find(tree, (n) => n.props?.id === 'weave-session-memory-enabled');
-      assert.equal(checkbox.props.checked, false);
+      // Switch mode -> opacity returns to unmuted (undefined)
+      const modeSelect = find(tree, (n) => n.props?.id === 'weave-session-memory-mode');
+      assert.equal(modeSelect.props.value, 'off');
       maxCallsInputOff.props.onChange({ target: { value: '9' } });
       assert.equal(find(render(), n => n.props?.id === 'weave-session-memory-max-calls').props.value, '9');
-      checkbox.props.onChange({ target: { checked: true } });
+      modeSelect.props.onChange({ target: { value: 'continuous' } });
       const enabledTree = render();
       const maxCallsWrapperOn = find(
         enabledTree,
-        (n) => n.type === 'div' && find(n, (c) => c.props?.id === 'weave-session-memory-max-calls') && !find(n, (c) => c.props?.id === 'weave-session-memory-enabled'),
+        (n) => n.type === 'div' && find(n, (c) => c.props?.id === 'weave-session-memory-max-calls') && !find(n, (c) => c.props?.id === 'weave-session-memory-mode'),
       );
       assert.equal(maxCallsWrapperOn?.props?.style?.opacity, undefined);
 
