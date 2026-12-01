@@ -1068,15 +1068,22 @@ await test('m5-issue27-workspace-reinject-overrides-precedence-safety-and-ui', a
 
     // Cross-platform slash / case + realpath resolution + precedence
     const wsAUpper = wsA.replace(/\\/g, '/').toUpperCase() + '/';
+    const expectUpperMatch = process.platform === 'win32' || /^[A-Za-z]:\//.test(wsAUpper);
     assert.equal(
       resolveWorkspaceReinjectEnabled({
         workspaceRoots: [wsA],
         enabled: true,
         workspaceOverrides: { [wsAUpper]: false },
       }),
-      process.platform === 'win32' || /^[A-Za-z]:\//.test(wsAUpper)
-        ? false
-        : resolveWorkspaceReinjectEnabled({ workspaceRoots: [wsA], enabled: true, workspaceOverrides: { [wsA]: false } }),
+      expectUpperMatch ? false : true,
+    );
+    assert.equal(
+      resolveWorkspaceReinjectEnabled({
+        workspaceRoots: [wsA],
+        enabled: true,
+        workspaceOverrides: { [wsA.replace(/\\/g, '/') + '/']: false },
+      }),
+      false,
     );
     assert.equal(
       resolveWorkspaceReinjectEnabled({
