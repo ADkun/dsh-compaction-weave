@@ -1310,6 +1310,7 @@ await test('issue34-per-attempt-fallback-skipped-vs-aggregate-audit-reject-dump'
   try {
     let callIdx = 0;
     const dumpedPaths = [];
+    const dumpJobs = [];
     const expectedUsers = [
       { seq: 10, text: 'timeout: 30s', sourceKind: 'user' },
       { seq: 11, text: 'Do not drop backup table.', sourceKind: 'user' },
@@ -1374,32 +1375,39 @@ await test('issue34-per-attempt-fallback-skipped-vs-aggregate-audit-reject-dump'
             };
           },
           onExhaustionFallback,
-          onRejected: async ({ result, verdict, modelRawText, attempt, attemptFallbackSkippedReason, auditFallbackSkippedReason }) => {
-            const p = await dumpAuditRejection({
-              storageRoot: root,
-              sessionId: 's-issue34-mixed-reject',
-              compactionId: 'cmp-issue34',
-              trigger: 'manual',
-              target: `${result.provider}/${result.model}`,
-              code: verdict.code,
-              message: verdict.message,
-              attempt,
-              modelRawText,
-              auditedText: result.rawText,
-              report: verdict.audit,
-              userMessages: expectedUsers,
-              auditFallbackSkippedReason,
-              attemptFallbackSkippedReason,
-            });
-            if (p) dumpedPaths.push({ attempt, path: p });
+          onRejected: ({ result, verdict, modelRawText, attempt, attemptFallbackSkippedReason, auditFallbackSkippedReason }) => {
+            const job = (async () => {
+              const p = await dumpAuditRejection({
+                storageRoot: root,
+                sessionId: 's-issue34-mixed-reject',
+                compactionId: 'cmp-issue34',
+                trigger: 'manual',
+                target: `${result.provider}/${result.model}`,
+                code: verdict.code,
+                message: verdict.message,
+                attempt,
+                modelRawText,
+                auditedText: result.rawText,
+                report: verdict.audit,
+                userMessages: expectedUsers,
+                auditFallbackSkippedReason,
+                attemptFallbackSkippedReason,
+              });
+              if (p) dumpedPaths.push({ attempt, path: p });
+            })();
+            dumpJobs.push(job);
+            return job;
           },
         },
       });
     } catch (err) {
       errCaught = err;
     }
-    // Wait a tick for trackAuditDiagnostic promises launched in finally
-    await new Promise((r) => setTimeout(r, 30));
+    const waitUntil = Date.now() + 5000;
+    while (dumpJobs.length < 2 && Date.now() < waitUntil) {
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    await Promise.all(dumpJobs);
     assert.ok(errCaught, 'Mixed hard failures must throw after exhausting retries');
     assert.equal(dumpedPaths.length, 2);
 
