@@ -9,6 +9,7 @@ import {
   MAX_VALID_EPOCH_MS,
   MIN_VALID_EPOCH_MS,
   extractDateGroundings,
+  extractLeadingHeaderDateUtcMs,
   formatInlineDateGrounding,
   renderDateGrounding,
 } from '../lib/date-grounding.js';
@@ -327,6 +328,97 @@ await test('buildSummarizationInput-non-verbatim-preserves-last-2-assistant-mess
   // messages[0]=system, messages[1]=OLD_A1, messages[2]=User, messages[3]=RECENT_A2, messages[4]=RECENT_A3
   assert.equal(input.messages[3].content[0].text, `RECENT_A2 ${filler}`);
   assert.equal(input.messages[4].content[0].text, `RECENT_A3 ${filler}`);
+});
+
+await test('leading-historical-header-aborts-system-clock-grounding-per-message', () => {
+  const sysNow = Date.UTC(2026, 11, 1, 6, 0, 0);
+  const b01Msg = '[Session answer_febde667_1 | Date: 2023/03/22 (Wed) 11:41]\nEarlier today I checked the API and yesterday it failed.';
+  assert.equal(extractLeadingHeaderDateUtcMs(b01Msg), Date.UTC(2023, 2, 22));
+  assert.equal(extractDateGroundings(b01Msg, sysNow, { tzOffsetMinutes: 0 }), null);
+  assert.equal(formatInlineDateGrounding(b01Msg, sysNow, { tzOffsetMinutes: 0 }), '');
+
+  assert.equal(extractLeadingHeaderDateUtcMs('[Current Date: 2023/04/18 (Tue) 10:43]\nMeeting today.'), Date.UTC(2023, 3, 18));
+  assert.equal(extractLeadingHeaderDateUtcMs('[2023-03-22] Daily sync notes'), Date.UTC(2023, 2, 22));
+  assert.equal(extractLeadingHeaderDateUtcMs('[2023年3月22日] 例会纪要'), Date.UTC(2023, 2, 22));
+  assert.equal(extractLeadingHeaderDateUtcMs('日期：2023年3月22日\n昨天测试'), Date.UTC(2023, 2, 22));
+  // Reject invalid calendar dates
+  assert.equal(extractLeadingHeaderDateUtcMs('Date: 2023-02-30\nToday'), null);
+  assert.equal(extractLeadingHeaderDateUtcMs('Date: 2023-13-01\nToday'), null);
+});
+
+await test('multi-session-replay-span-drops-all-date-grounding', () => {
+  const sysNow = Date.UTC(2026, 11, 1, 6, 0, 0);
+  const events = [
+    {
+      seq: 1,
+      time: sysNow,
+      type: 'user/message',
+      data: { role: 'user', content: [{ type: 'text', text: '[Session answer_febde667_1 | Date: 2023/03/22 (Wed) 11:41]\nLet us check today.' }] },
+    },
+    {
+      seq: 2,
+      time: sysNow,
+      type: 'assistant/message',
+      data: { message: { role: 'assistant', content: [{ type: 'text', text: 'Sure, checking what happened today.' }] } },
+    },
+    {
+      seq: 3,
+      time: sysNow,
+      type: 'user/message',
+      data: { role: 'user', content: [{ type: 'text', text: 'Headless follow-up: what about yesterday?' }] },
+    },
+    {
+      seq: 4,
+      time: sysNow,
+      type: 'user/message',
+      data: { role: 'user', content: [{ type: 'text', text: '[Current Date: 2023/04/18 (Tue) 10:43]\nNew session today.' }] },
+    },
+  ];
+  const session = {
+    eventAt: (seq) => events.find((e) => e.seq === seq),
+    deriveEventMessage: (e) => e?.data?.message ?? e?.data,
+  };
+  assert.equal(renderDateGrounding(session, [1, 2, 3, 4], { tzOffsetMinutes: 0 }), '');
+});
+
+await test('single-pasted-old-email-skips-email-and-reply-while-preserving-later-live-turns', () => {
+  const sysNow = Date.UTC(2026, 11, 1, 6, 0, 0);
+  const events = [
+    {
+      seq: 1,
+      time: sysNow,
+      type: 'user/message',
+      data: { role: 'user', content: [{ type: 'text', text: 'Date: 2023-03-22\nYesterday the customer reported a timeout.' }] },
+    },
+    {
+      seq: 2,
+      time: sysNow,
+      type: 'assistant/message',
+      data: { message: { role: 'assistant', content: [{ type: 'text', text: 'That old email from yesterday mentioned a timeout.' }] } },
+    },
+    {
+      seq: 3,
+      time: sysNow,
+      type: 'user/message',
+      data: { role: 'user', content: [{ type: 'text', text: '明天发布新版本。' }] },
+    },
+  ];
+  const session = {
+    eventAt: (seq) => events.find((e) => e.seq === seq),
+    deriveEventMessage: (e) => e?.data?.message ?? e?.data,
+  };
+  const block = renderDateGrounding(session, [1, 2, 3], { tzOffsetMinutes: 0 });
+  assert.equal(block, '<date-grounding>\nseq 3 (2026-12-01): 明天=2026-12-02\n</date-grounding>');
+});
+
+await test('prose-historical-date-mention-does-not-disable-live-relative-grounding', () => {
+  const sysNow = Date.UTC(2026, 11, 1, 6, 0, 0);
+  const text = '请查一下 2023-03-22 的账单，昨天刚对过账';
+  assert.equal(extractLeadingHeaderDateUtcMs(text), null);
+  const grounded = extractDateGroundings(text, sysNow, { tzOffsetMinutes: 0 });
+  assert.ok(grounded);
+  assert.equal(grounded.anchorDate, '2026-12-01');
+  assert.deepEqual(grounded.anchors, [{ phrase: '昨天', date: '2026-11-30' }]);
 });
 
 console.log(JSON.stringify({ passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length, results }, null, 2));

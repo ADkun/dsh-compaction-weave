@@ -1,5 +1,49 @@
 # 更新记录
 
+## [0.7.1] - 2026-12-02
+
+- **M1 历史回查批量与吞吐封顶（[tools.js](lib/tools.js)、[history.js](lib/history.js)、[history-search.js](lib/history-search.js)）**：
+  - `history_read` 新增向后兼容批量参数 `seqs`（上限 8 条、去重保序、跨 span 自动分组并复用解压缓存），共享单份 `HISTORY_SNAPSHOT_WARNING` 头，并支持总字符预算截断与精确定位切片指引；兼容 GPT 严格 Schema 空数组 `seqs: []` 与 `charOffset: 0` / `charLimit: 16000|60000` / `pattern: ""` 默认值；
+  - `history_search` 在预算内自动内联短条目（`<= 1200` 字符标注 `[complete entry; no follow-up history_read needed]`）、附带命中行号 `L<n>` 与批量读取提示，减少“先搜再读”二次往返；
+  - 收紧 `history_read`（含 `full: true`）默认分页与硬顶：非 `raw` `limit` 默认 `10` / 上限 `40`，`RAW_PAGE_LIMIT = 10`、`RAW_CHAR_BUDGET = 24000`，`onlySeq` 无切片默认 `16000` / `full: true` 上限 `24000` 改为头尾预览+切片引导，杜绝单次倾倒触发二次压缩自爆；同步精简 4 个常驻工具 Schema 至 `2,073` 字符 / `519` DSH tokens。
+- **M2 Stage-1 确定性减重与样板去重（[microcompact.js](lib/microcompact.js)、[memory-policy.js](lib/memory-policy.js)、[persisted-output.js](lib/persisted-output.js)）**：
+  - `microcompact` Pass A 新增幂等只读查询命令（`git status`/`diff`、`ls`/`find`/`grep`/`rg` 等）安全去重，严格排除非零退出码/报错输出、`hotToolSeqs` 及写状态命令；
+  - [memory-policy.js](lib/memory-policy.js) 对完全逐字重复的跨轮样板段落仅保留最新份，同时完整保护所有参数差异约束；
+  - M2-1 `exp3` 在线复测完成（`auto/gpt-6.1-sol`，实付 `$0.2283`）：Pure-Flood 准确率 `6/6` vs `6/6`、对抗错例 `0` 误下盘、`0` 破缓存、Token `-69.98%`、费用 `-73.51%`，但 `p95TotalMsDeltaPct = +96.55%`（`33498ms → 65841ms`）未过 `<= 5%` 门禁，按实测门禁拍板为 **NO-GO**，维持 `DEFAULT_PERSISTED_OUTPUT_CATEGORY_THRESHOLDS` 全分类 `32768`。
+- **M3 重试 KV 断点保护、`cR=0` 自适应紧凑输入与轻量摘要模型提示（[prompt.js](lib/prompt.js)、[cache-health.js](lib/cache-health.js)、[summary.js](lib/summary.js)、[client.js](lib/client.js)）**：
+  - 摘要重试与字数收缩提示改由末条 `user` 消息的独立第 2 个 `{ type: 'text' }` content block 追加，保持第 1 个固定指令块与首轮字节级一致，既保护 KV 前缀缓存断点，又避免连续 `role: 'user'` 触发上游 `400`；
+  - 新增内存态带 TTL 的 `lib/cache-health.js` 缓存观测器，仅在同时满足“大输入 `>= 8192` tok + 明确返回数值 `cacheReadTokens`/`cachedInputTokens`（`undefined` 绝不误判）+ 连续 `>= 2` 次 `< 5%` 命中 + 不修改持久化配置”时自动退回紧凑输入；
+  - 设置页处于“跟随当前会话模型（`provider === ''`）”时显示独立轻量 `summarizationModel` 推荐提示条。
+- **M4 `sessionMemoryMode: 'jit'` 并发协调、双模型 A/B 验证与默认锁定（[session-memory.js](lib/session-memory.js)、[span-commit.js](lib/engine/span-commit.js)）**：
+  - 打磨 `'jit'` 前台 `waitForWithin`、短会话零后台调用及前缀增量复用衔接；双模型有界 A/B 实测验证 `short-01` 零额外调用且 DeepSeek `B10`/`B01`/`B03` 均命中 `exact` 复用、延迟降 `97.4%–100%`，但 GPT `B03` 准确率回撤 `-12.50 pp`（`50.0%` vs `62.5%`）且 `B10` 未能在 30s 内复用、费用 `+6.28%`，判定 **NO-GO**，默认 `sessionMemoryMode` 维持 `'off'`。
+- **M5 社区高频高价值项收口**：
+  - **Issue #27**：新增工作区相对排除列表 `postCompactReinjectExcludeGlobs`（默认 `[]`，上限 `64` 条 / `256` 字符，严格线性 $O(N \cdot M)$ 无 ReDoS 段级通配符匹配）与精确工作区根路径覆写开关 `postCompactReinjectWorkspaceOverrides`（默认 `{}`，`Record<string, boolean>`，上限 `64` 条 / `512` 字符，支持 Windows 大小写不敏感、正反斜杠与 `realpath` 规范路径匹配，热生效并挂载至设置页文本框；[file-reinject.js](lib/file-reinject.js)、[settings-schema.js](lib/settings-schema.js)、[config.js](lib/config.js)、[summary-config.js](lib/summary-config.js)、[client.js](lib/client.js)）；
+  - **Issue #30**：在 [audit/compaction.js](lib/audit/compaction.js) 新增严格词法护栏豁免同一消息内紧邻口语负向自修正残句（`isColloquialNegativeSelfCorrectionFragment`），经对抗单测验证绝不漏判 `别删`/`不要推送`/`别删除主库`/`不要修改密码` 等真实短动宾禁令；
+  - **Issue #26（P2-4）**：[parallel-fold.js](lib/engine/parallel-fold.js) 针对无 `focus` 且无缩减空间的极简历史实现 0 模型调用快返 `NOTHING_TO_COMPACT`（不记入熔断计数）；
+  - **Issue #28**：[failure-diagnostics.js](lib/failure-diagnostics.js) 在 `COMPACTION_CAPACITY_BLOCKED` 中追加 `retainedTailTokens > retainTokens * 1.5` 的偏差倍数与减重建议。
+- **M6 超大会话稳定性、路径缓存与审计细项精修**：
+  - [file-reinject.js](lib/file-reinject.js) 与 [disk-liveness.js](lib/disk-liveness.js) 引入单次调用局部路径解析缓存（保留真正读盘前的 `realpathSync` TOCTOU 逃逸复验）；
+  - [storage-path.js](lib/storage-path.js)、[summary-budget.js](lib/summary-budget.js) 与 [span-commit.js](lib/engine/span-commit.js) 新增 `ARCHIVE_PLANNING_BYTES`（`24 MiB`）归档预切分及摘要前 `32 MiB` 预检失败保护（`ARCHIVE_FAILED`）；
+  - [shared.js](lib/engine/shared.js)、[index.js](lib/index.js)、[migration.js](lib/engine/migration.js) 与 [resumable.js](lib/engine/resumable.js) 补齐跨引擎全局会话忙态守卫（`GlobalBackedBusySet`）、`runMaintenance` 占用意向归一化为 `busy`，以及长循环事件循环让渡；同步完成 [audit/clauses.js](lib/audit/clauses.js)、[audit/numeric.js](lib/audit/numeric.js) 与 [audit/compaction.js](lib/audit/compaction.js) 3 项审计细修。
+- **M7 结构化零正文压缩遥测与回归门禁**：
+  - [stage-trace.js](lib/stage-trace.js)、[span-commit.js](lib/engine/span-commit.js)、[fallback-guards.js](lib/engine/fallback-guards.js)、[parallel-fold.js](lib/engine/parallel-fold.js)、[summary-budget.js](lib/summary-budget.js)、[failure-diagnostics.js](lib/failure-diagnostics.js)、[engine.js](lib/engine.js) 与 [command-compact.js](lib/command-compact.js) 记录并严格按白名单净化无正文遥测字段（`beforeTokens` / `afterTokens` / `compressionRatio`、`checkpointBreakdownBytes`、`stagePath`、`summaryInputMode`、`auditRejectCount`、`auditFallbackUsed`），同步写入内存态 `compactionTelemetry`、诊断包 JSON `measurements.telemetry` 以及 `/compact` / `/compact <focus>` 成功回执文本；新增 [v071-efficiency-and-tools.mjs](test/v071-efficiency-and-tools.mjs) 与 [v071-community-and-scale.mjs](test/v071-community-and-scale.mjs)（`112` 套 / `1,697` 项全通过）。
+- **Issue #34 结构化审计减法与归因/入口修复**：
+  - [audit/numeric.js](lib/audit/numeric.js) 与 [audit/clauses.js](lib/audit/clauses.js) 过滤 ISO 日期与明确日期区间、Markdown 状态表及首列序号，先去噪再匹配紧邻参数赋值键与括号内代码表达式，剔除无指令语义的纯文件名体积快照；
+  - [audit/compaction.js](lib/audit/compaction.js) 为超集极性合并检查补齐 `isInstructionLine(line)` 守卫；
+  - [summary.js](lib/summary.js)、[audit-reject.js](lib/audit-reject.js)、[failure-diagnostics.js](lib/failure-diagnostics.js) 与引擎/续传调用链拆出单次尝试 `attemptFallbackSkippedReason` 避免终局聚合原因回溯串台，并区分 `CONSTRAINT_LOST` 非 `coverage` 冲突（`value`/`condition` 等）的排查引导（明确 `auditBlockOnLoss: false` 仅放宽覆盖率漏写）；
+  - [index.js](lib/index.js) 为 `readEntryName(listenerThis, raw, resolved)` 增加 7 路安全探测与清洗，消除运行期 `"entry": "unknown-entry"` 占位。
+- **路线 A：4 项带护栏纯结构审计修复 + 严格 Fail-Closed Stage-B 冲突微裁判（[audit/polarity.js](lib/audit/polarity.js)、[audit/compaction.js](lib/audit/compaction.js)、[audit/clauses.js](lib/audit/clauses.js)、[audit/numeric.js](lib/audit/numeric.js)、[memory-policy.js](lib/memory-policy.js)、[audit-verifier.js](lib/audit-verifier.js)）**：
+  - **键空间确定性 Last-Write-Wins 覆盖**：在满足“无条件无例外、非问句非过去叙述、有效指令/显式赋值、严格 Scope 支配（局部/条件/过去时绝不覆盖全局）、单一无歧义新值” 5 条护栏时，仅精准忽略旧句被合法覆盖的布尔开关 / `--flag` 键（同句未覆盖兄弟键如 `forbidDropTable=true` 仍 100% 强制拦截），并在 [memory-policy.js](lib/memory-policy.js) `revises()` 同步独立单开关覆盖；
+  - **极性 `enclosingSentence` 整句自洽**：为 `reason === 'polarity'` 补齐整句自洽复验，消除逗号切分丢否定词误杀，同时 100% 保留多句反转硬拦截；
+  - **合并 bullet Peer 数字归属校验**：当本句全数字完整存活且无区间方向反转时，若多出数字均归属其他活跃同作用域且具实质非数字主题重叠（防串数）的约束句，判为合法合并；
+  - **CLI Flag 极性精准双修**：在 `conflictForPair` 中将 CLI flag 冲突检查收拢至 `isInstructionLine` 护卫内、`extractCliFlags` 排除紧跟在 `--flag` 之后且无禁用声明的实测失败描述（如 `did not advance`），并在 `hasRequirementNumericCue` 弱能力/猜想情态下剥离行内反引号 `--flag=val`；
+  - **Stage-B 轻量冲突微裁判**：新增 [audit-verifier.js](lib/audit-verifier.js)（配置项 `auditSemanticVerifier`，默认 `true`，热生效），仅在 `reconstruct` 未产出合格摘要后对 `1–3` 条纯 `condition` / `value`（排除所有非百分号差别的硬数值篡改）冲突发起防注入 Fail-Closed JSON 复核（每次尝试至多 `1` 次、单次压缩至多 `2` 次、`maxTokens: 384`、独立短超时且不计入 `summaryAttempts`/`streamDispatches`），`hard_provenance`、极性、覆盖率、硬数值篡改、区间/关系/例外与进度/结构校验**永不进入微裁判**；新增 [v071-audit-architecture.mjs](test/v071-audit-architecture.mjs)。
+- **回合级连续回查防死循环护栏与重复短路（[tools.js](lib/tools.js)、[region.js](lib/region.js)）**：
+  - 在 `registerHistoryTools()` 接入纯内存 `256` 会话 LRU 追踪器 `createTurnRecallTracker()`（零落盘、零配置、零膨胀常驻 `HISTORY_TOOLS` Schema）：按 `turnKey` 与 `replaceGeneration` 归档版本做同回合完全重复调用即时短路；按**连续**无其他业务工具穿插的 `history_*` 连击计数（第 `1–2` 次静默，第 `3–4` 次附 `Recall budget note` 并隐藏翻页 `Tip`，第 `5+` 次首尾附软收敛护栏 `Recall loop guard` 保留最终精准 `history_read` 出口，绝不硬阻断）；无命中提示仅在全归档完整可读时引导直接作答，[region.js](lib/region.js) 检查点归档指针补充停止准则。
+- **全量 4 臂双模型开放基准评测与收尾质量加固（[report.md](docs/benchmarks/v0.7.1-full-4arm/report.md)、[summary.json](docs/benchmarks/v0.7.1-full-4arm/summary.json)、[testing.md](docs/testing.md)）**：
+  - 补齐 `B05` `INCOMPLETE: max-tokens` 思考饿死变参重试与 L6 可恢复衔接（[meter.js](lib/meter.js)、[summary.js](lib/summary.js)、[routing-budget.js](lib/engine/routing-budget.js)、[parallel-fold.js](lib/engine/parallel-fold.js)）、动词布尔开关 LWW 与复合句混合极性精确匹配护栏（[audit/polarity.js](lib/audit/polarity.js)、[audit/normalize.js](lib/audit/normalize.js)）、历史日期头与多轮回放日期锚定保护（[date-grounding.js](lib/date-grounding.js)）以及并发回查原子计数与工具描述止损引导（[tools.js](lib/tools.js)、[history.js](lib/history.js)）；
+  - 在独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 完成 `compaction-weave v0.7.1` vs `dsh-basic` vs `billion-context 0.1.218` vs `uncompressed` 全量 4 臂双模型基准评测（`12` 题库 `48` 道 `curated` 任务、`168` 项前置自检与只读 `replay-verify` 100% 一致）：双模型均居 **#1 ★ Frontier (质量领先)** 且保持 **`100.00%`** 零失败完成率（GPT-6.1 Sol Pooled 保持率 `100.37%` / Official-Only `100.39%`、`+3.99 pp` vs `dsh-basic`、`B05` 唯一救活 `1/3`；DeepSeek-V4.1-Flash Pooled 保持率 `109.37%` / Official-Only `110.00%`、`+11.17 pp` 与 `5W-6T-0L` vs `dsh-basic`、`B06` `2/2 = 100%` 救活），全量离线回归 `113` 套 / `1,719` 项通过（0 失败）。
+
 ## [0.7.0] - 2026-11-29
 
 - **Phase 0：真实流级计费记账、原因码可观测性与按区间作用域失效**：

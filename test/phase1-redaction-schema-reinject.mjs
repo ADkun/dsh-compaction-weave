@@ -746,6 +746,7 @@ await test('schema-slimming-under-750-bpe-tokens-preserves-all-fields-and-runtim
     offset: 'integer',
     limit: 'integer',
     seq: 'integer',
+    seqs: 'array',
     lineStart: 'integer',
     lineEnd: 'integer',
     pattern: 'string',

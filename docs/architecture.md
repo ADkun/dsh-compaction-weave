@@ -70,7 +70,7 @@ Weave 在 DSH 的会话维护阶段整理上下文。一次压缩按以下顺序
 
 ## 代码导航
 
-Run-time 共 `92` 个 `lib/**/*.js` 模块（除独立打包的单文件 `client.js` 外，其余 `91` 个非客户端 ESM 模块由 `scripts/check.mjs` 强制执行 **`0` 环 DAG** 拓扑校验）：
+Run-time 共 `93` 个 `lib/**/*.js` 模块（除独立打包的单文件 `client.js` 外，其余 `92` 个非客户端 ESM 模块由 `scripts/check.mjs` 强制执行 **`0` 环 DAG** 拓扑校验）：
 
 | 目录或模块 | 职责 |
 | --- | --- |
@@ -88,4 +88,4 @@ Run-time 共 `92` 个 `lib/**/*.js` 模块（除独立打包的单文件 `client
 | `lib/transaction*.js`、`journal.js`、`state.js`、`session-backup.js`、`bili-conflict.js` | 事务提交、并发锁、会话完整备份与 `billion-context` 兼容迁移 |
 | `lib/failure-diagnostics.js`、`audit-reject.js`、`audit-fallback.js` | 脱敏失败诊断、`sourceKind` 透出与 A/B 分层 Fail-Closed 兜底 |
 | `lib/settings-schema.js`、`summary-config.js`、`client.js` | 设置元表 SSOT、热配置存储与单文件 WebUI |
-| `test/` | 离线回归（110 套）与 DSH 宿主集成测试（8 套） |
+| `test/` | 离线回归（113 套）与 DSH 宿主集成测试（8 套） |

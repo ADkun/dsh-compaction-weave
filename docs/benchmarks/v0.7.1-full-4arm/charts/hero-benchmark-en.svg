@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 392" width="920" height="392" role="img" aria-label="v0.7.1 Full 4-Arm Dual-Model Open Benchmark Overview">
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0F172A; }
+  .title { font-size: 17px; font-weight: 700; fill: #0F172A; }
+  .sub { font-size: 12px; fill: #475569; }
+  .panel-title { font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+  .badge-text { font-size: 11px; font-weight: 600; fill: #B45309; font-variant-numeric: tabular-nums; }
+  .arm-weave { font-size: 12px; font-weight: 700; fill: #B45309; }
+  .arm { font-size: 12px; font-weight: 600; fill: #334155; }
+  .val-weave { font-size: 12.5px; font-weight: 700; fill: #B45309; font-variant-numeric: tabular-nums; }
+  .val { font-size: 12px; font-weight: 600; fill: #334155; font-variant-numeric: tabular-nums; }
+  .panel-note { font-size: 11px; fill: #475569; font-variant-numeric: tabular-nums; }
+  .axis-tick { font-size: 10px; fill: #64748B; font-variant-numeric: tabular-nums; }
+  .base-tag { font-size: 10px; font-weight: 600; fill: #475569; font-variant-numeric: tabular-nums; }
+  .card-label { font-size: 11px; font-weight: 700; fill: #64748B; letter-spacing: 0.2px; }
+  .card-big { font-size: 16px; font-weight: 700; fill: #0F172A; font-variant-numeric: tabular-nums; }
+  .card-big-accent { font-size: 16px; font-weight: 700; fill: #B45309; font-variant-numeric: tabular-nums; }
+  .card-sub { font-size: 11.5px; font-weight: 600; fill: #334155; font-variant-numeric: tabular-nums; }
+  .card-detail { font-size: 10.5px; fill: #64748B; font-variant-numeric: tabular-nums; }
+  .footer { font-size: 11px; fill: #64748B; font-variant-numeric: tabular-nums; }
+</style>
+<rect x="0.5" y="0.5" width="919" height="391" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+<text x="24" y="32" class="title">v0.7.1 Full 4-Arm Dual-Model Open Benchmark</text>
+<text x="24" y="51" class="sub">12 Suites (P0 + B01–B11) · 48 Curated Tasks · Task-Weighted Pooled Quality Retention (dashed = 100% Uncompressed)</text>
+
+<!-- Legend top right -->
+<g transform="translate(566, 20)">
+  <rect x="0" y="0" width="10" height="10" rx="2" fill="#D97706"/>
+  <text x="15" y="9" class="axis-tick" style="fill:#0F172A;font-weight:600">compaction-weave</text>
+  <rect x="128" y="0" width="10" height="10" rx="2" fill="#2563EB"/>
+  <text x="143" y="9" class="axis-tick" style="fill:#334155">dsh-basic</text>
+  <rect x="210" y="0" width="10" height="10" rx="2" fill="#059669"/>
+  <text x="225" y="9" class="axis-tick" style="fill:#334155">billion-context</text>
+</g>
+
+<!-- Left Panel: GPT-6.1 Sol -->
+<rect x="24" y="68" width="428" height="168" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="36" y="89" class="panel-title">GPT-6.1 Sol (high)</text>
+<rect x="294" y="73" width="146" height="20" rx="10" fill="#FEF3C7" stroke="#FCD34D"/>
+<text x="367" y="87" text-anchor="middle" class="badge-text">Official-Only 100.39%</text>
+
+<!-- Gridlines & 100% Baseline (barX0=158, scale=1.85px/pct, 100%=343) -->
+<line x1="158" y1="110" x2="158" y2="200" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="250.5" y1="110" x2="250.5" y2="200" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="343" y1="108" x2="343" y2="202" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="343" y="105" text-anchor="middle" class="base-tag">100%</text>
+
+<!-- GPT Bars -->
+<text x="36" y="127" class="arm-weave">compaction-weave</text>
+<rect x="158" y="114" width="185.7" height="17" rx="4" fill="#D97706"/>
+<text x="350" y="127" class="val-weave">100.37%</text>
+
+<text x="36" y="156" class="arm">dsh-basic</text>
+<rect x="158" y="143" width="175.3" height="17" rx="4" fill="#2563EB"/>
+<text x="340" y="156" class="val">94.78%</text>
+
+<text x="36" y="185" class="arm">billion-context</text>
+<rect x="158" y="172" width="174.0" height="17" rx="4" fill="#059669"/>
+<text x="339" y="185" class="val">94.07%</text>
+
+<text x="36" y="222" class="panel-note">All-Signal Pooled Acc: 71.68% · Avg E2E: 272.1s</text>
+
+<!-- Right Panel: DeepSeek-V4.1-Flash -->
+<rect x="468" y="68" width="428" height="168" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="480" y="89" class="panel-title">DeepSeek-V4.1-Flash (high)</text>
+<rect x="738" y="73" width="146" height="20" rx="10" fill="#FEF3C7" stroke="#FCD34D"/>
+<text x="811" y="87" text-anchor="middle" class="badge-text">Official-Only 110.00%</text>
+
+<!-- Gridlines & 100% Baseline (barX0=602, scale=1.85px/pct, 100%=787) -->
+<line x1="602" y1="110" x2="602" y2="200" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="694.5" y1="110" x2="694.5" y2="200" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="787" y1="108" x2="787" y2="202" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="787" y="105" text-anchor="middle" class="base-tag">100%</text>
+
+<!-- DS Bars -->
+<text x="480" y="127" class="arm-weave">compaction-weave</text>
+<rect x="602" y="114" width="202.3" height="17" rx="4" fill="#D97706"/>
+<text x="811" y="127" class="val-weave">109.37%</text>
+
+<text x="480" y="156" class="arm">billion-context</text>
+<rect x="602" y="143" width="194.4" height="17" rx="4" fill="#059669"/>
+<text x="803" y="156" class="val">105.08%</text>
+
+<text x="480" y="185" class="arm">dsh-basic</text>
+<rect x="602" y="172" width="172.0" height="17" rx="4" fill="#2563EB"/>
+<text x="781" y="185" class="val">92.97%</text>
+
+<text x="480" y="222" class="panel-note">All-Signal Pooled Acc: 74.47% · B06 SWE-bench: 2/2 (100%)</text>
+
+<!-- Bottom 3 Hard-Metric Cards -->
+<!-- Card 1 -->
+<rect x="24" y="250" width="281" height="98" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="24" y="250" width="4" height="98" rx="2" fill="#D97706"/>
+<text x="40" y="271" class="card-label">COMPLETION &amp; RELIABILITY</text>
+<text x="40" y="295" class="card-big-accent">100% (0 Failed)</text>
+<text x="40" y="316" class="card-sub">vs dsh-basic 98.5% / 93.9% (3 failed)</text>
+<text x="40" y="334" class="card-detail">GPT B05 unique solve · DS B06 2/2 (100%)</text>
+
+<!-- Card 2 -->
+<rect x="319" y="250" width="282" height="98" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="319" y="250" width="4" height="98" rx="2" fill="#2563EB"/>
+<text x="335" y="271" class="card-label">HEAD-TO-HEAD VS DSH-BASIC</text>
+<text x="335" y="295" class="card-big">+3.99 pp / +11.17 pp</text>
+<text x="335" y="316" class="card-sub">GPT 3W-7T-1L · DS 5W-6T-0L (0 losses)</text>
+<text x="335" y="334" class="card-detail">All-Signal pooled accuracy advantage</text>
+
+<!-- Card 3 -->
+<rect x="615" y="250" width="281" height="98" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="615" y="250" width="4" height="98" rx="2" fill="#059669"/>
+<text x="631" y="271" class="card-label">PARETO FRONTIER &amp; COST</text>
+<text x="631" y="295" class="card-big">R = 2.95× / 3.15×</text>
+<text x="631" y="316" class="card-sub">#1 Frontier · 38% / 33% cheaper vs billion</text>
+<text x="631" y="334" class="card-detail">Cost $6.09 vs $9.77 (GPT) · $0.80 vs $1.18 (DS)</text>
+
+<!-- Footer -->
+<line x1="24" y1="362" x2="896" y2="362" stroke="#E2E8F0" stroke-width="1"/>
+<text x="460" y="379" text-anchor="middle" class="footer">v0.7.1 · 12 Benchmarks (P0 + B01–B11) · 48 Curated Tasks · 5,240 Requests · [SELF-CHECK PASS] 168/168 · agent-compaction-bench</text>
+</svg>

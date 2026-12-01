@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 190" width="920" height="190" role="img" aria-label="Weave 三阶段分层压缩与无损归档流程">
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; fill: #0F172A; }
+  .head { font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+  .tag-green { font-size: 10px; font-weight: 700; fill: #047857; }
+  .tag-blue { font-size: 10px; font-weight: 700; fill: #1D4ED8; }
+  .tag-amber { font-size: 10px; font-weight: 700; fill: #B45309; }
+  .box-title { font-size: 13px; font-weight: 700; fill: #0F172A; }
+  .box-desc { font-size: 11px; fill: #334155; }
+  .edge { font-size: 10px; font-weight: 600; fill: #475569; }
+  .fast { font-size: 10.5px; font-weight: 600; fill: #047857; }
+</style>
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 1 1 L 9 5 L 1 9 z" fill="#64748B"/>
+  </marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 1 1 L 9 5 L 1 9 z" fill="#059669"/>
+  </marker>
+</defs>
+
+<rect x="0.5" y="0.5" width="919" height="189" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+<text x="24" y="27" class="head">Weave 分层压缩与无损归档工作流</text>
+<text x="896" y="27" text-anchor="end" class="edge">先零费用折叠，再按需摘要，写盘成功后再替换历史</text>
+
+<!-- Stage 1 -->
+<rect x="24" y="42" width="252" height="92" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+<text x="38" y="61" class="tag-green">STAGE 1 · 零 LLM 调用</text>
+<text x="38" y="81" class="box-title">确定性轻量化折叠</text>
+<text x="38" y="100" class="box-desc">超长非报错工具输出落盘并留检索指针</text>
+<text x="38" y="117" class="box-desc">安全合并幂等只读命令与逐字样板段落</text>
+
+<!-- Arrow 1 -> 2 -->
+<line x1="276" y1="88" x2="314" y2="88" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="295" y="80" text-anchor="middle" class="edge">仍超限</text>
+
+<!-- Stage 2 -->
+<rect x="318" y="42" width="284" height="92" rx="8" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+<text x="332" y="61" class="tag-blue">STAGE 2 · 缓存友好 + FAIL-CLOSED</text>
+<text x="332" y="81" class="box-title">保前缀摘要 + 双层客观审计</text>
+<text x="332" y="100" class="box-desc">选出工具配对完整区间，保留稳定前缀与用户原话</text>
+<text x="332" y="117" class="box-desc">校验数值 / 极性 / 进度保真与双体积收缩门禁</text>
+
+<!-- Arrow 2 -> 3 -->
+<line x1="602" y1="88" x2="640" y2="88" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="621" y="80" text-anchor="middle" class="edge">通过</text>
+
+<!-- Stage 3 -->
+<rect x="644" y="42" width="252" height="92" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+<text x="658" y="61" class="tag-amber">COMMIT · 原件零丢失</text>
+<text x="658" y="81" class="box-title">zstd 无损归档 + 原子提交</text>
+<text x="658" y="100" class="box-desc">原文与图片先写 WAL 归档，再安全替换表记录</text>
+<text x="658" y="117" class="box-desc">内置 history_list / search / read 按需回查</text>
+
+<!-- Fast path Stage 1 -> Stage 3 -->
+<path d="M 150 134 L 150 162 L 770 162 L 770 138" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr-green)"/>
+<rect x="330" y="151" width="260" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="460" y="166" text-anchor="middle" class="fast">若折叠已达目标：跳过 Stage 2，零费用直达提交</text>
+</svg>

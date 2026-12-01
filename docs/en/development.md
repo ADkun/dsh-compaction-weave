@@ -14,7 +14,7 @@ npm run pack:release
 
 `npm test` discovers suites in `test/` and runs them in separate processes with temporary `DSH_HOME` directories. Each suite has a timeout. Logs and summaries are saved under `.local/test-results/`.
 
-`npm run check` validates syntax, JSON, package exports, documentation links, versioned installation examples, sensitive-content patterns in release sources, and the **0-cycle ESM DAG** across all non-client `lib/` modules (`91` modules).
+`npm run check` validates syntax, JSON, package exports, documentation links, versioned installation examples, sensitive-content patterns in release sources, and the **0-cycle ESM DAG** across all non-client `lib/` modules (`93` modules).
 
 ## Host integration
 
@@ -42,7 +42,7 @@ test/                 Active regression suites and fixtures
   integration/        DSH host integration
   helpers/            Isolation setup
   archived-regex/     Archived legacy regex & domain-wordlist suites
-benchmarks/           Open reproducible benchmark harness (P0 + B01–B11, Metrics v2; excluded from release tarballs)
+benchmarks/           Legacy in-repo benchmark harness (excluded from release tarballs; standalone 4-arm harness maintained in agent-compaction-bench)
   manifests/          Upstream dataset registry and sampling manifest (curated.json)
   workers/            P0, B01–B11, and AppWorld / tau2-bench bridge workers
 scripts/              Test, validation, and packaging tools
@@ -52,7 +52,7 @@ docs/                 Chinese guides and test records
 cordis.patch.yml      DSH plugin bundle entry
 ```
 
-`.local/`, `dist/`, and `benchmarks/.cache/` (runtime-downloaded upstream datasets) are ignored by Git, and `benchmarks/` is excluded from `npm run pack:release` archives. See [Testing](testing.md) for upstream dataset sources, licenses, and Metrics v2 invariants.
+`.local/`, `dist/`, and `benchmarks/.cache/` (runtime-downloaded upstream datasets) are ignored by Git, and `benchmarks/` is excluded from `npm run pack:release` archives. See the standalone open-source benchmark repository [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) and [Testing](testing.md) for full `v0.7.1` 4-arm results, upstream dataset sources, licenses, and Metrics v2 invariants.
 
 The CI workflow runs offline tests, source checks, packaging, and an isolated host matrix against DSH `0.2.2-rc.1` and `0.2.2-rc.3` on Windows and Linux using Node.js 24 (and maintainers verify both `0.2.2-rc.3` and `0.2.3-alpha.2` locally via `--host-modules`), and pushing a matching `v<version>` tag triggers the automated npm + GitHub Release workflow.
 
@@ -87,7 +87,7 @@ The following items are intentionally excluded from `v0.7.0` defaults and deferr
 5. If publishing to npm manually from a local machine, publish the verified tarball (keep the leading `./` on npm 11+ so relative tarball paths are not parsed as GitHub `owner/repo` shorthand):
 
 ```bash
-npm publish ./dist/dsh-compaction-weave-0.7.0.tgz --tag latest --access public
+npm publish ./dist/dsh-compaction-weave-0.7.1.tgz --tag latest --access public
 ```
 
 Stable releases publish under the `latest` npm tag (prereleases honor `publishConfig.tag` such as `next` or `hotfix`).

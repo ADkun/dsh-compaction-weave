@@ -63,7 +63,7 @@ The transaction adapter checks both raw and comment/whitespace-normalized finger
 
 `index.js` bridges the host RPC endpoint (with `webserver/index-inject` process-level `x-weave-rpc-token`, `timingSafeEqual`, `hostPeer` admission, same-origin validation, and non-owner `403` enforcement) and `hookBus`; `client.js` (single-file browser bundle with zero imports and zero `setInterval`) renders the declarative Settings page (`settings-schema.js` SSOT, 3 hot-savable experience presets, plus the `engineActive` takeover banner rendered on both the Settings page and the conversation composer Dock) and the composer-dock live progress card plus `ReactDOM.createPortal` migration/takeover confirmation modals.
 
-The `lib/` runtime comprises `92` modules (`91` non-client ESM modules enforced at **0 cycles** by `scripts/check.mjs`):
+The `lib/` runtime comprises `93` modules (`92` non-client ESM modules enforced at **0 cycles** by `scripts/check.mjs`):
 
 | Module | Responsibility |
 | --- | --- |
@@ -81,4 +81,4 @@ The `lib/` runtime comprises `92` modules (`91` non-client ESM modules enforced 
 | `transaction*.js`, `journal.js`, `state.js`, `session-backup.js`, `bili-conflict.js` | Transactions, worker-safe locks, full backups, and `billion-context` migration |
 | `failure-diagnostics.js`, `audit-reject.js`, `audit-fallback.js` | Redacted diagnostics, `sourceKind` surfacing, and tiered A/B Fail-Closed fallback |
 | `settings-schema.js`, `summary-config.js`, `client.js` | Settings SSOT, hot storage, and localized UI |
-| `test/` | Offline regression suites (`110`) and DSH host integration suites (`8`) |
+| `test/` | Offline regression suites (`113`) and DSH host integration suites (`8`) |

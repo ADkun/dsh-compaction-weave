@@ -20,6 +20,12 @@
 
 [安装与升级](#安装与升级) · [快速上手](#快速上手) · [压缩原理](docs/principles.md) · [基本设置](#基本设置) · [测试与验证](#测试与验证) · [诊断与反馈](#诊断与反馈) · [更新日志](CHANGELOG.md)
 
+<br/>
+
+<img src="docs/benchmarks/v0.7.1-full-4arm/charts/hero-benchmark-zh.svg" alt="v0.7.1 全量 4 臂双模型开放基准总览" width="920"/>
+
+<p><sub><a href="#测试与验证">查看主榜详情</a> · <a href="docs/benchmarks/v0.7.1-full-4arm/report.md">完整基准报告</a> · <a href="docs/benchmarks/v0.7.1-full-4arm/summary.json">汇总 JSON</a> · <a href="https://github.com/NightFrost42/agent-compaction-bench">agent-compaction-bench</a></sub></p>
+
 </div>
 
 ## 用途与能力
@@ -34,6 +40,10 @@
 
 当上下文接近阈值、闲置超时或收到压缩指令时，插件会先尝试零模型调用的轻量化折叠；若仍需进一步压缩，再选出工具调用配对完整的区间生成结构化检查点，并填入近期用户原话。在通过要求审计与体积缩小检查后，插件先将原件完整写入本地归档，再安全提交历史替换。完整分层原理、数学预算与故障恢复边界见 [压缩原理与示意图](docs/principles.md)。
 
+<p align="center">
+  <img src="docs/benchmarks/v0.7.1-full-4arm/charts/pipeline-overview-zh.svg" alt="Weave 分层压缩与无损归档工作流" width="920"/>
+</p>
+
 ## 安装与升级
 
 > [!IMPORTANT]
@@ -43,15 +53,15 @@
 > - **混用 Issue 不予受理**：停用同类插件或还原供应商 `baseUrl` 后请务必**彻底重启 DSH** 以释放内存钩子与代理端口；因同时启用多个压缩插件、未彻底重启或在自带压缩引擎的第三方预设下混用导致的任何异常、命令失效或上下文异常，本项目一律不予受理。
 > - 切换回 Weave 单一引擎并彻底重启 DSH 后，可使用 `/compact migrate` 先备份原始会话再安全转换旧记录。
 
-支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。正式版已发布至 **[npm（`latest`）](https://www.npmjs.com/package/dsh-compaction-weave)** 与 [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest)：优先推荐通过 npm 安装 `dsh-compaction-weave`，也可手动使用无版本号 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.7.0.tgz`。
+支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。正式版已发布至 **[npm（`latest`）](https://www.npmjs.com/package/dsh-compaction-weave)** 与 [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest)：优先推荐通过 npm 安装 `dsh-compaction-weave`，也可手动使用无版本号 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.7.1.tgz`。
 
 ### 桌面端
 
 - **通过 npm / 插件市场安装（推荐，可自动获取更新）**：在 `dsh-market` 搜索或点击安装 `dsh-compaction-weave`（或使用 **插件 → 添加插件** 安装 npm 包名 `dsh-compaction-weave`），后续将自动跟踪 npm `latest` 标签提示升级。
 - **通过离线 `.tgz` 手动安装 / 升级**：
-  1. 从 [Releases 页面](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.7.0.tgz`。
+  1. 从 [Releases 页面](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.7.1.tgz`。
   2. 升级安装时，先在 **插件** 页面卸载旧版 Weave，保留独立存储目录中的历史归档与设置；首次安装可跳过此步。
-  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.7.0.tgz`），完成安装并启用。
+  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.7.1.tgz`），完成安装并启用。
   4. **重启 DSH**，在插件详情页确认版本号已更新。
 
 ### 命令行
@@ -65,7 +75,7 @@ dsh plugin --profile web add dsh-compaction-weave
 如需离线安装或手动指定版本 `.tgz` 包，也可改用本地文件路径：
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.7.0.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.7.1.tgz
 ```
 
 请将 `web` 替换为实际使用的命令行 profile 名称，完成后重新启动该 profile。桌面端用户请参考上方的插件管理页流程。
@@ -109,18 +119,51 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.7.0.tgz
 
 ## 测试与验证
 
-`0.7.0` 已在本地通过全部静态拓扑检查（`295` 源文件 / `91` 非客户端 ESM 模块 `0` 环 DAG）、全量离线回归（**110 套 / 1,672 项用例**，0 失败）、**DSH `0.2.2-rc.3` 与 `0.2.3-alpha.2` 双版本真实宿主集成测试**（各 110 套单元 + 8 套宿主集成共计 **1,804 项全部通过**）以及独立解包打包验收。
+`0.7.1` 已在本地通过全部静态拓扑检查（`314` 发布源文件 / `93` 非客户端 ESM 模块 `0` 环 DAG）与全量离线回归（**113 套 / 1,719 项用例**，0 失败），完成独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 全量 4 臂双模型基准评测，并延续三组有界双模型实测决策（`Exp 1` `persisted-output` 维持 `32768`、`Exp 2` `sessionMemoryMode` 维持 `'off'`）；前置 `0.7.0` 基线亦已通过 **DSH `0.2.2-rc.3` 与 `0.2.3-alpha.2` 双版本真实宿主集成测试**（各 110 套单元 + 8 套宿主集成共计 **1,804 项全部通过**）以及独立解包打包验收。
 
-仓库 `benchmarks/` 目录新增**模型无关的公开复现评测框架**（覆盖 `P0` + `B01–B11` 共 12 项基准：自包含校准、**LongMemEval**、**Complex-IF**、**Compact-Bench**、**CompactionBench**、**Terminal-Bench**、**SWE-bench Verified / Pro**、**Multi-SWE-bench**、**AppWorld**、**tau2-bench** 与 **BrowseComp-Plus**；外部数据集均于运行时从官方 HuggingFace / GitHub 原样拉取至 gitignore 缓存，支持确定性 `mulberry32` 盲测抽样与 **Metrics v2** 幸存者偏差校正）。`v0.7.0` 全谱系实盘评测目前**正在执行中**，完整数据将补充至 [测试记录](docs/testing.md)；此前 `2026-11-25`（`candidateCommit: 01f6502`）已归档的真实模型网关三方无失真对比历史基线摘要如下（原始采样见 [`docs/benchmarks/v0.6.0-live-three-way.json`](docs/benchmarks/v0.6.0-live-three-way.json)）：
+### `v0.7.1` 全量 4 臂双模型开放基准评测（2026-12-01）
 
-| 对比维度（2026-11-25 实盘） | `Weave 0.6.0` | `DSH Basic` | `billion-context@0.0.1328-master.ced22b1` |
-| --- | :---: | :---: | :---: |
-| **Suite A 总准确率（`w1` + 重工具 `w2`）** | **131/132 (`99.24%`)**<br>（`w2` `23/24` 且 0 摘要调用） | 123/132 (`93.18%`)<br>（`w2` `15/24`） | 114/132 (`86.36%`)<br>（`w2` `6/24`，GPT `0/8`） |
-| **Suite A 压缩、耗时与花费** | **`76.07%`** 有效/线缆（6/6）<br>`w2` `75.67 ms` · `$1.0200` / Norm `$0.7632` | **`70.69%`**（5/6 非空均值；计零 `58.91%`）<br>`w2` `8.67 ms` · `$0.7912` / Norm `$0.6057`（`w2` 掉分换低费） | **`4.24%`** 线缆 / `48.45%` 有效（5/6 非空；计零 `3.53%` / `40.38%`）<br>`w2` `39,695 ms` · Magpie `+12.53%` / Norm `+30.89%` |
-| **Suite B 5 轮缓存恢复与花费** | **`100/100`** · 总命中率最高<br>（DeepSeek **`72.11%`** / GPT **`64.48%`**）<br>花费最低 **`$0.0410`** / **`$0.7789`** | `100/100` · 命中率居中<br>（`52.15%` / `57.45%`）<br>`$0.0584` / `$0.8315` | `100/100` · DeepSeek C1 `-34.95%`（C2–C5 回正至 `+11.86%..+39.76%`）；GPT C1–C5 全负 `-38.42%..-7.15%`<br>花费 **`2.15×`**（`$0.0879`）/ **`1.53×`**（`$1.1885`） |
-| **Suite C 15 次跨模型切换** | **186/186 (`100%`)** · `4/4` 完成（6 次摘要请求：`4/6` 成功，含 2 次重试）<br>最快 **`275.62 s`** · 最低 **`$0.6042` / `$0.4906`** | `186/186`（无第 6 节原话与归档）<br>`476.54 s` · `$0.6482` / `$0.5116` | `186/186` · `15` 次自主压缩<br>`415.96 s` · 贵 **`+42.7%`**（`$0.8623` / `$0.7139`） |
+基于 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（`12` 题库 `P0 + B01–B11` / `48` 道 curated 任务 / 双模型 `high` / 计分权重 `任务数加权` / `5,240` 次请求 / 总计 `$33.00`；生成前 `[SELF-CHECK PASS]` `168` 项断言 + 独立只读 `replay-verify` 7 项核心聚合字段 100% 一致），完整报告见 [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)，脱敏汇总 JSON 见 [`docs/benchmarks/v0.7.1-full-4arm/summary.json`](docs/benchmarks/v0.7.1-full-4arm/summary.json)：
 
-上下文压缩属于有损摘要加按需归档回查，实际输入缩减与账单变化受缓存命中、重生成、模型计费（上表同时列示 Magpie 账单 USD 与标价归一化 Norm USD）及未达计数锚点（`null` 样本）影响；完整多模型明细与复现方法见 [测试记录](docs/testing.md)。
+| 模型 (`high`) | 排名 & 方案 | 帕累托角色 | 完成率 | 任务池化均分 / 保持率 | Official-Only 保持率 | 加权 R | 端到端 Δ% | 总费用 | 相对 `dsh-basic` (全样本) |
+| --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
+| **GPT-6.1 Sol** | **#1 `compaction-weave`** | **★ Frontier (质量领先)** | **100.00%** (0 失败) | **71.68%** / **`100.37%`** | **`100.39%`** | `2.95×` | `+19.6%` | `$6.09` | **3W-7T-1L**（单题 **7W-38T-2L**，ΔAcc **`+3.99 pp`** / Official **`+4.17 pp`**，压缩快 **`-9,869 ms`**） |
+| **GPT-6.1 Sol** | #2 `dsh-basic` | ★ Frontier (高压缩) | 98.48% (`B10` 崩 1 题) | 67.69% / 94.78% | 94.45% | **3.22×** | +13.9% | **$4.20** | 基线对比参照 |
+| **GPT-6.1 Sol** | #3 `billion-context` | —（被支配） | 100.00% | 67.18% / 94.07% | 94.85% | 2.32× | +54.0% | $9.77 | 2W-6T-3L（ΔAcc `-0.51 pp`，总费 `+131.1%`） |
+| **DeepSeek-V4.1-Flash** | **#1 `compaction-weave`** | **★ Frontier (质量领先)** | **100.00%** (0 失败) | **74.47%** / **`109.37%`** | **`110.00%`** | `3.15×` | `+51.8%` | `$0.80` | **5W-6T-0L 零败绩**（单题 **10W-35T-2L**，ΔAcc **`+11.17 pp`** / Official **`+11.67 pp`**，缓存 **`+1.38 pp`**，端到端 **`-0.8 s`**） |
+| **DeepSeek-V4.1-Flash** | #2 `billion-context` | —（被支配） | 100.00% | 71.55% / 105.08% | 105.42% | 2.05× | +93.9% | $1.18 | 3W-7T-1L（ΔAcc `+8.24 pp`，总费 `+163.8%`） |
+| **DeepSeek-V4.1-Flash** | #3 `dsh-basic` | ★ Frontier (高压缩) | 93.94% (`B05` 崩 2 题) | 63.30% / 92.97% | 92.50% | **3.96×** | +37.7% | **$0.32** | 基线对比参照 |
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">能力维度画像（Capability Radar）</th>
+      <th align="center">五维工程权衡（Engineering Trade-off Radar）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center">
+        <img src="docs/benchmarks/v0.7.1-full-4arm/charts/capability-radar-gpt-6.1-sol.svg" alt="能力维度画像 (GPT-6.1 Sol)" width="440"/>
+      </td>
+      <td align="center">
+        <img src="docs/benchmarks/v0.7.1-full-4arm/charts/engineering-radar-gpt-6.1-sol.svg" alt="五维工程权衡 (GPT-6.1 Sol)" width="440"/>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <img src="docs/benchmarks/v0.7.1-full-4arm/charts/capability-radar-deepseek-v4.1-flash.svg" alt="能力维度画像 (DeepSeek-V4.1-Flash)" width="440"/>
+      </td>
+      <td align="center">
+        <img src="docs/benchmarks/v0.7.1-full-4arm/charts/engineering-radar-deepseek-v4.1-flash.svg" alt="五维工程权衡 (DeepSeek-V4.1-Flash)" width="440"/>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+- **客观工程权衡与帕累托边界**：`compaction-weave` 在双模型下均居质量与零崩溃可靠性前沿（`100.00%` 完成率、GPT `+3.99 pp` / DeepSeek `+11.17 pp`），代价是适度更多的摘要与按需回查步数及费用（GPT `$6.09` vs `dsh-basic` `$4.20`；DeepSeek `$0.80` vs `$0.32`）；`dsh-basic` 保持高压缩比与低费前沿（但存在 GPT `B10` 1 题、DeepSeek `B05` 2 题失败），两者位于不同帕累托前沿端点，且在双模型上均严格支配 `billion-context 0.1.218`。
+- **题库分层、Floor 救活与异常披露**：12 套题库分为官方原题（`B01, B03, B05–B10`）、官方+压力改造（`B02, B11`）与内置合成（`P0, B04`）。Floor（裸跑 0%）救活表现：GPT `B05` 中 `compaction-weave` 是唯一解出任务的方案（`1/3`、`87.50%` Partial Credit）；DeepSeek `B06`（SWE-bench Verified）实现 **`2/2 = 100%`** 救活。异常与漂移披露：Weave 在 DeepSeek `B07/cli__cli-278` 出现 `1` 条 `NO_TRIGGER_DRIFT`（`peakWire=24260 vs thr=18000`，任务已完成）及 `24` 条已完成任务的 `AUDIT_RETRY` 内部重试提示；`dsh-basic` 出现 `3` 条任务失败；`billion-context` 出现 `4` 条 `B09` `NO_TRIGGER_DRIFT`。
+- **复现与详细记录**：完整评测框架源码、原始 JSONL 采样与交互式 HTML 报告生成器已独立开源至 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)；详细逐表分析见 [测试记录](docs/testing.md)（历史归档：`2026-11-25` `v0.6.0` 三方实盘对比基线见 [docs/testing.md](docs/testing.md#060-历史验证与三方无失真对比基线2026-11-28-验证2026-11-25-实盘) 与 [`docs/benchmarks/v0.6.0-live-three-way.json`](docs/benchmarks/v0.6.0-live-three-way.json)）。
 
 > **启发式与正则防线有界边界说明**：`lib/redact.js` 的凭据/私钥脱敏、`lib/file-reinject.js` 的工作区敏感路径黑名单与 `lib/audit/*` 的确定性约束/溯源审计均为面向常见真实格式与 DSH 原生输出的有界规则防线，不承诺穷尽所有非标准编码或开放域自然语言变体；详见 [代码导航](docs/architecture.md)。
 

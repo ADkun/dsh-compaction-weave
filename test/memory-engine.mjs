@@ -124,7 +124,7 @@ await test('stale-model-notes-are-retried-and-latest-work-report-survives-three-
  for(let i=0;i<3;i++){
   f.add('reference '.repeat(2000),'assistant');await compact(f);const cp=f.request().at(-1);
   assert.equal(cp.source.workReport.seq,status.seq);assert.ok(cp.content.at(-1).text.includes(text));assert.match(cp.content.at(-1).text,/not independently re-verified/);
-  assert.ok(f.calls.at(-1).messages.at(-1).content[0].text.includes(text));assert.equal(f.calls.length,(i+1)*2);assert.match(f.calls.at(-1).messages.at(-1).content[0].text,/PROGRESS_FACT_CONFLICT/);
+  assert.ok(f.calls.at(-1).messages.at(-1).content[0].text.includes(text));assert.equal(f.calls.length,(i+1)*2);assert.match(f.calls.at(-1).messages.at(-1).content.at(-1).text,/PROGRESS_FACT_CONFLICT/);
  }
  f.events[status.seq].data.message.content[0].text='changed source';f.add('reference '.repeat(2000),'assistant');
  await assert.rejects(compact(f),e=>['WORK_REPORT_SOURCE_UNAVAILABLE','PROGRESS_SOURCE_UNAVAILABLE'].includes(e.code));

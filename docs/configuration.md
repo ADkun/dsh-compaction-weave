@@ -6,7 +6,7 @@
 
 入口：**设置 → 上下文压缩（Weave）**，或 **插件 → Weave 上下文压缩** 的详情页。
 
-启用历史工具与主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个工具定义合计 **2,563 字符 / 645 DSH tokens / 约 697 BPE tokens**。摘要预算采用启发式估算：`summaryCjkTokensPerChar` 默认 `0.75`，ASCII 约 `0.25` token/字符；实际计费与硬上限仍以目标模型分词器为准，BPE 数值也随分词器而异。
+启用历史工具与主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个工具定义合计 **2,073 字符 / 519 DSH tokens**（实际计费与硬上限仍以目标模型分词器为准，BPE 计数随分词器而异）。摘要预算采用启发式估算：`summaryCjkTokensPerChar` 默认 `0.75`，ASCII 约 `0.25` token/字符。当 `summarizationProvider`/`summarizationModel` 处于「跟随当前会话模型」状态时，设置页会展示轻量摘要模型推荐提示条：主对话使用高推理或无前缀缓存的中转路由时建议改选独立轻量模型降本提速，官方直连高缓存命中路由可保持跟随。
 
 | 设置 | 配置字段 | 默认值 | 可设置范围 |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@
 
 供应商和模型一起选择或一起清空（输出上限 `maxTokens` 也可在不覆盖供应商/模型时独立保存生效）。点击“清除（跟随会话模型）”会清除模型覆盖及其独立输出上限，同时保存页面当前的触发比例、最小压缩幅度、重试、并发、推理力度、CJK 预算权重、闲置时间、审计拦截与覆盖率范围/耗尽兜底策略、熔断后策略、工作区文件重注入、归档/图片阈值、尾部溢出、第一级归档存根掩码、闲置轻压缩、最后兜底急救裁剪（Snip）以及已修改的会话记忆／过期窗口折叠参数，包括尚未保存的修改。
 
-**保存或清除本页设置无需重启 DSH。** 摘要模型、输出上限、触发比例、最小压缩幅度、重试和闲置设置（以及并发数、推理力度、`summaryCjkTokensPerChar`、`auditBlockOnLoss`、`auditCoverageScope`、`auditExhaustionPolicy`、`pressureBreakerAction`、`postCompactReinjectEnabled`、`persistedOutputEnabled`、`observationMaskingEnabled`、`microcompactEnabled`、`snipEnabled`、`sessionMemoryMode`、`sessionMemoryEnabled`、`sessionMemoryMaxCallsPerSession`、`contextCollapseEnabled`、`archiveWarnBytes`、`maxVisibleAttachmentBytes` 与 `maxVisibleImages`），均从后续压缩或请求边界热生效（`extraReferencePrefixes` 与 `auditProvenanceBlock` 通过插件配置生效）。进行中的压缩继续使用开始时的配置快照，直到本次操作结束。
+**保存或清除本页设置无需重启 DSH。** 摘要模型、输出上限、触发比例、最小压缩幅度、重试和闲置设置（以及并发数、推理力度、`summaryCjkTokensPerChar`、`auditBlockOnLoss`、`auditCoverageScope`、`auditExhaustionPolicy`、`pressureBreakerAction`、`postCompactReinjectEnabled`、`postCompactReinjectExcludeGlobs`、`postCompactReinjectWorkspaceOverrides`、`persistedOutputEnabled`、`observationMaskingEnabled`、`microcompactEnabled`、`snipEnabled`、`sessionMemoryMode`、`sessionMemoryEnabled`、`sessionMemoryMaxCallsPerSession`、`contextCollapseEnabled`、`archiveWarnBytes`、`maxVisibleAttachmentBytes` 与 `maxVisibleImages`），均从后续压缩或请求边界热生效（`extraReferencePrefixes` 与 `auditProvenanceBlock` 通过插件配置生效）。进行中的压缩继续使用开始时的配置快照，直到本次操作结束。
 
 ### 体验预设（3 档快速配置）
 
@@ -232,6 +232,7 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 | `auditBlockOnLoss` | `true` | 要求丢失或矛盾时重试并阻止不合格摘要提交；显式设为 `false` 作为用户紧急逃生阀时，仅可放行纯 `coverage` 覆盖缺失，**全部硬语义冲突（`polarity`/`value`/`unit`/`condition`/`range`/`relation`/`exception`/`reference`）与硬来源冲突（`untrusted-source`/`revoked`）在关闭时仍严格拦截** |
 | `auditCoverageScope` | `'recent'` | 控制启发式普通覆盖率（`coverage`）的强制窗口范围（支持设置页热生效）：`'recent'`（默认：同时覆盖 `preserveRecentMessages` / `preserveRecentUserTokens` 近期保留窗口与本跨度新增近期原始用户消息——上限至少取 `32` 条 / `4096` token，即使缩小第 6 节逐字原话预算也不会屏蔽当前跨度新指令的摘要覆盖审计，同时避免多代历史或超大规模迁移死锁；窗外普通覆盖遗漏仅记录告警并计入 `softCoverageCount`，不阻断且不消耗兜底名额；`/compact <focus>` 显式聚焦模式下仅柔化纯 `coverage` 缺口、不放行数值/区间/条件矛盾）、`'span-new'`（仅对本跨度直接新增、非旧检查点携带的原始 `user/message` 强制覆盖率）或 `'all'`（对全跨度所有保留原话强制覆盖率）。所有全局冲突红线（`polarity`、`value`、`unit`、`condition`、`range`、`relation`、`exception`、`reference`、`provenance`）及最近原话第 6 节逐字保存始终全局强制执行 |
 | `auditProvenanceBlock` | `true` | 授权/指令来源未匹配用户原文（`provenance`）时阻断提交；设为 `false` 时仅对无依据归纳改为告警放行，但对 `untrusted-source`（外部/注入来源）与 `revoked`（已撤回授权）仍保持强拦截 |
+| `auditSemanticVerifier` | `true` | 启用严格 Fail-Closed Stage-B 轻量冲突微裁判（可在设置页热生效）：仅在 `reconstruct` 未产出合格摘要后，对 `1–3` 条纯 `condition` / `value` 冲突（不含任何数值量级差异的硬篡改）发起隔离 `<audit-items-json>` 语义等价复核（每次尝试至多 `1` 次、单次压缩至多 `2` 次）；`hard_provenance`、极性翻转、覆盖率缺口、硬数值篡改、区间/关系/例外、进度事实与结构/缩减校验**永不进入微裁判**，任何非严格全 `equivalent` JSON、超时或异常一律退回原有重试与兜底链路 |
 | `auditExhaustionPolicy` | `'fallback'` | 当前摘要目标与至少 1 次纠偏重试全部耗尽且残余项 `<= 3` 时（可在设置页热生效）：`'fallback'`（默认，A/B 分层 Fail-Closed：仅对纯 `coverage`、软 `missing-source` 或审计器显式标为 `heuristicFallbackEligible: true` 的 B 类模糊 `condition`/`value` 冲突外挂经核验纯用户原话至 `<pinned-source-rules priority="verbatim-user-override">`、`≤ 2048` 字节并严守缩小与所有强红线后受控放行）或 `'block'`（严格拦截并失败）；`CONSTRAINT_POLARITY_LOST`（极性反转）、任意 `unit`/`range`/`relation`/`exception`/`scope` 冲突、**全部 `sNums.length === 1` 单数字规则**、同长度/同主语硬数值篡改、无条件化丢前提/`unless`·数值·上下界·时序翻转、未打标裸项、`summaryRetryCount === 0` 或结构/体积/进度/`RETIRED_MEMORY_REINTRODUCED`/`untrusted-source`/`revoked` 失败**永不走自动兜底** |
 | `extraReferenceSourceKinds` | `[]` | 额外视为非用户参考通道的 `source.kind` 字符串数组（最多 64 项，严禁包含 `'user'` 或 `'compact-checkpoint'`）；内置已自动隔离 `wechat`、`qq`、`wechat-bridge`、`qq-bridge`、`im-bridge` 等桥接通道 |
 | `extraReferencePrefixes` | `[]` | 额外视为非用户注入块的裸文本前缀数组（修剪后 2–200 字符、最多 64 项）；内置已自动隔离多行记忆注入头（如 `===== 长期记忆 =====`、`【记忆导引】` 后带正文），不污染 Section 6 原话或要求审计 |
@@ -262,6 +263,8 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 | `postCompactReinjectMaxFiles` | `5` | 压缩后重注入的本地工作区文件数量上限（`1–20` 正整数） |
 | `postCompactReinjectMaxBytes` | `24576` | 压缩后重注入文件总字节上限（`1024–262144` 整数，UTF-8 字节；保持默认 `24576` 且窗口较紧如 `64k` 时按 `retainTokens × 2.0` 自适应收紧，例如 `64k` 约 `13533 B`，显式设置其他值则直接生效） |
 | `postCompactReinjectMaxFileBytes` | `6144` | 单个重注入文件的最大 UTF-8 读取字节数（`512–65536` 整数） |
+| `postCompactReinjectExcludeGlobs` | `[]` | 工作区相对路径重注入排除 glob 数组（最多 `64` 条、单条最长 `256` 字符；设置页提供多行文本框热配置，采用大小写不敏感、`*`/`?`/`**` 严格线性时间 $O(N \cdot M)$ 无 ReDoS 匹配，同时对展示路径与 `realpath` 相对路径生效） |
+| `postCompactReinjectWorkspaceOverrides` | `{}` | 按精确工作区根路径覆写文件重注入开关（`Record<string, boolean>`，例如 `{ "D:/work/app-a": false, "/srv/app-b": true }`，最多 `64` 键、单键最长 `512` 字符；设置页支持逐行 `路径=true\|false` 或 JSON 热配置，`false` 优先禁用、`true` 可在全局关闭时针对单个工作区开启，仍严格执行 `.env`/凭据与软链接防线） |
 
 Weave 还在插件事件总线（通过顶层安全桥接 `hookBus` 访问 Cordis 事件总线，兼容严格 `ReflectService` Proxy）派发两个同进程 Cordis 插件生命周期钩子，供同一宿主内的其他 DSH 插件监听扩展（不执行本地外部 Shell 命令）：
 

@@ -366,7 +366,7 @@ await test('task1-history-read-line-and-pattern-slicing-conflicts-and-warnings',
     assert.equal(historyRead.parameters.additionalProperties, false);
     assert.deepEqual(
       Object.keys(historyRead.parameters.properties).sort(),
-      ['attachmentId', 'byteLimit', 'byteOffset', 'charLimit', 'charOffset', 'compactionId', 'full', 'limit', 'lineEnd', 'lineStart', 'offset', 'pattern', 'raw', 'rawBase64', 'seq'],
+      ['attachmentId', 'byteLimit', 'byteOffset', 'charLimit', 'charOffset', 'compactionId', 'full', 'limit', 'lineEnd', 'lineStart', 'offset', 'pattern', 'raw', 'rawBase64', 'seq', 'seqs'],
     );
 
     const execCtx = { agent: { session: { id: 's-slice' } } };

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {summarizeWithChain} from '../lib/summary.js';
+import {isOutputTokenTruncationError,summarizeWithChain} from '../lib/summary.js';
 import {retryableSummaryError,waitForSummaryRetry} from '../lib/summary-retry.js';
 import {WeaveCompactionEngine} from '../lib/engine.js';
 const results=[];async function test(name,fn){try{await fn();results.push({name,pass:true});}catch(error){results.push({name,pass:false,error:error.message,stack:error.stack});}}
@@ -38,4 +38,81 @@ await test('provider-aborted-stream-retries-without-caller-cancellation',async()
 for(const providerCode of ['TIMEOUT','TRANSPORT'])await test('actual-provider-'+providerCode+'-finish-retries-and-keeps-original-source',async()=>{const f=fixture(()=> 'accepted');let calls=0;f.args.ctx.llm.stream=async function*(o){f.calls.push(o);calls++;if(calls<3){yield {type:'finish',reason:{kind:'error',failure:{code:providerCode,message:providerCode==='TIMEOUT'?'Request timed out.':'Connection error.'}}};return;}yield {type:'text-delta',text:'accepted'};yield {type:'finish',reason:{kind:'stop'}};};assert.equal((await summarizeWithChain(f.args)).rawText,'accepted');assert.equal(calls,3);assert.deepEqual(f.calls[0].messages,f.calls[2].messages);});
 await test('provider-timeout-exhaustion-is-bounded-and-visible',async()=>{const f=fixture(()=>err('TIMEOUT'));await assert.rejects(summarizeWithChain(f.args),e=>e.summaryAttempts===3&&e.summaryRetryExhausted&&e.cause?.code==='TIMEOUT');assert.equal(f.calls.length,3);});
 await test('sdk-request-timeout-class-and-message-are-retryable',()=>{assert.equal(retryableSummaryError(Object.assign(new Error('Connection error'),{name:'APIConnectionTimeoutError'})),true);assert.equal(retryableSummaryError(new Error('Request timed out.')),true);assert.equal(retryableSummaryError(err('TIMEOUT',{status:401})),false);});
+await test('b05-incomplete-max-tokens-thinking-starvation-mutates-effort-and-maxTokens-and-recovers',async()=>{
+ const f=fixture(()=>'accepted',{maxTokens:8192,summaryReasoningEffort:'auto',primary:{provider:'fixture',model:'test',reasoningEffort:'low'}});
+ f.args.ctx.llm.stream=async function*(o){
+  f.calls.push(o);
+  if(f.calls.length===1){
+   yield {type:'reasoning-delta',text:'thinking'};
+   yield {type:'finish',reason:{kind:'error',failure:{code:'INCOMPLETE',message:'max-tokens'}}};
+   return;
+  }
+  yield {type:'text-delta',text:'accepted'};
+  yield {type:'finish',reason:{kind:'stop'}};
+ };
+ const res=await summarizeWithChain(f.args);
+ assert.equal(res.rawText,'accepted');
+ assert.equal(res.maxTokens,16384);
+ assert.equal(f.calls.length,2);
+ assert.equal(f.calls[0].reasoningEffort,'low');
+ assert.equal(f.calls[0].maxTokens,8192);
+ assert.equal(f.calls[1].reasoningEffort,'none');
+ assert.equal(f.calls[1].maxTokens,16384);
+ assert.equal(f.args.options.maxTokens,8192);
+});
+await test('b05-persistent-incomplete-max-tokens-exhausts-mutation-and-stays-l6-recoverable',async()=>{
+ const f=fixture(()=>'accepted',{maxTokens:8192,summaryReasoningEffort:'auto',primary:{provider:'fixture',model:'test',reasoningEffort:'low'}});
+ f.args.ctx.llm.stream=async function*(o){
+  f.calls.push(o);
+  yield {type:'finish',reason:{kind:'error',failure:{code:'INCOMPLETE',message:'max-tokens'}}};
+ };
+ let e;try{await summarizeWithChain(f.args);}catch(error){e=error;}
+ assert.equal(f.calls.length,3);
+ assert.equal(f.calls[0].reasoningEffort,'low');
+ assert.equal(f.calls[0].maxTokens,8192);
+ assert.equal(f.calls[1].reasoningEffort,'none');
+ assert.equal(f.calls[1].maxTokens,16384);
+ assert.equal('reasoningEffort' in f.calls[2],false);
+ assert.equal(f.calls[2].maxTokens,32768);
+ assert.equal(e?.recoverable,true);
+ assert.equal(e?.summaryRetryExhausted,false);
+ assert.equal(WeaveCompactionEngine.prototype._isRecoverable.call({},e),true);
+});
+await test('b05-truncation-escalation-respects-model-maxOutputTokens-cap',async()=>{
+ const f=fixture(()=>'accepted',{maxTokens:8192,summaryReasoningEffort:'auto',primary:{provider:'fixture',model:'test',reasoningEffort:'low'}});
+ f.args.ctx.llm.resolveModelInfo=async()=>({id:'test',provider:'fixture',maxOutputTokens:12288,reasoning:{efforts:['low','none']}});
+ f.args.ctx.llm.stream=async function*(o){
+  f.calls.push(o);
+  if(f.calls.length===1){
+   yield {type:'finish',reason:{kind:'incomplete',failure:{code:'INCOMPLETE',message:'max-tokens'}}};
+   return;
+  }
+  yield {type:'text-delta',text:'accepted'};
+  yield {type:'finish',reason:{kind:'stop'}};
+ };
+ const res=await summarizeWithChain(f.args);
+ assert.equal(res.rawText,'accepted');
+ assert.equal(f.calls.length,2);
+ assert.equal(f.calls[1].reasoningEffort,'none');
+ assert.equal(f.calls[1].maxTokens,12288);
+});
+await test('non-truncation-incomplete-reasons-excluded-and-fail-without-retry',async()=>{
+ assert.equal(isOutputTokenTruncationError(err('MAX_TOKENS')),true);
+ assert.equal(isOutputTokenTruncationError(Object.assign(new Error('max-tokens'),{code:'INCOMPLETE'})),true);
+ assert.equal(isOutputTokenTruncationError(Object.assign(new Error('max_output_tokens reached'),{code:'INCOMPLETE'})),true);
+ assert.equal(isOutputTokenTruncationError(Object.assign(new Error('length'),{code:'INCOMPLETE'})),true);
+ assert.equal(isOutputTokenTruncationError(Object.assign(new Error('content_filter'),{code:'INCOMPLETE'})),false);
+ assert.equal(isOutputTokenTruncationError(Object.assign(new Error('safety'),{code:'INCOMPLETE'})),false);
+ assert.equal(isOutputTokenTruncationError(Object.assign(new Error('refusal'),{code:'INCOMPLETE'})),false);
+ assert.equal(isOutputTokenTruncationError(Object.assign(new Error('max-tokens'),{code:'INCOMPLETE',status:400})),false);
+ const f=fixture(()=>'accepted',{maxTokens:8192,summaryReasoningEffort:'auto',primary:{provider:'fixture',model:'test',reasoningEffort:'low'}});
+ f.args.ctx.llm.stream=async function*(o){
+  f.calls.push(o);
+  yield {type:'finish',reason:{kind:'error',failure:{code:'INCOMPLETE',message:'content_filter'}}};
+ };
+ let e;try{await summarizeWithChain(f.args);}catch(error){e=error;}
+ assert.equal(f.calls.length,1);
+ assert.equal(e?.recoverable,false);
+ assert.equal(WeaveCompactionEngine.prototype._isRecoverable.call({},e),false);
+});
 console.log(JSON.stringify({passed:results.filter(x=>x.pass).length,failed:results.filter(x=>!x.pass).length,results},null,2));if(results.some(x=>!x.pass))process.exitCode=1;

@@ -18,7 +18,7 @@ npm run pack:release
 
 `npm test` 自动发现 `test/` 的测试套件，用独立进程和临时 `DSH_HOME` 执行。单个套件有时间上限，失败日志和汇总保存在 `.local/test-results/`。
 
-`npm run check` 检查 JavaScript 语法、JSON、包入口、文档链接、发布版本、发布文件中的敏感信息模式，以及非客户端 `lib/` ESM 模块拓扑的 **`0` 环 DAG 门禁**（当前覆盖 `91` 个非客户端模块）。
+`npm run check` 检查 JavaScript 语法、JSON、包入口、文档链接、发布版本、发布文件中的敏感信息模式，以及非客户端 `lib/` ESM 模块拓扑的 **`0` 环 DAG 门禁**（当前覆盖 `93` 个非客户端模块）。
 
 ### 宿主集成测试
 
@@ -46,7 +46,7 @@ test/              活动回归测试与样本
   integration/     DSH 宿主集成测试
   helpers/         测试隔离入口
   archived-regex/  已归档的旧正则与合成词表测试（退出默认运行）
-benchmarks/        公开可复现评测框架（P0 + B01–B11、Metrics v2 报告，不随发布 tarball 分发）
+benchmarks/        旧版内置评测脚手架（不随发布 tarball 分发；完整公开 4 臂评测库已独立开源于 agent-compaction-bench）
   manifests/       上游官方数据集索引与精选/随机抽样清单（curated.json）
   workers/         P0、B01–B11 与 AppWorld / tau2-bench 桥接执行器
 scripts/           测试、检查与打包工具
@@ -55,7 +55,7 @@ docs/              配置、架构、测试与发布文档
 cordis.patch.yml   DSH 插件组合包入口
 ```
 
-`.local/`、`dist/` 与 `benchmarks/.cache/`（运行时拉取的外部公共数据集原件）均已加入 `.gitignore`，`benchmarks/` 本身不进入 `npm run pack:release` 源码或安装压缩包。各上游数据集来源、开源许可及 Metrics v2 反失真不变量详见 [测试记录](testing.md)。
+`.local/`、`dist/` 与 `benchmarks/.cache/`（运行时拉取的外部公共数据集原件）均已加入 `.gitignore`，`benchmarks/` 本身不进入 `npm run pack:release` 源码或安装压缩包。独立公开评测仓库见 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)，各上游数据集来源、开源许可及 `v0.7.1` 全量 4 臂双模型基准结果详见 [测试记录](testing.md)。
 
 GitHub Actions 在 Windows 与 Linux 上使用 Node.js 24 运行离线测试、项目检查、发布打包，以及针对 DSH `0.2.2-rc.1` 与 `0.2.2-rc.3` 的隔离宿主测试矩阵（本地亦可配合 `--host-modules` 在 `0.2.2-rc.3` 与 `0.2.3-alpha.2` 双版本宿主下复验）；推送 `v<version>` 标签后还会由发布工作流自动执行 npm Trusted Publishing 与 GitHub Release 发布。
 
@@ -88,7 +88,7 @@ GitHub Actions 在 Windows 与 Linux 上使用 Node.js 24 运行离线测试、�
 5. 如需本机手动发布到 npm，发布已验证的 tarball（npm 11+ 对本地相对路径要求保留 `./` 前缀，否则会被误解析为 GitHub `owner/repo` 简写）：
 
 ```bash
-npm publish ./dist/dsh-compaction-weave-0.7.0.tgz --tag latest --access public
+npm publish ./dist/dsh-compaction-weave-0.7.1.tgz --tag latest --access public
 ```
 
 正式版默认发布标签为 `latest`（如需发布预览候选版，则改用预发布版本号并将 `publishConfig.tag` 设为 `next` 或 `hotfix` 等自定义通道）。

@@ -367,11 +367,11 @@ await test('page-budgets-cold-source-ownership-and-corrupt-search-remain-explici
     const first = await tools.runTool('history_read', archive, args, exec);
     const repeated = await tools.runTool('history_read', archive, args, exec);
     assert.equal(first, repeated);
-    assert.equal(JSON.parse(first).jsonChunk.length, 60000);
+    assert.equal(JSON.parse(first).jsonChunk.length, 24000);
     const page = await tools.runTool('history_read', archive, { compactionId, raw: true }, exec);
     assert.ok(page.length < 125000);
     assert.match(page, /exceeds the page budget/);
-    assert.match(page, /seq=0 raw=true charOffset=0/);
+    assert.match(page, /seq:\s*0,\s*lineStart:\s*1.*raw=true charOffset=0 charLimit=16000/);
     assert.match(await tools.runTool('history_read', archive, { compactionId, seq: -1 }, exec), /non-negative safe integer/);
     assert.equal((await archive.readSpan('foreign-session', compactionId)).reason, 'missing');
     assert.equal((await archive.search('foreign-session', 'MIDDLE_EXACT_FAILURE_SENTINEL')).hits.length, 0);
@@ -380,7 +380,7 @@ await test('page-budgets-cold-source-ownership-and-corrupt-search-remain-explici
     assert.match(failedSearch, /unreadable|could not be read/i);
     assert.doesNotMatch(failedSearch, /No archived span contains/);
     assert.match(await tools.runTool('history_read', archive, { compactionId, seq: 0 }, exec), /does not exist/i);
-    return { perChunkLimit: 60000, wholePageBudgetHeld: true, identicalRepeats: true, foreignSessionAbsent: true, missingIndexEntryNotAbsence: true, cumulativeBudget: 'existing per-call behavior unchanged' };
+    return { perChunkLimit: 24000, wholePageBudgetHeld: true, identicalRepeats: true, foreignSessionAbsent: true, missingIndexEntryNotAbsence: true, cumulativeBudget: 'existing per-call behavior unchanged' };
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -1,8 +1,8 @@
 [简体中文](principles.md) · [English](en/principles.md)
 
-# DSH Compaction Weave 工作原理（0.7.0）
+# DSH Compaction Weave 工作原理（0.7.1）
 
-DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘、工具日志撑爆窗口”的问题。它以“热缓存零扰动、闲置零成本优先、压力先掩码后摘要、逼近红线再急救裁剪”的分层思路整理上下文，生成保留当前目标、有效要求、已完成进度和下一步动作的结构化**检查点**，并在默认配置下先把被替换的原始消息与附件写入本地 `zstd` 归档，方便模型在需要核对细节时通过纯 JS BM25F 多字段检索与统一 `[L#]` 行切片按需回查。本文完整介绍 `0.7.0` 的四层整理路径、图片双水位卸载、预算公式、来源隔离、A/B 分层校验规则、文件重注入脱敏与故障恢复边界。
+DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘、工具日志撑爆窗口”的问题。它以“热缓存零扰动、闲置零成本优先、压力先掩码后摘要、逼近红线再急救裁剪”的分层思路整理上下文，生成保留当前目标、有效要求、已完成进度和下一步动作的结构化**检查点**，并在默认配置下先把被替换的原始消息与附件写入本地 `zstd` 归档，方便模型在需要核对细节时通过纯 JS BM25F 多字段检索与统一 `[L#]` 行切片及 `history_read({ seqs: [...] })` 批量回查按需取证。本文完整介绍 `0.7.1` 的四层整理路径、图片双水位卸载、预算公式、来源隔离、A/B 分层校验规则、无缓存（`cR=0`）自适应降本与末尾独立重试块、文件重注入脱敏（含排除 glob 与工作区级开关）与故障恢复边界。
 
 ---
 
@@ -87,7 +87,7 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 插件在主会话与摘要请求两个环节采用不同的计量方式，并尽可能复用已有提示词缓存：
 
 - **主会话上下文计量**：优先读取宿主提供的估算值或按历史请求 `usage` 分摊的单条消息成本；缺失时回退到启发式文本估算 `approxTokens`。
-- **常驻工具定义开销**：启用历史工具和主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个定义的序列化 JSON 合计 **2,563 字符 / 645 DSH tokens / 约 697 BPE tokens**；BPE 数量随分词器而异。配置入口为 **设置 → 上下文压缩（Weave）**，或插件详情页。
+- **常驻工具定义开销**：启用历史工具和主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个定义的序列化 JSON 合计 **2,073 字符 / 519 DSH tokens**；BPE 数量随分词器而异。配置入口为 **设置 → 上下文压缩（Weave）**，或插件详情页。
 - **同模型路由原样前缀复用（`preservePrefixCache`）**：在常规压缩的**首次尝试**（非闲置模式、非后台分页模式）中，如果解析出的主摘要目标（`provider/model`）与当前会话**已持久化的模型路由**完全一致，且把“系统消息 + 保留前缀 + 待压缩区间”原样一字节不改地发送也装得进预算上限（包含宿主按节点计价的图片/音频等多模态开销），Weave 就会保持前缀原封不动，仅在请求末尾追加渠道标记与“只总结增量区间、不要复述前缀”的说明。这样摘要请求有更大机会直接命中服务商侧已经算好的 KV 缓存，避免把长前缀重算一遍。
 - **摘要请求容量规划与降级回退**：跨模型摘要、原文装不下上限或开启外部投影重选时，系统会把大段技能目录、运行上下文和文件/网页读取输出折算为简短坐标提示，并采用**双轨同量纲预算**同时约束 Token 与 UTF-8 字节体积：Token 轨对完整摘要请求做保守分语种估算（CJK 按 `summaryCjkTokensPerChar` 默认 `0.75` tok/字、ASCII 按 `0.25` tok/字符、其余非 ASCII 按 `0.5` tok/字符，另加结构头开销；实际计费与硬上限以目标模型分词器为准，需要兼容较碎 CJK 分词器时可在设置中调至 `1.0`），UTF-8 字节轨独立校验序列化总字节数。设摘要窗口为 $\text{summaryWindow}$、摘要输出上限为 $\text{output}$、安全余量为 $\text{margin} = \min(\text{headroomTokens},\ \lfloor \text{summaryWindow} / 4 \rfloor)$，在默认输入比例 `0.85` 与默认单次字节上限 `2097152`（2 MiB，两者均为可配置参数的默认值）下，先对可用窗口做非负收敛，再分别计算 Token 上限与字节上限：
   $$\text{TokenLimit} = \left\lfloor \frac{\max(0,\ \text{summaryWindow} - \text{output} - \text{margin}) \times 0.85}{\text{scale}} \right\rfloor,\quad \text{ByteLimit} = \left\lfloor \frac{2097152}{\text{scale}} \right\rfloor$$
@@ -197,7 +197,7 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 - **授权与批准出处核对**：只要**候选摘要正文**中出现“用户已批准/允许/同意执行某操作”的声明（含 Markdown 标题或孤立 `[seq N]` 引用句），引擎就会按真实用户消息的时间顺序重放真实的授权与撤回记录，逐条比对动作、范围、数值、传输方向与例外对象（先批准后撤回的操作不再算作有效授权，且按操作或特定编号撤回时互不误伤），无法追溯到真实用户授权的伪造批准声明会被 `CONSTRAINT_LOST` 拦截。
 - **显式 `key: value` 结构化进度校验（Progress Validation）**：自 `0.6.0` 起不再依赖硬编码的“报告/图表/扫描/甲乙丙丁”业务名词字典，而是专注检查代码块与引用块之外的显式结构化键值事实（键名后缀为 `Count`、`Completed`、`Generated`、`Passed`、`Failed`、`Path`、`State`、`Status` 以及 `nextAction`，支持引号字符串、数字、布尔值或 `null`，按 `batch` / `批次` 工作作用域分别比对，并对原文计算 SHA-256 防篡改）。若摘要把来源已知数量改成 `null`、对着来源里本就记为 `null` 的字段擅自写出确定值，或在同一作用域上改写最新已知值，都会触发 `PROGRESS_FACT_CONFLICT`（若摘要明确带单一历史序号标注如 `seq=7` 且未使用“当前/最新”等词误导为现状，则允许客观转述历史阶段值；来源里本不存在的新键则不按冲突拦截）。同时，引擎仍提取跨度内最新助手工作报告 `work-report`（正文不超过 `3072` 字节且未被后续同作用域新进度取代时附原文与来源序号，否则改为来源序号坐标提示；元数据同时记录 SHA-256），并结合 `date-grounding.js` 为“明天/下周”等相对时间补充确定性日历锚点，以及在 `postCompactReinjectEnabled: true` 下重读最近活跃本地文件前完成 `+4 KiB` 预读边界内的未闭合/`1→` 行号 PEM 私钥体与凭据脱敏（保持默认 `24576` B 上限时在较紧窗口按 `retainTokens × 2.0` 自适应收紧）。
 - **确定性要求行重建**：当候选摘要仅因普通要求已匹配到的局部条款冲突未通过，且**既非** `PROGRESS_FACT_CONFLICT`、也非单纯整条漏写或授权伪造缺失（`coverage` / `provenance`）时，引擎可基于对应原始用户消息完整句在本地确定性替换有争议的表达，最多迭代 8 轮、被替换或删除的争议行内容哈希去重后不超过 16 条、总字节增长不超过 `8192` B，随后将重建稿作为新候选从头执行完整结构、进度、出处和双重体积缩小校验。
-- **外部读取坐标投影、多字段 BM25F 检索与兼容工具执行**：非原样前缀复用路径构造摘要输入时，技能目录 `skill-catalog`、运行时上下文 `runtime-context` 及文件或网页读取结果（`read`、`read_file`、`ops_read_files`、`read_page`、`memory_get`、`skill`）会替换成一行紧凑定位提示（只告诉模型路径或参数而不把几万字正文塞进摘要提示），同时完整原件先经凭据脱敏与 `32 MiB` 未压缩上限预检后保留在 `zstd` 归档中；后续调用 `history_search` 通过纯 JS BM25F（CJK 双字 + 英文词干提取 + 2-hop 工具调用关联 + 子模去冗余 Top-K）检索正文与元数据（超 `8 MiB` 时采用带全局统计的候选流式归约，仍保留跨 span 最新更新锚点与 2-hop 召回），由 `readSpan` / `readAttachment` 按需执行逐字节 SHA-256 校验，且 `history_read`（带 `seq`）支持统一物理 `[L#]` 行号切片（`lineStart`/`lineEnd`）与字面子串过滤（`pattern`），`tools.js` 自动兼容 GPT 严格 JSON Schema 默认可选参数（`charOffset: 0`、`charLimit: 60000`、`raw: false`、`pattern: ""`）。
+- **外部读取坐标投影、多字段 BM25F 检索、批量回查与 `cR=0`/重试缓存保护**：非原样前缀复用路径构造摘要输入时，技能目录 `skill-catalog`、运行时上下文 `runtime-context` 及文件或网页读取结果（`read`、`read_file`、`ops_read_files`、`read_page`、`memory_get`、`skill`）会替换成一行紧凑定位提示（只告诉模型路径或参数而不把几万字正文塞进摘要提示）；`v0.7.1` 新增内存态带 TTL 缓存观测器（[cache-health.js](../lib/cache-health.js)），仅在 `>= 8192` tokens 大请求上连续 `>= 2` 次观测到上游明确返回的 `cacheReadTokens`/`cachedInputTokens` `< 5%`（字段缺失 `undefined` 绝不误判）时暂切至紧凑输入路径，且审计失败重试与字数收缩提示改以末条 `user` 消息的独立第 2 个 `{ type: 'text' }` content block 追加，保持第 1 块固定指令与首轮字节一致以保护 KV 缓存断点并避免连续 `role: 'user'` 触发 400。归档阶段先经凭据脱敏与 `32 MiB` 未压缩上限预检与 `24 MiB`（`ARCHIVE_PLANNING_BYTES`）块规划后写入 `zstd` 归档；后续调用 `history_search` 通过纯 JS BM25F（CJK 双字 + 英文词干提取 + 2-hop 工具调用关联 + 子模去冗余 Top-K；`<= 1200` 字符短条目直接内联、附带命中行号 `L<n>` 与批量读取提示），`history_read` 支持批量 `seqs`（最多 `8` 条、跨 span 复用解压缓存）并收紧非 `raw` `limit`（默认 `10`/上限 `40`）、`RAW_PAGE_LIMIT = 10`、`RAW_CHAR_BUDGET = 24000` 及单条 `onlySeq`（含 `full: true`）头尾预览防倾倒，同时保持 GPT 严格 Schema 默认参数（`seqs: []`、`charOffset: 0`、`charLimit: 16000|60000`、`raw: false`、`pattern: ""`）兼容；文件重注入支持 `postCompactReinjectExcludeGlobs`（线性 $O(N \cdot M)$ 无 ReDoS）与 `postCompactReinjectWorkspaceOverrides` 工作区级覆盖开关（仍严守敏感文件、`.env` 与 `realpathSync` TOCTOU 软链接防线）。
 
 ---
 

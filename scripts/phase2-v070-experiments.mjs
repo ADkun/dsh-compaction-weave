@@ -1136,12 +1136,13 @@ async function callLiveOpenAiChat({
       const started = performance.now();
       let ttftMs = null;
       try {
+        const useTemperature = !(route.key === 'gpt' && reasoningEffort && reasoningEffort !== 'none');
         const body = {
           model: activeModel,
           messages: wireMessages,
           ...(wireTools.length > 0 ? { tools: wireTools } : {}),
           max_tokens: maxTokens,
-          temperature: 0,
+          ...(useTemperature ? { temperature: 0 } : {}),
           stream: true,
           stream_options: { include_usage: true },
           ...(reasoningEffort && reasoningEffort !== 'none' ? { reasoning_effort: reasoningEffort } : {}),
