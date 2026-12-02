@@ -843,42 +843,43 @@ await test('recall-loop-guard-progressive-brake-dedup-interleaving-and-archive-b
     // Call 1: search with multiple hits -> keeps Tip + suffix "(only if the excerpts above are insufficient)." and NO brake
     const c1 = await runTool('history_search', archive, { query: 'NEEDLE_SEARCH', contextChars: 200 }, { session }, tracker);
     assert.match(c1, /Tip: fetch multiple hits in one call with history_read\(\{ seqs: \[8, 9\] \}\) \(only if the excerpts above are insufficient\)\./);
-    assert.doesNotMatch(c1, /Recall budget note/);
-    assert.doesNotMatch(c1, /Recall loop guard/);
+    assert.doesNotMatch(c1, /\[Recall (budget|loop guard):/);
 
-    // Duplicate exact search in same turn & archive version -> short-circuits cleanly
+    // Duplicate exact search in same turn & archive version -> short-circuits cleanly with cached coords/summary
     const c1Dup = await runTool('history_search', archive, { query: '  needle_search ', contextChars: 200 }, { session }, tracker);
-    assert.match(c1Dup, /^\[Already retrieved in this turn \(call #1\); reuse the earlier result above and answer the user directly\.\]/);
+    assert.match(c1Dup, /^\[Already retrieved in this turn \(call #1\); reuse the earlier result above\./);
+    assert.match(c1Dup, /Cached coords\/summary:/);
 
-    // Call 2: distinct read -> still no brake footer
+    // Call 2: distinct read -> zero recall brake, keeps clean tool result
     const c2 = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 2, lineStart: 1, lineEnd: 20 }, { session }, tracker);
-    assert.doesNotMatch(c2, /Recall budget note/);
-    assert.doesNotMatch(c2, /Recall loop guard/);
+    assert.doesNotMatch(c2, /\[Recall (?:budget|loop guard):/);
 
-    // Duplicate exact read -> short-circuits referencing call #2
+    // Duplicate exact read -> short-circuits referencing call #2 with cached coords
     const c2Dup = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 2, lineStart: 1, lineEnd: 20 }, { session }, tracker);
     assert.match(c2Dup, /^\[Already retrieved in this turn \(call #2\);/);
+    assert.match(c2Dup, /Cached coords\/summary:/);
 
-    // Call 3: search -> suppresses Tip and appends Recall budget note
+    // Call 3 -> single threshold loop guard fires at streak >= 3
     const c3 = await runTool('history_search', archive, { query: 'NEEDLE_A', contextChars: 200 }, { session }, tracker);
+    assert.match(c3, /\[Recall loop guard: 3 consecutive history lookups in this turn\./);
     assert.doesNotMatch(c3, /Tip: fetch multiple hits/);
-    assert.match(c3, /\[Recall budget note: 3 history lookups used in this turn\./);
 
-    // Call 4: read -> Recall budget note for call #4
     const c4 = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 3, lineStart: 1, lineEnd: 20 }, { session }, tracker);
-    assert.match(c4, /\[Recall budget note: 4 history lookups used in this turn\./);
+    assert.match(c4, /\[Recall loop guard: 4 consecutive history lookups in this turn\./);
 
-    // Call 5+: Recall loop guard frames head + tail, keeps retrieved data and targeted escape hatch
     const c5 = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 4, lineStart: 1, lineEnd: 20 }, { session }, tracker);
-    assert.match(c5, /^\[Recall loop guard: 5 consecutive history lookups without other actions\./);
+    assert.match(c5, /\[Recall loop guard: 5 consecutive history lookups in this turn\./);
     assert.match(c5, /NEEDLE_C=303/);
-    assert.match(c5, /only perform one final targeted history_read if a strictly required exact value is still missing/);
+
+    // Call 6 -> streak=6 still appends loop guard
+    const c6 = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 6, lineStart: 1, lineEnd: 20 }, { session }, tracker);
+    assert.match(c6, /\[Recall loop guard: 6 consecutive history lookups in this turn\./);
+    assert.match(c6, /NEEDLE_E=505/);
 
     // Guardrail 1: intervening non-history tool call resets consecutive streak back to 0!
     events.push({ seq: 2, type: 'tool/call', data: { name: 'bash', arguments: { command: 'npm test' } } });
     const cAfterBiz = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 5, lineStart: 1, lineEnd: 20 }, { session }, tracker);
-    assert.doesNotMatch(cAfterBiz, /Recall loop guard/);
-    assert.doesNotMatch(cAfterBiz, /Recall budget note/);
+    assert.doesNotMatch(cAfterBiz, /\[Recall (budget|loop guard):/);
     assert.match(cAfterBiz, /NEEDLE_D=404/);
 
     // Guardrail 2: mid-turn archive version bump (replaceGeneration += 1) invalidates dedup & resets streak
@@ -891,13 +892,13 @@ await test('recall-loop-guard-progressive-brake-dedup-interleaving-and-archive-b
     events.push({ seq: 3, type: 'user/message', data: { text: 'turn 2 question' } });
     const cNewTurn = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 2, lineStart: 1, lineEnd: 20 }, { session }, tracker);
     assert.doesNotMatch(cNewTurn, /Already retrieved in this turn/);
-    assert.doesNotMatch(cNewTurn, /Recall budget note/);
+    assert.doesNotMatch(cNewTurn, /\[Recall (budget|loop guard):/);
     assert.match(cNewTurn, /NEEDLE_A=101/);
 
-    // 0-hit clean search appends guidance while unreadable archive keeps unreadable caveat verbatim
+    // 0-hit clean search uses neutral guidance while unreadable archive keeps unreadable caveat verbatim
     const zeroClean = await runTool('history_search', archive, { query: 'NON_EXISTENT_ZZZ' }, { session }, tracker);
     assert.match(zeroClean, /^No archived span contains "NON_EXISTENT_ZZZ"\./);
-    assert.match(zeroClean, /Answer from the checkpoint if sufficient, or try at most one distinct keyword instead of repeating paraphrases\./);
+    assert.match(zeroClean, /Check history_list or adjust keywords if further lookup is needed\./);
 
     const unreadableStore = {
       search: async () => ({
@@ -962,8 +963,9 @@ await test('recall-loop-guard-parallel-calls-increment-streak-atomically', async
     ]);
     assert.match(r1, /PAR_NEEDLE_2/);
     assert.match(r2, /PAR_NEEDLE_3/);
-    assert.doesNotMatch(r3, /Tip: fetch multiple hits/);
-    assert.match(r3, /\[Recall budget note: 3 history lookups used in this turn\./);
+    assert.match(r3, /needle_parallel/);
+    const brakes = [r1, r2, r3];
+    assert.equal(brakes.filter((out) => /\[Recall loop guard: 3 consecutive history lookups/.test(out)).length, 1);
   } finally {
     await rmWithRetry(root);
   }

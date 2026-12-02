@@ -510,10 +510,10 @@ await test('circuit-breaker-caps-retries-and-blocks-free-waterfall-reentry', asy
     f.addAssistant('Short tail.');
     f.session.append('turn/start', { turn: 1 });
 
-    // 3 automatic failure cycles reach failureThreshold = 3 (each cycle bounded to 3 calls = 9 total).
+    // 3 automatic failure cycles reach failureThreshold = 3 (each cycle bounded by extraGenerationBudget max=1 -> 2 calls = 6 total).
     for (let cycle = 1; cycle <= 3; cycle += 1) {
       await assert.rejects(f.engine.compactIfNeeded(f.agent, 'pressure', new AbortController().signal));
-      assert.equal(f.calls.length, cycle * 3, `cycle ${cycle} must strictly stop at 3 calls`);
+      assert.equal(f.calls.length, cycle * 2, `cycle ${cycle} must strictly stop at 2 calls`);
     }
     assert.equal(f.engine._stopped.has(f.session.id), true, 'circuit breaker must trip after 3 failures');
 
@@ -526,7 +526,7 @@ await test('circuit-breaker-caps-retries-and-blocks-free-waterfall-reentry', asy
     assert.equal(overflowRes, null);
     const waterfallRes = await f.engine._reactiveRetry(f.agent, new AbortController().signal);
     assert.equal(waterfallRes, false);
-    assert.equal(f.calls.length, 9, 'Circuit breaker must block all further paid LLM calls across all automatic paths');
+    assert.equal(f.calls.length, 6, 'Circuit breaker must block all further paid LLM calls across all automatic paths');
   } finally {
     await rm(f.root, { recursive: true, force: true });
   }

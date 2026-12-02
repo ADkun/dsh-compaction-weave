@@ -551,7 +551,7 @@ await test('one-shot-focus-no-leak-and-correction-4c-scoped-audit-softening', as
   });
   try {
     f.addSystem('System prompt.');
-    f.addUser('Requirement alpha: always enforce strict idempotency keys on every retryable billing mutation.');
+    f.addUser('Must enforce strict idempotency keys on every retryable billing mutation.');
     f.addAssistant('Recorded requirement alpha. '.repeat(400));
     f.addUser('Work on API schema v2 endpoints now.');
     f.addAssistant('Detailed API endpoint exploration notes. '.repeat(400));
@@ -576,11 +576,12 @@ await test('one-shot-focus-no-leak-and-correction-4c-scoped-audit-softening', as
     assert.equal(archivedSpan.ok, true, 'full verified archive must still be written in focus mode');
 
     // 3b. Subsequent bare /compact does NOT inherit previous focusInstruction AND restores strict coverage blocking!
-    f.addUser('Requirement beta: always sign webhook payloads with HMAC-SHA256 before transmission.');
+    f.addUser('Must sign webhook payloads with HMAC-SHA256 before transmission.');
     f.addAssistant('Explored webhooks in detail. '.repeat(400));
     f.addUser('Continue working.');
     f.addAssistant('Follow-up notes. '.repeat(400));
 
+    f.engine.config = { ...f.engine.config, auditExhaustionPolicy: 'block', summaryRetryCount: 0 };
     let bareErr = null;
     try {
       await f.engine.compactNow(f.agent, new AbortController().signal, 'cmd-bare-strict');

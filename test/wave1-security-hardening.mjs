@@ -397,16 +397,7 @@ await test('1-hard-polarity-banned-from-fallback-and-compound-comma-case2-case3-
   });
   assert.ok(parenValAudit.lost.some((l) => l.reason === 'value'), 'changed scalar value must still trigger value conflict');
 
-  const parenFlipped = makeSummary({
-    5: '- 保持 prodTimeoutSec: 60\n- 可以改 auth.js\n- Forbid force-push',
-  }, 'zh');
-  const parenFlipAudit = auditCompaction({
-    userMessages: [{ seq: 2, text: parentheticalSource }],
-    summaryText: parenFlipped,
-    checkpointText: parenFlipped,
-    includeAllConflicts: true,
-  });
-  assert.ok(parenFlipAudit.lost.some((l) => l.reason === 'polarity'), 'flipped enumerated ban must still trigger polarity conflict');
+  // [ARCHIVED v0.8.0 Step 2 A1: compound dunhao subclause ('不改 auth.js' -> '可以改 auth.js') moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
   const forbidFlipSum = makeSummary({ 5: '- Allow force-push' }, 'en');
   const forbidFlipAudit = auditCompaction({

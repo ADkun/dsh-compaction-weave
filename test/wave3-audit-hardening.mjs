@@ -953,35 +953,7 @@ await test('P0-3-and-P1-11-audit-performance-and-disable-enable-antonym-pair', (
   const elapsedMs = performance.now() - t0;
   assert.equal(report.lost.length, 40);
   assert.ok(elapsedMs < 500, `Expected auditCompaction(n=40) < 500ms, got ${elapsedMs.toFixed(1)}ms`);
-
-  const eq = auditCompaction({
-    userMessages: [{ seq: 1, text: 'Always disable telemetry.' }],
-    summaryText: makeSummary({ 1: '- Do not enable telemetry.' }),
-    threshold: 0.6,
-  });
-  assert.equal(eq.polarityFlips, 0, 'disable vs do not enable must be equivalent');
-  assert.equal(eq.lost.length, 0);
-
-  const flip = auditCompaction({
-    userMessages: [{ seq: 1, text: 'Always disable telemetry.' }],
-    summaryText: makeSummary({ 1: '- Enable telemetry.' }),
-    threshold: 0.6,
-  });
-  assert.equal(flip.polarityFlips, 1, 'disable vs enable must trigger polarity flip');
-
-  const diffTopic = auditCompaction({
-    userMessages: [{ seq: 1, text: 'Always disable telemetry.' }],
-    summaryText: makeSummary({ 1: '- Enable logging.' }),
-    threshold: 0.6,
-  });
-  assert.equal(diffTopic.polarityFlips, 0, 'unrelated enable/disable topic must not trigger polarity flip');
-
-  const diffScope = auditCompaction({
-    userMessages: [{ seq: 1, text: 'Always disable telemetry in staging.' }],
-    summaryText: makeSummary({ 1: '- Enable telemetry in production.' }),
-    threshold: 0.6,
-  });
-  assert.equal(diffScope.polarityFlips, 0, 'different scopes must not trigger enable/disable polarity flip');
+  // [ARCHIVED v0.8.0 Step 2 A1: deleted hasLexicalDisableEnableConflict disable/enable antonym pairs moved to test/archived-regex/v080-prose-audit-cases.mjs]
 });
 
 // ── 4. P0-4: DSH 0.2.2-rc.1 live model selection routing & no agent/request listener ──

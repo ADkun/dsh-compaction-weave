@@ -760,7 +760,9 @@ await test('schema-slimming-under-750-bpe-tokens-preserves-all-fields-and-runtim
     assert.equal(readSpec.parameters.properties[prop].type, expectedType, `history_read.${prop}.type`);
   }
   assert.equal(readSpec.parameters.required, undefined);
-  assert.deepEqual(all4Tools.find((t) => t.name === 'history_search').parameters.required, ['query']);
+  const searchSpec = all4Tools.find((t) => t.name === 'history_search');
+  assert.equal(searchSpec.parameters.required, undefined);
+  assert.ok(searchSpec.parameters.properties.query && searchSpec.parameters.properties.queries);
   assert.deepEqual(all4Tools.find((t) => t.name === 'context_compact').parameters.required, ['reason']);
 
   // Runtime outputs for history_read (formatted + raw) still include HISTORY_SNAPSHOT_WARNING,

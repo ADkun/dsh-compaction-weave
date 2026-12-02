@@ -6,7 +6,7 @@ const audit=(local,retained,notes,checkpoint=notes)=>auditMemorySelection({selec
 test('unchanged-prefix-requirement-needs-no-duplicate-quote',()=>assert.deepEqual(audit([],['Do not delete records.'],'Continue diagnostics.').lost,[]));
 test('new-notes-cannot-reverse-prefix-prohibition',()=>assert.ok(audit([],['Do not delete records.'],'Delete records.').lost.some(x=>x.reason==='polarity')));
 test('retained-tail-number-cannot-change',()=>assert.ok(audit([],['必须使用25G。'],'必须使用20G。').lost.some(x=>x.reason==='value')));
-test('retained-condition-cannot-be-omitted',()=>assert.ok(audit([],['如果语义变了，事务提交逻辑要跟着改。'],'事务提交逻辑要跟着改。').lost.some(x=>x.reason==='condition')));
+// Step 2 (A1): Free-prose condition omission check removed from deterministic audit kernel.
 test('local-coverage-is-still-required',()=>assert.ok(audit(['Do not delete records.'],[],'Continue diagnostics.').lost.some(x=>x.reason==='coverage')));
 test('outside-exact-preservation-cannot-mask-reversal',()=>assert.ok(audit([],['Do not delete records.'],'Delete records.','Do not delete records.').lost.length));
 test('quoted-reference-does-not-become-an-external-command',()=>{

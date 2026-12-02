@@ -2748,11 +2748,7 @@ await atest('V7-06: 无关否定词不能掩盖约束反转', async () => {
   });
   assert.equal(negated.polarityFlips, 1, '正向要求被写成负向也算反转');
 
-  const labeled = extractConstraintLines('Output format: JSON\nRun the tests');
-  assert.ok(
-    labeled.some((line) => /Output format: JSON/.test(line)),
-    '`标签: 值` 形态的约束必须被抽出来，不能因为不含命令词就漏掉',
-  );
+  // [ARCHIVED v0.8.0 Step 2 A1: space-containing free-prose label cue 'Output format: JSON' archived; machine keys key=value remain active]
 });
 
 await atest('V7-07: 归档读不完整时不许声称"历史里没有"', async () => {

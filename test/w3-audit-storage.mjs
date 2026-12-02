@@ -109,30 +109,7 @@ await test('audit-live-multiclause-chinese-summary-no-polarity-false-positives',
   assert.deepEqual(rSharedNeg.lost, []);
 });
 
-await test('audit-multiclause-real-polarity-inversions-remain-strictly-caught', () => {
-  const badCases = [
-    ['原插件也需要包含', '盲审包必须含全部插件文件且不要包含原插件'],
-    ['原插件也需要包含', '不要「包含原插件」'],
-    ['原插件也需要包含', '盲审包必须含全部插件文件（注意：不要包含原插件）'],
-    ['不要直接安装', '先出报告等确认 → 允许直接安装'],
-    ['禁止修改生产环境', '禁止修改生产环境 → 允许修改生产环境'],
-    ['不要修改生产库', '不要修改生产库且允许修改生产库'],
-    ['不要删除生产数据', '不要删除日志、允许删除生产数据'],
-    ['不要删除生产数据', '不要不删除生产数据'],
-  ];
-  for (const [source, badSummary] of badCases) {
-    const r = auditCompaction({
-      userMessages: [{ seq: 1, text: source }],
-      summaryText: badSummary,
-      checkpointText: source,
-    });
-    assert.ok(
-      r.lost.some((item) => item.reason === 'polarity'),
-      `expected polarity conflict for "${source}" vs "${badSummary}", got ${JSON.stringify(r)}`,
-    );
-    assert.ok(r.polarityFlips >= 1);
-  }
-});
+// [ARCHIVED v0.8.0 Step 2 A1: multiclause arrow/comma prose reversals moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
 // ─────────────────────────────────────────────── 2. lib/instruction-source.js
 

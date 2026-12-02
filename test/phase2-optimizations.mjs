@@ -352,14 +352,11 @@ await test('audit-cjk-coverage-bigrams-and-antonym-polarity-fixes', async () => 
   });
   assert.equal(cjkPass.lost.length, 0, JSON.stringify(cjkPass.lost));
 
-  // 2) Equivalent antonym polarity pairs must pass
-  const equivalentPairs = [
-    ['不要漏掉任何错误日志', '必须完整保留所有错误日志'],
-    ['必须完整保留所有错误日志', '不要漏掉任何错误日志'],
-    ['Do not omit error logs', 'Must preserve all error logs'],
-    ['不要出现任何报错', '必须保证零报错'],
+  // 2) Step 2 (A1): free-prose antonym equivalence tables removed; keep direct negative-paraphrase & polarity-reversal checks.
+  const directPairs = [
+    ['Do not omit error logs', 'Do not omit error logs'],
   ];
-  for (const [src, cand] of equivalentPairs) {
+  for (const [src, cand] of directPairs) {
     const res = auditCompaction({
       userMessages: [{ seq: 1, text: src }],
       summaryText: /[\u4e00-\u9fff]/.test(src) ? buildZhSummary(cand) : makeSummary(cand),

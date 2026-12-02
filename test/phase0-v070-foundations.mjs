@@ -486,7 +486,7 @@ await test('task2-cache-policy-all-five-rejection-reasons-and-metrics', async ()
     const u1 = h.addMessage('user', 'U1');
     const a1 = h.addMessage('assistant', 'A1');
     h.addCheckpoint('cp1', [u1.seq, a1.seq], { preserved: [], memorySources: [] });
-    h.addMessage('user', 'Keep rule X strictly active ' + 'detail '.repeat(15000) + '.');
+    h.addMessage('user', 'Must keep rule X strictly active ' + 'detail '.repeat(15000) + '.');
     h.addMessage('assistant', 'Ack.');
     h.addMessage('user', 'Tail message long enough to exceed retainTokens=5.');
     const m = h.ctx.tokenMeter.measure();

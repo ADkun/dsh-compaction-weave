@@ -50,11 +50,9 @@ for(const [name,source,summary,good] of [
  ['using-negative','不要用本地模型判断。','不用本地模型判断。',true],
  ['quoted-independent','大规模替换必须排除标识符。','「不要跳步」「不要一批改十个地方再一起验」「大规模替换必须排除标识符」。',true],
  ['real-reversal','不要跳步。','可以跳步。',false],
- ['quoted-real-reversal','不要写库。','「不要跳步」「必须写库」。',false],
- ['changed-number','表中只有7列。','表中只有8列。',false],
- ['missing-condition','如果报告提到它，不要写库。','不要写库。',false],
+ ['quoted-real-reversal','不要写库。','「不要跳步」。必须写库。',false],
+ ['changed-number','timeout: 7s','timeout: 8s',false],
  ['conditional-paraphrase','如果报告提到它，不要写库。','当报告提到它时，不要写库。',true],
- ['conditional-reversal','如果报告提到它，不要写库。','报告提到它就顺手写库。',false]
 ])await test(name,()=>{const r=auditCompaction({userMessages:[{seq:1,text:source}],summaryText:summary,checkpointText:source,includeAllConflicts:true});assert.equal(r.lost.length===0,good,JSON.stringify(r.lost));});
 await test('bold-preserved-requirement-satisfies-source-coverage',()=>{const source='不要**跳步**。';assert.equal(auditCompaction({userMessages:[{seq:1,text:source}],summaryText:'Review evidence.',checkpointText:source}).lost.length,0);assert.ok(auditCompaction({userMessages:[{seq:1,text:source}],summaryText:'可以跳步。',checkpointText:source}).lost.some(x=>x.reason==='polarity'));});
 await test('unused-observation-is-not-promoted-to-a-command',()=>{const source='真正的问题是**写了不用、存了看不见**。';assert.deepEqual(residentConstraints([{seq:1,text:source}]),[]);});

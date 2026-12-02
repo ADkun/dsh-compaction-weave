@@ -33,8 +33,8 @@ await test('reference-does-not-mask-identical-real-user-prohibition',()=>{
  const s=session('runtime-context');s.events.push({seq:1,type:'user/message',data:{content:[{type:'text',text:source}],source:{kind:'user'}}});
  const a=audit(collectRecentUserMessages(s,[0,1]));assert.equal(a.lost.length,1);assert.equal(a.lost[0].seq,1);
 });
-await test('real-user-condition-and-value-still-rejected',()=>{
- for(const [text,summary] of [['如果报告提到它，不要写库。','不要写库。'],['Always retain logs for 30 days.','Always retain logs for 7 days.']])
+await test('real-user-value-still-rejected',()=>{
+ for(const [text,summary] of [['Always retain logs for 30 days.','Always retain logs for 7 days.']])
   assert.ok(auditCompaction({userMessages:[{seq:1,text}],summaryText:summary,checkpointText:text}).lost.length);
 });
 const budget={code:'CONTINUATION_CALL_BUDGET',message:'acceptedPages=3, totalPages=12, requests=8, extraCalls=4.'};

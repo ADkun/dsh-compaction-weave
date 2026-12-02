@@ -716,6 +716,7 @@ await test('2-chain-fallback-target-wins-before-exhaustion-and-zero-retry-never-
     extraConfig: {
       summaryRetryCount: 0,
       auditCoverageThreshold: 0.9,
+      auditExhaustionPolicy: 'block',
       preserveRecentMessages: 1,
       preserveRecentUserTokens: 20,
     },
@@ -761,15 +762,15 @@ await test('3-exhaustion-with-corrective-retry-activates-pinned-fallback-diagnos
   });
   try {
     f.addSystem('System prompt baseline.');
-    const u1 = f.addUser('Always enforce immutable audit receipts, never allow force pushes, and must pin schema v7 across all shards.');
+    const u1 = f.addUser('Must pin immutable schema v7, never allow force pushes.');
     f.addAssistant('Acknowledged requirements. ' + 'Detailed benchmark log entry '.repeat(55));
     f.addUser('Proceed with the remaining step and confirm logs.');
     f.addAssistant('Continuing execution trace. ' + 'Detailed benchmark log entry '.repeat(55));
     f.addUser('Next step.');
 
     const res = await f.engine.compactNow(f.agent, new AbortController().signal);
-    assert.ok(res, 'controlled fallback should commit after full chain + corrective retry exhaustion');
-    assert.ok(f.llmCalls.length >= 2, 'must have run initial + at least 1 corrective retry');
+    assert.ok(res, 'controlled zero-retry instant pin should commit on first eligible rejection');
+    assert.equal(f.llmCalls.length, 1, 'Step 2 (A1): instant pin commits on first rejection with 0 extra LLM retries');
     assert.equal(res.auditFallback?.used, true);
     assert.equal(res.auditFallback.pinnedCount, 1);
     assert.deepEqual(res.auditFallback.seqs, [u1.seq]);
@@ -796,7 +797,7 @@ await test('3-exhaustion-with-corrective-retry-activates-pinned-fallback-diagnos
     assert.equal(diagJson.auditFallback?.used, true);
     assert.deepEqual(diagJson.auditFallback?.seqs, [u1.seq]);
     assert.equal(diagJson.context?.settings?.auditExhaustionPolicy, 'fallback');
-    assert.doesNotMatch(JSON.stringify(diagJson), /immutable audit receipts/);
+    assert.doesNotMatch(JSON.stringify(diagJson), /immutable schema v7/);
 
     // auditExhaustionPolicy === 'block' disables fallback on the exact same session shape
     const fBlock = await createFixture({
@@ -814,7 +815,7 @@ await test('3-exhaustion-with-corrective-retry-activates-pinned-fallback-diagnos
     });
     try {
       fBlock.addSystem('System prompt baseline.');
-      fBlock.addUser('Always enforce immutable audit receipts, never allow force pushes, and must pin schema v7 across all shards.');
+      fBlock.addUser('Must pin immutable schema v7, never allow force pushes.');
       fBlock.addAssistant('Acknowledged requirements. ' + 'Detailed benchmark log entry '.repeat(55));
       fBlock.addUser('Proceed with the remaining step and confirm logs.');
       fBlock.addAssistant('Continuing execution trace. ' + 'Detailed benchmark log entry '.repeat(55));
@@ -882,7 +883,7 @@ await test('4-hard-redlines-and-garbage-caps-strictly-block-fallback', async () 
     {
       label: 'PINNED_DELTA_SUMMARY_NOT_SMALLER',
       extraConfig: { auditCoverageThreshold: 0.9, preserveRecentMessages: 1, preserveRecentUserTokens: 20 },
-      userText: 'Always mandate full SHA-256 verification for every single configuration artifact ' + 'k'.repeat(400) + '.',
+      userText: 'Must mandate full SHA-256 verification for every single configuration artifact ' + 'k'.repeat(400) + '.',
       setupExtra: (f) => {
         f.addAssistant('Noted. ' + 'Detail '.repeat(45));
         f.addUser('Proceed with next check.');
@@ -960,9 +961,9 @@ await test('4-hard-redlines-and-garbage-caps-strictly-block-fallback', async () 
   });
   try {
     fManyConflicts.addSystem('Sys.');
-    fManyConflicts.addUser('Always validate billing ledgers with cryptographic HMAC digests.');
+    fManyConflicts.addUser('Must validate billing ledgers with cryptographic HMAC digests.');
     fManyConflicts.addUser('Never mutate finalized quarterly ledger rows without quorum.');
-    fManyConflicts.addUser('Always isolate sandbox network namespaces before running builds.');
+    fManyConflicts.addUser('Must isolate sandbox network namespaces before running builds.');
     fManyConflicts.addUser('Must enforce deterministic sort order on every manifest export.');
     fManyConflicts.addUser('Proceed with verification checks.');
     fManyConflicts.addAssistant('Processing tasks. ' + 'Verbose execution trace '.repeat(90));
@@ -1107,7 +1108,7 @@ await test('5-continuation-mapreduce-no-map-leak-and-secondary-compaction-stripp
   try {
     f.addSystem('System prompt baseline.');
     const uConstraint = f.addUser(
-      'Always enforce immutable snapshot checksums across staging and production.\nAlways enforce immutable snapshot checksums across staging and production with audit logs.',
+      'Must enforce immutable snapshot checksums across staging and production.\nMust enforce immutable snapshot checksums across staging and production with audit logs.',
     );
     f.addAssistant('Working through phase 1. ' + 'Detailed telemetry record alpha '.repeat(150));
     f.addUser('Continue working through phase two.');

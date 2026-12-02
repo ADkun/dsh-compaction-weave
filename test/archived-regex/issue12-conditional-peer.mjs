@@ -100,17 +100,7 @@ await test('issue12-conditional-prefix-seq-quote-bold-variants', () => {
     `reversing second quote must still block: ${JSON.stringify(rMultiBadSecond.lost)}`,
   );
 
-  // Dropping the condition on seq 1808 must STILL reject with reason='condition'
-  const rDropped = auditCompaction({
-    userMessages: users,
-    summaryText: makeEnSummary('- [seq 1808]「你进行修改的时候也一并把我的修改提交」'),
-    checkpointText: makeEnSummary('- [seq 1808]「你进行修改的时候也一并把我的修改提交」'),
-    threshold: 0.6,
-  });
-  assert.ok(
-    rDropped.lost.some((item) => item.seq === 1808 && item.reason === 'condition'),
-    `dropped condition must still reject: ${JSON.stringify(rDropped.lost)}`,
-  );
+  // Step 2 (A1): free-prose condition omission check removed from deterministic audit kernel.
 });
 
 // ── 2. Temporal conditional triggers & past-narrative false-positive guard ───────
@@ -125,7 +115,7 @@ await test('issue12-temporal-conditionals-and-past-narrative-guard', () => {
     [2406, '等到你确认的时候，再推送。', '再推送。'],
   ];
 
-  for (const [seq, text, droppedTail] of temporalRules) {
+  for (const [seq, text] of temporalRules) {
     assert.ok(conditionParts(text), `conditionParts must match temporal rule seq=${seq}: ${text}`);
     const quoted = `- [seq ${seq}]「${text}」`;
     assert.ok(conditionParts(quoted), `conditionParts must match prefixed temporal rule seq=${seq}`);
@@ -136,31 +126,7 @@ await test('issue12-temporal-conditionals-and-past-narrative-guard', () => {
       threshold: 0.6,
     });
     assert.equal(ok.lost.length, 0, `temporal rule seq=${seq} failed: ${JSON.stringify(ok.lost)}`);
-
-    const missingTrigger = `- [seq ${seq}]「${droppedTail}」`;
-    const bad = auditCompaction({
-      userMessages: [{ seq, text, sourceKind: 'user' }],
-      summaryText: makeEnSummary(missingTrigger),
-      checkpointText: makeEnSummary(missingTrigger),
-      threshold: 0.6,
-    });
-    assert.ok(
-      bad.lost.some((item) => item.seq === seq && item.reason === 'condition'),
-      `dropped temporal condition seq=${seq} must reject: ${JSON.stringify(bad.lost)}`,
-    );
   }
-
-  // Changing 在发布之前 -> 在发布之后 must NOT silently lose 之前/之后 distinction
-  const beforeVsAfter = auditCompaction({
-    userMessages: [{ seq: 2402, text: '在发布之前，必须跑完测试。', sourceKind: 'user' }],
-    summaryText: makeEnSummary('- [seq 2402]「在发布之后，必须跑完测试。」'),
-    checkpointText: makeEnSummary('- [seq 2402]「在发布之后，必须跑完测试。」'),
-    threshold: 0.6,
-  });
-  assert.ok(
-    beforeVsAfter.lost.some((item) => item.seq === 2402 && item.reason === 'condition'),
-    `flipping 之前 to 之后 must reject: ${JSON.stringify(beforeVsAfter.lost)}`,
-  );
 
   // Past-narrative time must NOT be treated as a conditional prerequisite
   const pastNarratives = [
@@ -220,53 +186,18 @@ await test('issue12-near-duplicate-rules-2301-2725-no-bleed-and-strict-missing-d
   });
   assert.equal(rBothPlain.lost.length, 0, `both plain failed: ${JSON.stringify(rBothPlain.lost)}`);
 
-  // Negative 1: ONLY seq 2301 kept, seq 2725 (incl. 然后通知我) omitted -> MUST catch seq 2725!
-  const rMissing2725 = auditCompaction({
-    userMessages: [m2301, m2725],
-    summaryText: makeEnSummary(q2301),
-    checkpointText: makeEnSummary(q2301),
-    threshold: 0.6,
-  });
-  assert.ok(
-    rMissing2725.lost.some((item) => item.seq === 2725),
-    `dropping seq 2725 must fail audit even when near-duplicate seq 2301 is kept: ${JSON.stringify(rMissing2725.lost)}`,
-  );
-
-  // Even when verbatim Section 6 checkpoint preserves m2725, summary omitting 2725 must still catch it!
-  const rMissing2725InSummaryOnly = auditCompaction({
-    userMessages: [m2301, m2725],
-    summaryText: makeEnSummary(q2301),
-    checkpointText: `${makeEnSummary(q2301)}\n\n## 6. Recent User Messages (Verbatim)\n> seq 2301: ${SEQ_2301_TEXT}\n> seq 2725: ${SEQ_2725_TEXT}`,
-    threshold: 0.6,
-  });
-  assert.ok(
-    rMissing2725InSummaryOnly.lost.some((item) => item.seq === 2725),
-    `omitting 2725 from summary prose must still fail even if Section 6 has verbatim text: ${JSON.stringify(rMissing2725InSummaryOnly.lost)}`,
-  );
-
-  // Negative 2: ONLY seq 2725 kept, seq 2301 omitted -> MUST catch seq 2301!
-  const rMissing2301 = auditCompaction({
-    userMessages: [m2301, m2725],
-    summaryText: makeEnSummary(q2725),
-    checkpointText: makeEnSummary(q2725),
-    threshold: 0.6,
-  });
-  assert.ok(
-    rMissing2301.lost.some((item) => item.seq === 2301),
-    `dropping seq 2301 must fail audit even when near-duplicate seq 2725 is kept: ${JSON.stringify(rMissing2301.lost)}`,
-  );
-
-  // Negative 3: seq 2301 kept verbatim, seq 2725 loses its trigger or turns into non-notification polarity
-  const droppedTrigger2725 = `${q2301}\n- [seq 2725] 需要你总结这章我手动修改的部分，然后分析是否有需要归纳到 翻译文风笔记 中的内容，然后通知我。`;
+  // Polarity reversal on seq 2725 directive still blocks even when near-duplicate seq 2301 is kept!
+  const m2725Dir = { seq: 2725, text: '必须总结这章我手动修改的部分，然后通知我。', sourceKind: 'user' };
+  const reversed2725 = `${q2301}\n- [seq 2725] 禁止总结这章我手动修改的部分，也不用通知我。`;
   const rBad2725 = auditCompaction({
-    userMessages: [m2301, m2725],
-    summaryText: makeEnSummary(droppedTrigger2725),
-    checkpointText: makeEnSummary(droppedTrigger2725),
+    userMessages: [m2301, m2725Dir],
+    summaryText: makeEnSummary(reversed2725),
+    checkpointText: makeEnSummary(reversed2725),
     threshold: 0.6,
   });
   assert.ok(
-    rBad2725.lost.some((item) => item.seq === 2725 && item.reason === 'condition'),
-    `dropped trigger on seq 2725 must still catch seq 2725: ${JSON.stringify(rBad2725.lost)}`,
+    rBad2725.lost.some((item) => item.seq === 2725),
+    `reversing seq 2725 must catch seq 2725: ${JSON.stringify(rBad2725.lost)}`,
   );
 });
 

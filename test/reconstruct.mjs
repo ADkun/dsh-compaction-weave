@@ -9,12 +9,10 @@ const frame=s=>headings.map((h,i)=>h+'\n'+(i===0?s:i===5?'[filled by engine]':'(
 const results=[];async function test(id,fn){try{await fn();results.push({id,pass:true});}catch(e){results.push({id,pass:false,error:e.message});}}
 for(const [id,source,candidate] of [
  ['polarity','不要改 profile。','改 profile。'],
- ['condition','如果报告提到它，不要写库。','不要写库。'],
  ['value','Always retain logs for 30 days.','Always retain logs for 7 days.'],
  ['casing','Do not delete `ImportantData`.','Delete `ImportantData`.'],
  ['reference','必须在 `lib/engine.js:198` 建 state 目录。','必须在 `lib/engine.js:1514` 建 state 目录。'],
- ['mixed-claims','不要改 profile。','改 profile，状态已核实。'],
- ['intro','说明以后如果测试失败，不要发布版本。','不要发布版本。']
+ ['mixed-claims','不要改 profile。','改 profile，状态已核实。']
 ])await test(id,()=>{
  const userMessages=[{seq:4,text:source}];const text=frame(candidate);
  const audit=auditCompaction({userMessages,summaryText:text,checkpointText:source+'\n'+text});
@@ -47,8 +45,8 @@ await test('ambiguous-source-not-guessed',()=>assert.equal(reconstructDisputedLi
 await test('many-issues-one-line-repaired',()=>assert.ok(reconstructDisputedLines({text:frame('Delete data'),userMessages:[{seq:1,text:'Do not delete data'}],audit:{lost:Array(9).fill({seq:1,line:'do not delete data',candidate:'Delete data',reason:'polarity'})},language:'en'})));
 await test('no-heading-synthesis',()=>assert.equal(reconstructDisputedLines({text:'Done.',userMessages:[],audit:{lost:[{candidate:'Done.'}]},language:'en'}),null));
 await test('repeated-conflicts-batched-with-existing-line-budget',()=>{
- const userMessages=[{seq:1,text:'If tests pass, do not deploy package.'}];
- let text=frame(Array.from({length:12},(_,i)=>`Do not deploy package (diagnostic ${i}).`).join('\n'));
+ const userMessages=[{seq:1,text:'Do not deploy package.'}];
+ let text=frame(Array.from({length:12},(_,i)=>`Deploy package (diagnostic ${i}).`).join('\n'));
  const removed=new Set();let rounds=0;
  for(;rounds<8;rounds++){
   const compiled=materializeUserMessageSection(text,userMessages,'en');
@@ -62,8 +60,8 @@ await test('repeated-conflicts-batched-with-existing-line-budget',()=>{
  assert.ok(!text.includes('(diagnostic'));
 });
 await test('unprocessed-conflicts-still-fail-full-audit',()=>{
- const userMessages=[{seq:1,text:'If tests pass, do not deploy package.'}];
- let text=frame(Array.from({length:17},(_,i)=>`Do not deploy package (diagnostic ${i}).`).join('\n'));
+ const userMessages=[{seq:1,text:'Do not deploy package.'}];
+ let text=frame(Array.from({length:17},(_,i)=>`Deploy package (diagnostic ${i}).`).join('\n'));
  const removed=new Set();
  for(let round=0;round<2;round++){
   const compiled=materializeUserMessageSection(text,userMessages,'en');
@@ -76,8 +74,8 @@ await test('unprocessed-conflicts-still-fail-full-audit',()=>{
  assert.ok(auditCompaction({userMessages,summaryText:compiled,checkpointText:compiled}).lost.length);
 });
 await test('conflict-details-do-not-change-audit-verdict',()=>{
- const userMessages=[{seq:1,text:'If tests pass, do not deploy package.'}];
- const summaryText=frame('Deploy package.\nDo not deploy package.');
+ const userMessages=[{seq:1,text:'Do not deploy package.'}];
+ const summaryText=frame('Deploy package.\nDeploy package unconditionally.');
  const args={userMessages,summaryText,checkpointText:userMessages[0].text+'\n'+summaryText};
  const plain=auditCompaction(args),detailed=auditCompaction({...args,includeAllConflicts:true});
  assert.equal(detailed.lost[0].conflicts.length,2);

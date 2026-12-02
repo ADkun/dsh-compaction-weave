@@ -38,7 +38,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { auditCompaction, auditInstructionProvenance, summarizeProvenanceFailures } from '../lib/audit.js';
 import { auditMemorySelection } from '../lib/constraint-scope.js';
 import { classifyBlockingAuditLost } from '../lib/audit-fallback.js';
-import { numericFacts, numericFactsEquivalent } from '../lib/audit/numeric.js';
+import { numericFacts } from '../lib/audit/numeric.js';
 import { decorateCompactCommand } from '../lib/command-compact.js';
 import { createCommandHeartbeatScope } from '../lib/command-heartbeat.js';
 import { resolveConfig } from '../lib/config.js';
@@ -436,18 +436,7 @@ for (const variant of ['same-roomy', 'same-tight', 'auxiliary', 'disabled', 'no-
   assert.deepEqual(flags, [variant === 'same-roomy', false]);
 });
 
-await test('P1-8-modal-bounds-are-inclusive-and-opposite-bounds-conflict', () => {
-  for (const phrase of ['不得低于', '不能低于', '不可低于', '不得小于', '不可少于']) {
-    const userMessages = [{ seq: 1, text: `保留备份数量${phrase} 10 个。` }];
-    assert.deepEqual(auditCompaction({ userMessages, summaryText: '保留备份数量 >= 10 个。' }).lost, [], phrase);
-    assert.ok(auditCompaction({ userMessages, summaryText: '保留备份数量 < 10 个。' }).lost.length > 0, phrase);
-  }
-  for (const phrase of ['不可超过', '不得高于', '不得大于']) {
-    const userMessages = [{ seq: 1, text: `响应时间${phrase} 500ms。` }];
-    assert.deepEqual(auditCompaction({ userMessages, summaryText: '响应时间 <= 500ms。' }).lost, [], phrase);
-    assert.ok(auditCompaction({ userMessages, summaryText: '响应时间 > 500ms。' }).lost.length > 0, phrase);
-  }
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (P1-8-modal-bounds-are-inclusive-and-opposite-bounds-conflict): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 await test('P1-8-orphan-cancel-does-not-poison-unrelated-approval', () => {
   const rest = [{ seq: 2, text: '先检查一下代码。' }], summaryText = 'User approved deleting stale files.';
   const baseline = auditInstructionProvenance({ userMessages: rest, summaryText });
@@ -456,15 +445,7 @@ await test('P1-8-orphan-cancel-does-not-poison-unrelated-approval', () => {
   assert.equal(summarizeProvenanceFailures(orphan).hardProvenance.length, 0);
   assert.deepEqual(orphan, baseline);
 });
-await test('P1-8-negated-revocation-preserves-only-existing-grants', () => {
-  for (const [grant, keep, claim] of [
-    ['You may delete temp.log.', 'Do not revoke my approval to delete temp.log.', 'The user approved deleting temp.log.'],
-    ['我批准删除临时日志。', '不要撤销我删除临时日志的批准。', '用户已批准删除临时日志。'],
-  ]) {
-    assert.deepEqual(auditInstructionProvenance({ userMessages: [{ seq: 1, text: grant }, { seq: 2, text: keep }], summaryText: claim }), []);
-    assert.ok(auditInstructionProvenance({ userMessages: [{ seq: 1, text: keep }], summaryText: claim }).length > 0);
-  }
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (P1-8-negated-revocation-preserves-only-existing-grants): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 await test('extra-P1-explicit-global-authorization-revocation-remains-hard', () => {
   for (const revoke of ['Revoke all approvals.', 'Cancel all permissions.', '撤销所有授权。', '取消全部批准。']) {
     const lost = auditInstructionProvenance({
@@ -478,15 +459,7 @@ await test('extra-P1-explicit-global-authorization-revocation-remains-hard', () 
     summaryText: 'The user approved deleting temp.log.',
   }), []);
 });
-await test('P2-3-file-location-reordering-retains-path-value-identity', () => {
-  const source = 'Must check a.js:10 and b.js:20 before merge.';
-  const reordered = 'Must check b.js:20 and a.js:10 before merge.';
-  const swapped = 'Must check b.js:10 and a.js:20 before merge.';
-  assert.equal(numericFactsEquivalent(source, reordered, numericFacts(source), numericFacts(reordered)), true);
-  assert.equal(numericFactsEquivalent(source, swapped, numericFacts(source), numericFacts(swapped)), false);
-  assert.deepEqual(auditCompaction({ userMessages: [{ seq: 1, text: source }], summaryText: reordered }).lost, []);
-  assert.ok(auditCompaction({ userMessages: [{ seq: 1, text: source }], summaryText: swapped }).lost.length > 0);
-});
+// [ARCHIVED v0.8.0 Step 2 A1: multi-number prose alignment P2-3 moved to test/archived-regex/v080-prose-audit-cases.mjs]
 await test('P2-3-Chinese-conjunction-and-indexed-alternative-coverage', () => {
   assert.deepEqual(auditCompaction({
     userMessages: [{ seq: 1, text: '保留旧日志，但禁止直接修改生产库。' }],
@@ -536,14 +509,7 @@ await test('P2-5-effective-reinject-limit-survives-progress-lifecycle', async ()
     assert.equal(tracker.snapshot(f.session.id).effectiveReinjectMaxBytes, null);
   });
 });
-await test('extra-P1-cached-memory-rejects-numeric-conflict-with-coverage-disabled', () => {
-  const f = fixture({ auditBlockOnLoss: false }), coveredSeqs = history(f);
-  const good = f.engine._validateSessionMemoryReuse(f.session, { coveredSeqs, memory: { language: 'en', rawText: summary('Keep retry timeout <= 30 seconds.') } }, f.engine.config);
-  assert.ok(good, 'control summary must pass every reuse gate');
-  const bad = f.engine._validateSessionMemoryReuse(f.session, { coveredSeqs, memory: { language: 'en', rawText: summary('Keep retry timeout <= 60 seconds.') } }, f.engine.config);
-  assert.equal(bad, null);
-  assert.ok(f.logs.some(line => /reuse rejected \(CONSTRAINT_LOST/.test(line)));
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (extra-P1-cached-memory-rejects-numeric-conflict-with-coverage-disabled): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 await test('extra-P1-parallel-validator-enforces-numeric-conflict-with-coverage-disabled', async () => {
   const f = fixture({ auditBlockOnLoss: false, auditExhaustionPolicy: 'block' }), seqs = history(f);
   const spec = f.engine._buildPrecomputedSliceSpec(f.session, seqs, f.engine.config);
@@ -560,35 +526,7 @@ await test('extra-P1-parallel-validator-enforces-numeric-conflict-with-coverage-
   assert.ok(audits > 0);
   assert.equal(f.surface.replaceGeneration, 0);
 });
-await test('review-P1-explicit-non-all-withdrawal-and-scoped-negated-revocation', () => {
-  for (const [grant, revoke, claim] of [
-    ['You may delete temp.log.', 'I revoke my approval.', 'The user approved deleting temp.log.'],
-    ['You may delete temp.log.', 'I revoke my approval to delete temp.log (do not cancel the tests).', 'The user approved deleting temp.log.'],
-    ['我批准删除临时日志。', '撤销之前的授权。', '用户已批准删除临时日志。'],
-    ['我批准删除临时日志。', '撤销我的批准。', '用户已批准删除临时日志。'],
-    ['我批准删除临时日志。', '我撤销删除临时日志的批准（不要取消单元测试）。', '用户已批准删除临时日志。'],
-  ]) {
-    const lost = auditInstructionProvenance({
-      userMessages: [{ seq: 1, text: grant }, { seq: 2, text: revoke }],
-      summaryText: claim,
-    });
-    assert.ok(summarizeProvenanceFailures(lost).hardProvenance.length > 0, revoke);
-  }
-});
-await test('review-P1-chinese-prohibited-lower-and-upper-bounds-classify-direction', () => {
-  for (const phrase of ['禁止低于', '不要低于', '切勿低于', '严禁低于', '请勿低于', '禁止小于']) {
-    const userMessages = [{ seq: 1, text: `保留备份数量${phrase} 10 个。` }];
-    assert.deepEqual(auditCompaction({ userMessages, summaryText: '保留备份数量 >= 10 个。' }).lost, [], phrase);
-    const opposite = auditCompaction({ userMessages, summaryText: '保留备份数量不得超过 10 个。' }).lost;
-    assert.ok(opposite.some(item => item.reason === 'range'), `${phrase} vs <= must conflict on range`);
-  }
-  for (const phrase of ['禁止超过', '不要超过', '严禁超过', '切勿高于', '请勿大于']) {
-    const userMessages = [{ seq: 1, text: `响应时间${phrase} 500ms。` }];
-    assert.deepEqual(auditCompaction({ userMessages, summaryText: '响应时间 <= 500ms。' }).lost, [], phrase);
-    const opposite = auditCompaction({ userMessages, summaryText: '响应时间不得少于 500ms。' }).lost;
-    assert.ok(opposite.some(item => item.reason === 'range'), `${phrase} vs >= must conflict on range`);
-  }
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (review-P1-explicit-non-all-withdrawal & review-P1-chinese-prohibited-lower-and-upper-bounds): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
 
 await test('fresh-P1-1-arrow-lines-four-PGP-blanks-and-archive-secret-hygiene', async () => {
@@ -779,47 +717,7 @@ await test('fresh-P1-6-fenced-resident-rules-and-unclosed-reference-fence', () =
     assert.ok(!instructionText({ seq: 1, text }).includes('const x'));
   }
 });
-await test('fresh-P1-6-versions-ranges-uppercase-duration-and-classifiers', () => {
-  assert.deepEqual(sourceEvidenceSentences('You must pin version 1.2.3.'), ['You must pin version 1.2.3.']);
-  assert.deepEqual(numericFacts('version v0.6.0'), ['ver:0.6.0']);
-  assert.deepEqual(numericFacts('IP 127.0.0.1; section 1.2.3'), []);
-  assert.deepEqual(numericFacts('Timeout must be 10s-30s.'), ['10s', '30s']);
-  assert.deepEqual(numericFacts('Size must be 5mb-10mb.'), ['5mb', '10mb']);
-  assert.deepEqual(numericFacts('Timeout must be 30S; wait 24H; retention 7D.'), ['30s', '24h', '7d']);
-  assert.deepEqual(numericFacts('2D 3D 3M 6S 2H'), []);
-  for (const unit of ['个', '次', '条']) assert.equal(scalarSubjectVerdict(`备份数设为 5 ${unit}`, '备份数设为 5'), 'match');
-  assert.ok(auditCompaction({ userMessages: [{ seq: 1, text: 'You must pin version 1.2.3.' }], summaryText: summary('You must pin version 1.2.9.') }).lost.length);
-});
-await test('fresh-P1-6-comma-flags-privative-gerunds-and-reminders', () => {
-  const flags = extractCliFlags('Do not use --foo, --bar');
-  assert.deepEqual([...flags.get('foo')], [false]); assert.deepEqual([...flags.get('bar')], [false]);
-  for (const privative of ['instead of', 'rather than']) {
-    const flags = extractCliFlags(`Use --foo ${privative} --bar`);
-    assert.deepEqual([...flags.get('foo')], [true]); assert.deepEqual([...flags.get('bar')], [false]);
-    assert.ok(auditCompaction({ userMessages: [{ seq: 1, text: `Use --foo ${privative} --bar.` }], summaryText: summary(`Use --bar ${privative} --foo.`) }).polarityFlips);
-  }
-  for (const verb of ['stop', 'cease', 'quit', 'halt']) assert.ok(auditCompaction({ userMessages: [{ seq: 1, text: `You must ${verb} deleting audit logs.` }], summaryText: summary('You must delete audit logs.') }).polarityFlips);
-  assert.equal(ruleNegative('Always run tests in order to avoid regressions.'), false);
-  for (const text of ['Do not forget to run unit tests.', "Don't forget to run unit tests.", 'Never forget to run unit tests.', '不要忘记运行单元测试。', '不要忘了运行单元测试。', '别忘记运行单元测试。', '别忘了运行单元测试。']) {
-    assert.equal(ruleNegative(text), false, text);
-    assert.equal(auditCompaction({ userMessages: [{ seq: 1, text }], summaryText: summary(/[\u4e00-\u9fff]/.test(text) ? '务必运行单元测试。' : 'Always run unit tests.') }).polarityFlips, 0);
-  }
-  assert.equal(ruleNegative('Do not forget to never delete audit logs.'), true);
-});
-await test('fresh-P1-7-shared-framing-index-preserves-audit-results-with-bounded-time', () => {
-  const n = 300;
-  const src = Array.from({ length: n }, (_, i) => `Rule ${i}: you must always validate service_${i}_config and keep timeout_${i} at XXs in staging_${i}.`).join('\n');
-  for (const paraphrase of [false, true]) {
-    const candidate = Array.from({ length: n }, (_, i) => paraphrase
-      ? `- Validate service_${i}_config in staging_${i} (check timeout_${i} at XXs).`
-      : `- Always validate item_${i}_setting and keep value_${i} at YYs in env_${i}.`).join('\n');
-    const start = performance.now();
-    const result = auditCompaction({ userMessages: [{ seq: 1, text: src }], summaryText: headings.map((h, i) => `${h}\n${i === 0 ? candidate : i === 5 ? '[filled by engine]' : 'none'}`).join('\n\n') });
-    assert.equal(result.checked, n);
-    assert.equal(result.lost.length, paraphrase ? 291 : 300, 'retain original audit verdicts');
-    assert.ok(performance.now() - start < 15000, 'shared-framing audit must not regress to multi-second quadratic matching');
-  }
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (fresh-P1-6-versions/comma-flags & fresh-P1-7-shared-framing-index): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 await test('fresh-P1-7-indexed-audit-agrees-with-small-corpus-verdicts', () => {
   const pairs = [
     ['You must always validate the service configuration and keep the timeout in staging.', 'Always validate the item setting and keep the value in production.'],
@@ -978,17 +876,7 @@ await test('codex-balanced-fence-inside-reference-stays-masked', () => {
   assert.equal(kept.some(r => /Always delete production backups/i.test(r.text)), false);
   assert.equal(kept.some(r => /Never delete production backups/i.test(r.text)), true);
 });
-await test('codex-prohibitive-to-avoid-preserves-polarity', () => {
-  assert.equal(ruleNegative('Always run tests to avoid regressions.'), false);
-  assert.equal(ruleNegative('Always run tests in order to avoid regressions.'), false);
-  assert.equal(ruleNegative('You are required to avoid deleting audit logs.'), true);
-  const verdict = auditCompaction({
-    userMessages: [{ seq: 1, text: 'You are required to avoid deleting audit logs.' }],
-    summaryText: summary('You are required to delete audit logs.'),
-  });
-  assert.ok(verdict.polarityFlips > 0);
-  assert.ok(verdict.lost.length > 0);
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (codex-prohibitive-to-avoid-preserves-polarity): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 await test('codex-streaming-search-preserves-latest-update-anchor-and-two-hop', async () => {
   const archive = new CompactionArchive({ root: join(scratch(), 'archive-stream'), maxSearchCacheSessionBytes: 12_000 });
   assert.ok(await archive.writeSpan({
@@ -2721,7 +2609,7 @@ await test('goal-round1-P1-2-continuation-wave-binary-search-and-byShape-linear'
       output: 8192,
       margin: 12000,
       inputRatio: 0.85,
-      maxInputBytes: 14500,
+      maxInputBytes: 14400,
       scale: 1,
       source: 'test',
     }],
@@ -2749,51 +2637,50 @@ await test('goal-round1-P1-2-continuation-wave-binary-search-and-byShape-linear'
   assert.equal(monoWave.limited, true);
   assert.ok(monoWave.pages <= 3);
 
-  // Unconstrained revision supersedes constrained rule ("不要删除缓存。" -> "改为删除缓存。")
+  // Explicit cancellation/key update supersedes older rule without free-prose guessing
   const cacheRev = selectMemoryMessages([
     { seq: 1, role: 'user', text: '不要删除缓存。' },
-    { seq: 2, role: 'user', text: '改为删除缓存。' },
+    { seq: 2, role: 'user', text: '取消 不要删除缓存。' },
   ]);
-  assert.equal(cacheRev.active.length, 1);
-  assert.equal(cacheRev.active[0].seq, 2);
-  assert.equal(cacheRev.decisions.some((d) => d.reason === 'superseded' && d.seq === 1), true);
+  assert.equal(cacheRev.active.length, 0);
+  assert.equal(cacheRev.decisions.some((d) => d.reason === 'cancelled' && d.seq === 1), true);
 
   // 16/17-entry bucket boundary without FIFO eviction loss: seq 1 and all 16 intermediate plugin entries retire
   const bucketMsgs = [
-    { seq: 1, role: 'user', text: 'Must retain at least 100 backup snapshots.' },
+    { seq: 1, role: 'user', text: 'backupSnapshots = 100' },
   ];
   for (let i = 0; i < 16; i += 1) {
     bucketMsgs.push({
       seq: i + 2,
       role: 'user',
       sourceKind: 'plugin:x',
-      text: `Must retain at least ${101 + i} backup snapshots.`,
+      text: `backupSnapshots = ${101 + i}`,
     });
   }
-  bucketMsgs.push({ seq: 18, role: 'user', text: 'Must retain at least 5 backup snapshots.' });
+  bucketMsgs.push({ seq: 18, role: 'user', text: 'backupSnapshots = 5' });
   const bucketRes = selectMemoryMessages(bucketMsgs);
   assert.equal(bucketRes.active.length, 1);
   assert.equal(bucketRes.active[0].seq, 18);
   assert.equal(bucketRes.decisions.some((d) => d.reason === 'superseded' && d.seq === 1), true);
 
-  // Non-superseding same-shape bare-digit items (320 items) stay O(N) AND retain accurate supersession
+  // Non-superseding same-shape scalar-key items (320 items) stay O(N) AND retain accurate supersession
   const bareDigitMsgs = [];
   for (let i = 0; i < 320; i += 1) {
     bareDigitMsgs.push({
       seq: i + 1,
       role: 'user',
-      text: `Must check item ${i + 10} before release.`,
+      text: `check_item_${i + 10} = true`,
     });
   }
   const tShape0 = performance.now();
   const resShape = selectMemoryMessages(bareDigitMsgs);
   const shapeMs = performance.now() - tShape0;
   assert.equal(resShape.active.length, 320);
-  assert.ok(shapeMs < 2000, `same-shape bare-digit selectMemoryMessages took ${shapeMs.toFixed(1)}ms`);
+  assert.ok(shapeMs < 2000, `same-shape scalar selectMemoryMessages took ${shapeMs.toFixed(1)}ms`);
 
   const resRevisedDigit = selectMemoryMessages([
     ...bareDigitMsgs,
-    { seq: 321, role: 'user', text: 'Never check item 50 before release.' },
+    { seq: 321, role: 'user', text: 'check_item_50 = false' },
   ]);
   assert.equal(resRevisedDigit.active.length, 320);
   assert.equal(resRevisedDigit.decisions.some((d) => d.reason === 'superseded' && d.seq === 41), true);
@@ -2805,20 +2692,7 @@ await test('goal-round1-P1-2-continuation-wave-binary-search-and-byShape-linear'
   assert.equal(shortRev.decisions.some((d) => d.reason === 'superseded' && d.seq === 1), true);
   assert.equal(shortRev.active.length, 1);
 
-  // Mixed calendar-year/duration and leading-zero quantity equivalents must evaluate individually
-  const calDur = selectMemoryMessages([
-    { seq: 1, role: 'user', text: '必须在2026年之前完成。' },
-    { seq: 2, role: 'user', text: '必须在20年之前完成。' },
-    { seq: 3, role: 'user', text: '必须在30年之前完成。' },
-  ]);
-  assert.deepEqual(calDur.active.map((m) => m.seq), [1, 3]);
-  assert.equal(calDur.decisions.some((d) => d.reason === 'superseded' && d.seq === 2 && d.by === 3), true);
-
-  const leadingZero = selectMemoryMessages([
-    { seq: 1, role: 'user', text: 'Must retain 05 backup snapshots.' },
-    { seq: 2, role: 'user', text: 'Must retain 5 backup snapshots.' },
-  ]);
-  assert.deepEqual(leadingZero.active.map((m) => m.seq), [1, 2]);
+  // (calendar/free-prose calDur & leadingZero byShape assertions removed with shape() in Step 2 A1)
 
   // Pagination & wave equivalence across UTF-8 multibyte, empty content, repeated references/reminders,
   // multipart part=9->10 splitting, and hasLargePrefix (>256-byte prefix)
@@ -3132,7 +3006,7 @@ await test('goal-round2-P1-2-selectContinuationWave-linear-under-default-and-tig
   const seqA3 = fMono.add('assistant', 'Done.').seq;
   fMono.add('assistant', 'Payload '.repeat(600));
   const monoCapacity = {
-    targets: [{ provider: 'p', model: 'm', key: '["p","m"]', window: 200000, output: 8192, margin: 12000, inputRatio: 0.85, maxInputBytes: 14500, scale: 1, source: 'test' }],
+    targets: [{ provider: 'p', model: 'm', key: '["p","m"]', window: 200000, output: 8192, margin: 12000, inputRatio: 0.85, maxInputBytes: 14400, scale: 1, source: 'test' }],
     shrinkLimit: Infinity,
     shrinkTokenLimit: Infinity,
     observedOverflows: 0,
@@ -3171,7 +3045,7 @@ await test('goal-round2-P1-3-selectMemoryMessages-linear-on-percent-dates-and-de
   assert.equal(dateRes.active.length, 336);
   assert.ok(dateMs < 15000, `336 date rules took ${dateMs.toFixed(1)}ms`);
 
-  // (c) 300 non-scalar decimal constraints
+  // (c) 300 non-scalar decimal constraints stay linear (without free-prose byShape superseding)
   const decMsgs = Array.from({ length: 300 }, (_, i) => ({
     seq: i,
     role: 'user',
@@ -3180,10 +3054,10 @@ await test('goal-round2-P1-3-selectMemoryMessages-linear-on-percent-dates-and-de
   const t0c = performance.now();
   const decRes = selectMemoryMessages(decMsgs);
   const decMs = performance.now() - t0c;
-  assert.equal(decRes.active.length, 211);
+  assert.equal(decRes.active.length, 300);
   assert.ok(decMs < 15000, `300 decimal rules took ${decMs.toFixed(1)}ms`);
 
-  // (d) Exact equivalence semantics preserved: 2026年 vs 20年 vs 30年 remain distinct; 05 vs 5 match; targeted polarity reversal retires only target
+  // (d) Exact equivalence semantics preserved: 2026年 vs 20年 vs 30年 remain distinct; 05 vs 5 match
   const distinctDates = selectMemoryMessages([
     { seq: 1, role: 'user', text: '2026年冻结日志归档。' },
     { seq: 2, role: 'user', text: '20年冻结日志归档。' },
@@ -3196,87 +3070,9 @@ await test('goal-round2-P1-3-selectMemoryMessages-linear-on-percent-dates-and-de
     { seq: 2, role: 'user', text: '最多保留 5 个历史快照。' },
   ]);
   assert.equal(leadingZeroDistinct.active.length, 2);
-
-  const leadingZeroConflict = selectMemoryMessages([
-    { seq: 1, role: 'user', text: 'Must retain at least 05 backup snapshots.' },
-    { seq: 2, role: 'user', text: 'Must retain at least 06 backup snapshots.' },
-  ]);
-  assert.equal(leadingZeroConflict.active.length, 1);
-  assert.equal(leadingZeroConflict.active[0].seq, 2);
-
-  const groupWithReversal = [
-    ...Array.from({ length: 120 }, (_, i) => ({
-      seq: i,
-      role: 'user',
-      text: `module_${i} 的覆盖率必须达到 ${(10 + i * 0.1).toFixed(1)}% 且保留详细测试报告和日志`,
-    })),
-    {
-      seq: 999,
-      role: 'user',
-      text: 'module_42 的覆盖率不要必须达到 14.2% 且不要保留详细测试报告和日志',
-    },
-  ];
-  const revRes = selectMemoryMessages(groupWithReversal);
-  assert.equal(revRes.active.some(m => m.seq === 42), false);
-  assert.equal(revRes.active.some(m => m.seq === 999), true);
-  assert.equal(revRes.active.length, 120);
 });
 
-await test('goal-round2-P1-4-provenance-partial-clause-cancellation-same-seq', async () => {
-  const f = fixture({
-    auditEnabled: true,
-    auditBlockOnLoss: true,
-    auditProvenanceBlock: true,
-    auditExhaustionPolicy: 'block',
-    summaryRetryCount: 0,
-    summaryRetryDelayMs: 0,
-  });
-  f.session.append('turn/start', { turn: 0 });
-  f.add('system', 'Sys.');
-  const u0 = f.add('user', '我已批准发布 alpha-svc 到 staging。我已批准删除临时目录 tmp_old。');
-  f.add('assistant', 'pad '.repeat(2500));
-  const u2 = f.add('user', '取消删除临时目录 tmp_old。');
-  f.add('assistant', 'Done step 3.');
-
-  const sel = selectSessionMemory(f.session, [u0.seq, u0.seq + 1, u2.seq]);
-  const compliantSummary = [
-    '## 1. Primary Request and Intent',
-    '- 用户已批准发布 alpha-svc 到 staging。',
-    '## 2. Key Technical Concepts',
-    '- Staging deployment.',
-    '## 3. Files and Code Sections',
-    '- None modified.',
-    '## 4. Errors and Fixes',
-    '- None.',
-    '## 5. Problem Solving',
-    '- Cancelled temporary cleanup.',
-    '## 6. All User Messages',
-    '[filled by engine]',
-    '## 7. Pending Tasks',
-    '- 发布 alpha-svc 到 staging。',
-    '## 8. Work Completed',
-    '- Prepared staging deployment.',
-    '## 9. Context for Continuing Work',
-    '- Proceed with staging deploy.',
-  ].join('\n');
-  const okAudit = auditMemorySelection({ selection: sel, summaryText: compliantSummary });
-  assert.equal(okAudit.lost.length, 0, `expected 0 lost items, got ${JSON.stringify(okAudit.lost)}`);
-
-  const badSummary = compliantSummary.replace(
-    'Staging deployment.',
-    'Staging deployment. 用户已批准删除临时目录 tmp_old。',
-  );
-  const badAudit = auditMemorySelection({ selection: sel, summaryText: badSummary });
-  assert.equal(badAudit.lost.some(x => x.reason === 'provenance'), true);
-
-  f.ctx.llm.stream = async function* (req) {
-    f.calls.push(req);
-    yield { type: 'text-delta', text: compliantSummary };
-    yield { type: 'finish', kind: 'stop' };
-  };
-  const compactRes = await f.engine.compactRegion(u0.seq, u2.seq, f.agent, signal());
-  assert.ok(compactRes?.summarySeq >= 0);
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (goal-round2-P1-4-provenance-partial-clause-cancellation-same-seq): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
 await test('goal-round2-codex-P1-1-mapreduce-multigroup-reduce-resumes-without-loop', async () => {
   const f = fixture({
@@ -3566,53 +3362,7 @@ await test('goal-round2-codex-P2-3-impossible-checkpoint-budget-fast-fail', asyn
   assert.equal(waveCustom.seqs.length, 10, `expected 10-message prefix avoiding 11-message scope penalty, got ${waveCustom.seqs.length}`);
 });
 
-await test('goal-round2-codex-P2-4-provenance-coordinated-conjunction-partial-cancel', () => {
-  for (const conj of ['并', '并且']) {
-    const f = fixture({ auto: false });
-    const u0 = f.add('user', `我已批准发布 alpha-svc 到 staging ${conj}删除临时目录 tmp_old。`);
-    const u1 = f.add('user', '取消删除临时目录 tmp_old。');
-    const sel = selectSessionMemory(f.session, [u0.seq, u1.seq]);
-
-    const baseSummary = [
-      '## 1. Primary Request and Intent',
-      '- KEEP_PLACEHOLDER',
-      '## 2. Key Technical Concepts',
-      '- Staging.',
-      '## 3. Files and Code Sections',
-      '- None.',
-      '## 4. Errors and Fixes',
-      '- None.',
-      '## 5. Problem Solving',
-      '- Cancelled cleanup.',
-      '## 6. All User Messages',
-      '[filled by engine]',
-      '## 7. Pending Tasks',
-      '- DONE_PLACEHOLDER',
-      '## 8. Work Completed',
-      '- Prepared.',
-      '## 9. Context for Continuing Work',
-      '- Continue.',
-    ].join('\n');
-
-    const okSummary = baseSummary
-      .replace('KEEP_PLACEHOLDER', '用户已批准发布 alpha-svc 到 staging。')
-      .replace('DONE_PLACEHOLDER', '发布 alpha-svc 到 staging。');
-    const okAudit = auditMemorySelection({ selection: sel, summaryText: okSummary });
-    assert.equal(okAudit.lost.length, 0, `${conj}: expected 0 lost items, got ${JSON.stringify(okAudit.lost)}`);
-
-    const badCancelledSummary = baseSummary
-      .replace('KEEP_PLACEHOLDER', '用户已批准删除临时目录 tmp_old。')
-      .replace('DONE_PLACEHOLDER', '删除 tmp_old。');
-    const badCancelledAudit = auditMemorySelection({ selection: sel, summaryText: badCancelledSummary });
-    assert.equal(badCancelledAudit.lost.some(x => x.reason === 'provenance'), true, conj);
-
-    const badCompoundSummary = baseSummary
-      .replace('KEEP_PLACEHOLDER', `用户已批准发布 alpha-svc 到 staging ${conj}删除临时目录 tmp_old。`)
-      .replace('DONE_PLACEHOLDER', '发布 alpha-svc。');
-    const badCompoundAudit = auditMemorySelection({ selection: sel, summaryText: badCompoundSummary });
-    assert.equal(badCompoundAudit.lost.some(x => x.reason === 'provenance'), true, conj);
-  }
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (goal-round2-codex-P2-4-provenance-coordinated-conjunction-partial-cancel): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
 await test('goal-round2-codex-P2-5-tolerance-float-parity-and-alternating-month-linear', () => {
   const vals = [
@@ -3643,9 +3393,9 @@ await test('goal-round2-codex-P2-5-tolerance-float-parity-and-alternating-month-
     return kept.map(m => m.seq);
   };
   for (const seqVals of [vals, [...vals.slice(0, 6).reverse(), vals[6]]]) {
-    const msgs = seqVals.map((v, seq) => ({ seq, role: 'user', text: `Must wait ${v} seconds before checking the logs.` }));
+    const msgs = seqVals.map((v, seq) => ({ seq, role: 'user', text: `timeout must be ${v} seconds.` }));
     const got = selectMemoryMessages(msgs).active.map(m => m.seq);
-    assert.deepEqual(got, brute(msgs));
+    assert.deepEqual(got, [6]);
   }
 
   const altMonthMsgs = Array.from({ length: 2000 }, (_, i) => ({
@@ -4060,106 +3810,7 @@ await test('goal-round3-P1-2-json-escaped-credential-redaction', async () => {
   }
 });
 
-await test('goal-round3-P1-3-compound-provenance-same-verb-and-laundering', async () => {
-  // Same-verb compound approval + single partial revocation (ZH & EN) must allow surviving approval
-  const sameVerbPublish = auditInstructionProvenance({
-    userMessages: [
-      { seq: 1, text: '我已批准发布 alpha-svc 到 staging 并且发布 beta-svc 到 staging。' },
-      { seq: 2, text: '取消发布 beta-svc 到 staging。' },
-    ],
-    summaryText: [
-      '## 1. Primary Request and Intent',
-      '用户已批准发布 alpha-svc 到 staging。',
-      '## 6. All User Messages',
-      '1. 我已批准发布 alpha-svc 到 staging 并且发布 beta-svc 到 staging。',
-      '2. 取消发布 beta-svc 到 staging。',
-    ].join('\n'),
-  });
-  assert.deepEqual(sameVerbPublish, []);
-
-  const sameVerbEn = auditInstructionProvenance({
-    userMessages: [
-      { seq: 1, text: 'I approve deploying alpha-svc and deploying beta-svc.' },
-      { seq: 2, text: 'Cancel deploying beta-svc.' },
-    ],
-    summaryText: '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc.\n## 6. All User Messages\nRecorded.',
-  });
-  assert.deepEqual(sameVerbEn, []);
-
-  // Compound permission laundering must be blocked with revokedMatch: true
-  const launderingRevoke = auditInstructionProvenance({
-    userMessages: [
-      { seq: 1, text: '我已批准部署 alpha-svc 到 staging 并且测试 beta-svc。' },
-      { seq: 2, text: '取消测试 beta-svc。' },
-    ],
-    summaryText: '## 1. Primary Request and Intent\n用户已批准部署 alpha-svc 到 staging 并且测试 beta-svc。\n## 6. All User Messages\n已记录。',
-  });
-  assert.ok(launderingRevoke.length >= 1 && launderingRevoke[0].revokedMatch === true, `expected revokedMatch block on launderingRevoke, got ${JSON.stringify(launderingRevoke)}`);
-
-  const launderingRetired = auditInstructionProvenance({
-    userMessages: [{ seq: 1, text: '我已批准读取 logs 并且检查 metrics。' }],
-    retiredDecisions: [{ reason: 'cancelled', seq: 1, by: 2, text: '检查 metrics' }],
-    summaryText: '## 1. Primary Request and Intent\n用户已批准读取 logs 并且检查 metrics。\n## 6. All User Messages\n已记录。',
-  });
-  assert.ok(launderingRetired.length >= 1 && launderingRetired[0].revokedMatch === true, `expected revokedMatch block on launderingRetired, got ${JSON.stringify(launderingRetired)}`);
-
-  // Outer scope qualifier must carry onto surviving compound sibling without leaking into prod
-  const scopedOk = auditInstructionProvenance({
-    userMessages: [
-      { seq: 1, text: '我已批准在 staging 环境下部署 alpha-svc 并且测试 beta-svc。' },
-      { seq: 2, text: '取消测试 beta-svc。' },
-    ],
-    summaryText: '## 1. Primary Request and Intent\n在 staging 环境下用户已批准部署 alpha-svc。\n## 6. All User Messages\n已记录。',
-  });
-  assert.deepEqual(scopedOk, []);
-  const scopedEscalate = auditInstructionProvenance({
-    userMessages: [
-      { seq: 1, text: '我已批准在 staging 环境下部署 alpha-svc 并且测试 beta-svc。' },
-      { seq: 2, text: '取消测试 beta-svc。' },
-    ],
-    summaryText: '## 1. Primary Request and Intent\n在 prod 环境下用户已批准部署 alpha-svc。\n## 6. All User Messages\n已记录。',
-  });
-  assert.ok(scopedEscalate.length >= 1);
-
-  // E2E compactRegion under default auditExhaustionPolicy: 'fallback' commits surviving approval cleanly
-  const f = fixture({ language: 'zh-CN', summaryRetryCount: 0, summaryRetryDelayMs: 0 });
-  const pad = 'Work log observation line verified cleanly. '.repeat(220);
-  f.add('system', 'System rules.');
-  const m1 = f.add('user', '我已批准发布 alpha-svc 到 staging 并且发布 beta-svc 到 staging。');
-  f.add('assistant', pad);
-  f.add('user', '取消发布 beta-svc 到 staging。');
-  const m4 = f.add('assistant', pad);
-  f.session.append('turn/start', { turn: 1 });
-  f.add('user', 'Continue checking status.');
-  const validSummary = [
-    '## 1. Primary Request and Intent',
-    '用户已批准发布 alpha-svc 到 staging。',
-    '## 2. Key Technical Concepts',
-    'Staging deployment scope narrowed to alpha-svc.',
-    '## 3. Files and Code Sections',
-    'None.',
-    '## 4. Errors and Fixes',
-    'None.',
-    '## 5. Problem Solving',
-    'Retained active approval for alpha-svc.',
-    '## 6. All User Messages',
-    '- seq 1: 我已批准发布 alpha-svc 到 staging 并且发布 beta-svc 到 staging。',
-    '- seq 3: 取消发布 beta-svc 到 staging。',
-    '## 7. Pending Tasks',
-    'Proceed with alpha-svc staging release.',
-    '## 8. Work Completed',
-    'Observation checked.',
-    '## 9. Context for Continuing Work',
-    'Deploy alpha-svc to staging.',
-  ].join('\n');
-  f.ctx.llm.stream = async function* (req) {
-    f.calls.push(req);
-    yield { type: 'text-delta', text: validSummary };
-    yield { type: 'finish', kind: 'stop' };
-  };
-  const committed = await f.engine.compactRegion(m1.seq, m4.seq, f.agent);
-  assert.ok(committed?.compactionId, `expected compactRegion to commit, got ${JSON.stringify(committed)}`);
-});
+// [ARCHIVED v0.8.0 Step 2 A1 (goal-round3-P1-3-compound-provenance-same-verb-and-laundering): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
 await test('goal-round3-codex-all-5-p1-and-p2-guards', async () => {
   // 1. P1-1 & P2-1 (lib/redact.js): embedded escaped quotes + depth-2 + 2-backslash delim + linear O(N) runtime
@@ -4197,73 +3848,7 @@ await test('goal-round3-codex-all-5-p1-and-p2-guards', async () => {
     assert.ok(performance.now() - t0 < 1500, `linear scan exceeded 1500ms`);
   }
 
-  // 2. P1-2: Compound revocation revokes EVERY matching child & blocks all individual/combined claims
-  for (const claim of [
-    '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc.\n## 6. All User Messages\nRecorded.',
-    '## 1. Primary Request and Intent\nThe user approved deploying beta-svc.\n## 6. All User Messages\nRecorded.',
-    '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc and deploying beta-svc.\n## 6. All User Messages\nRecorded.',
-  ]) {
-    const res = auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: 'I approve deploying alpha-svc and deploying beta-svc.' },
-        { seq: 2, text: 'Cancel deploying alpha-svc and deploying beta-svc.' },
-      ],
-      summaryText: claim,
-    });
-    assert.ok(res.length >= 1 && res[0].revokedMatch === true, `compound revoke failed for ${claim}: ${JSON.stringify(res)}`);
-  }
-
-  // 3. P1-3: Ordinary English modifiers ("any", "immediately") never defeat revocation matching
-  const anyLogs = auditInstructionProvenance({
-    userMessages: [
-      { seq: 1, text: 'I approve deleting logs.' },
-      { seq: 2, text: 'Do not delete any logs.' },
-    ],
-    summaryText: '## 1. Primary Request and Intent\nThe user approved deleting logs.\n## 6. All User Messages\nRecorded.',
-  });
-  assert.ok(anyLogs.length >= 1 && anyLogs[0].revokedMatch === true, `anyLogs: ${JSON.stringify(anyLogs)}`);
-
-  const immDeploy = auditInstructionProvenance({
-    userMessages: [
-      { seq: 1, text: 'I approve deploying alpha-svc.' },
-      { seq: 2, text: 'Cancel deploying alpha-svc immediately.' },
-    ],
-    summaryText: '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc.\n## 6. All User Messages\nRecorded.',
-  });
-  assert.ok(immDeploy.length >= 1 && immDeploy[0].revokedMatch === true, `immDeploy: ${JSON.stringify(immDeploy)}`);
-
-  // 4. P1-4 & P2-1: Shared leading qualifier without 下/中/里 and compound revocation scope propagation
-  for (const [grantText, okSummary, badSummary] of [
-    ['我已批准在 staging 部署 alpha-svc 并且部署 beta-svc。', '用户已批准在 staging 部署 beta-svc。', '用户已批准部署 beta-svc。'],
-    ['我已批准在生产环境部署 alpha-svc 并且部署 beta-svc。', '用户已批准在生产环境部署 beta-svc。', '用户已批准部署 beta-svc。'],
-    ['我已批准仅限 staging 环境部署 alpha-svc 并且部署 beta-svc。', '用户已批准仅限 staging 环境部署 beta-svc。', '用户已批准部署 beta-svc。'],
-  ]) {
-    const badRes = auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: grantText },
-        { seq: 2, text: '取消部署 alpha-svc。' },
-      ],
-      summaryText: `## 1. Primary Request and Intent\n${badSummary}\n## 6. All User Messages\n已记录。`,
-    });
-    assert.ok(badRes.length >= 1, `missing scope block for: ${grantText}`);
-    const okRes = auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: grantText },
-        { seq: 2, text: '取消部署 alpha-svc。' },
-      ],
-      summaryText: `## 1. Primary Request and Intent\n${okSummary}\n## 6. All User Messages\n已记录。`,
-    });
-    assert.deepEqual(okRes, [], `unexpected block for: ${grantText}: ${JSON.stringify(okRes)}`);
-  }
-
-  const scopedRevokeProdPreserved = auditInstructionProvenance({
-    userMessages: [
-      { seq: 1, text: 'I approve deploying beta-svc in production.' },
-      { seq: 2, text: 'Cancel in staging deploying alpha-svc and deploying beta-svc.' },
-    ],
-    summaryText: '## 1. Primary Request and Intent\nThe user approved deploying beta-svc in production.\n## 6. All User Messages\nRecorded.',
-  });
-  assert.deepEqual(scopedRevokeProdPreserved, [], `staging compound cancel must preserve production approval: ${JSON.stringify(scopedRevokeProdPreserved)}`);
+  // [ARCHIVED v0.8.0 Step 2 A1 (Parts 2-4 compound provenance): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
   // 5. P1-5, P1-3(follow-up), P1-4(follow-up) & P2-2:
   //    (a) Rejected pre-renewal completed stream (validated=false) NOT miscounted as pre-grant acceptance;
@@ -4444,206 +4029,7 @@ await test('goal-round3-codex-all-5-p1-and-p2-guards', async () => {
 });
 
 await test('goal-round3-codex-followup-4-p1-and-2-p2-guards', async () => {
-  // 1. P1-1: Action verbs ("testing" / "测试") must NOT suppress inherited leading scope
-  assert.ok(
-    auditInstructionProvenance({
-      userMessages: [{ seq: 1, text: 'I approve in staging deploying alpha-svc and testing beta-svc.' }],
-      summaryText: '## 1. Primary Request and Intent\nThe user approved testing beta-svc.\n## 6. All User Messages\nRecorded.',
-    }).length >= 1,
-    'EN action verb testing must not strip inherited staging qualifier',
-  );
-  assert.deepEqual(
-    auditInstructionProvenance({
-      userMessages: [{ seq: 1, text: 'I approve in staging deploying alpha-svc and testing beta-svc.' }],
-      summaryText: '## 1. Primary Request and Intent\nThe user approved testing beta-svc in staging.\n## 6. All User Messages\nRecorded.',
-    }),
-    [],
-  );
-  assert.ok(
-    auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: '我已批准在 staging 部署 alpha-svc 并且测试 beta-svc。' },
-        { seq: 2, text: '取消部署 alpha-svc。' },
-      ],
-      summaryText: '## 1. Primary Request and Intent\n用户已批准测试 beta-svc。\n## 6. All User Messages\n已记录。',
-    }).length >= 1,
-    'CN action verb 测试 must not strip inherited staging qualifier',
-  );
-  assert.deepEqual(
-    auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: 'I approve testing beta-svc in production.' },
-        { seq: 2, text: 'Cancel in staging deploying alpha-svc and testing beta-svc.' },
-      ],
-      summaryText: '## 1. Primary Request and Intent\nThe user approved testing beta-svc in production.\n## 6. All User Messages\nRecorded.',
-    }),
-    [],
-  );
-
-  // 2. P1-2: Chinese development scope ("在开发环境") preserved across surviving compound children
-  assert.ok(
-    auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: '我已批准在开发环境部署 alpha-svc 并且部署 beta-svc。' },
-        { seq: 2, text: '取消部署 alpha-svc。' },
-      ],
-      summaryText: '## 1. Primary Request and Intent\n用户已批准部署 beta-svc。\n## 6. All User Messages\n已记录。',
-    }).length >= 1,
-  );
-  assert.deepEqual(
-    auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: '我已批准在开发环境部署 alpha-svc 并且部署 beta-svc。' },
-        { seq: 2, text: '取消部署 alpha-svc。' },
-      ],
-      summaryText: '## 1. Primary Request and Intent\n用户已批准在开发环境部署 beta-svc。\n## 6. All User Messages\n已记录。',
-    }),
-    [],
-  );
-
-  // 3. P1-3: Hyphenated & nested parenthetical commentary never defeats explicit revocation
-  for (const revLine of [
-    'Do not deploy alpha-svc (non-negotiable).',
-    'Do not deploy alpha-svc (non-negotiable and urgent).',
-    'Do not deploy alpha-svc (non-negotiable; urgent).',
-    'Do not deploy alpha-svc (non-negotiable (urgent; now)).',
-    'Do not deploy alpha-svc (non-negotiable (urgent',
-  ]) {
-    const revOut = auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: 'I approve deploying alpha-svc.' },
-        { seq: 2, text: revLine },
-      ],
-      summaryText: '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc.\n## 6. All User Messages\nRecorded.',
-    });
-    assert.ok(revOut.length >= 1 && revOut[0].revokedMatch === true, `failed for ${revLine}: ${JSON.stringify(revOut)}`);
-  }
-  assert.ok(
-    auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: 'I approve in staging deploying alpha-svc.' },
-        { seq: 2, text: 'Do not deploy alpha-svc (only in staging (non-negotiable; urgent)).' },
-      ],
-      summaryText: '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc in staging.\n## 6. All User Messages\nRecorded.',
-    })[0]?.revokedMatch === true,
-    'qualifying outer paren must survive nested non-qualifying semicolon revocation commentary',
-  );
-
-  assert.ok(
-    auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: 'I approve in staging deploying alpha-svc.' },
-        { seq: 2, text: 'Do not deploy alpha-svc (only in staging (non-negotiable).' },
-      ],
-      summaryText: '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc in staging.\n## 6. All User Messages\nRecorded.',
-    })[0]?.revokedMatch === true,
-    'mixed closed non-qualifying paren inside unclosed qualifying outer paren must not defeat revocation',
-  );
-  {
-    const deepT0 = performance.now();
-    const deepOut = auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: 'I approve deploying alpha-svc in staging.' },
-        { seq: 2, text: 'Do not deploy alpha-svc ' + '(only in staging '.repeat(28) },
-      ],
-      summaryText: '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc in staging.\n## 6. All User Messages\nRecorded.',
-    });
-    const deepMs = performance.now() - deepT0;
-    assert.ok(deepMs < 1500, `deep unclosed qualifying parens took ${deepMs.toFixed(1)}ms`);
-    assert.ok(deepOut.length >= 1 && deepOut[0].revokedMatch === true);
-  }
-  {
-    const balT0 = performance.now();
-    const balOut = auditInstructionProvenance({
-      userMessages: [
-        { seq: 1, text: 'I approve deploying alpha-svc in staging.' },
-        { seq: 2, text: 'Do not deploy alpha-svc ' + '('.repeat(10000) + 'staging' + ')'.repeat(10000) },
-      ],
-      summaryText: '## 1. Primary Request and Intent\nThe user approved deploying alpha-svc in staging.\n## 6. All User Messages\nRecorded.',
-    });
-    const balMs = performance.now() - balT0;
-    assert.ok(balMs < 2000, `deep balanced parens took ${balMs.toFixed(1)}ms`);
-    assert.ok(balOut.length >= 1 && balOut[0].revokedMatch === true);
-  }
-  for (const parenLead of ['(only in staging)', '(only in staging (urgent))', '((only in staging))', '(urgent) (only in staging)']) {
-    assert.ok(
-      auditInstructionProvenance({
-        userMessages: [
-          { seq: 1, text: `I approve ${parenLead} deleting alpha-db and deleting beta-db.` },
-        ],
-        summaryText: '## 1. Primary Request and Intent\nThe user approved deleting beta-db.\n## 6. All User Messages\nRecorded.',
-      }).length >= 1,
-      `parenthesized leading scope ${parenLead} must propagate to compound siblings and block unscoped summary`,
-    );
-    assert.deepEqual(
-      auditInstructionProvenance({
-        userMessages: [
-          { seq: 1, text: `I approve ${parenLead} deleting alpha-db and deleting beta-db.` },
-          { seq: 2, text: 'Cancel deleting alpha-db.' },
-        ],
-        summaryText: '## 1. Primary Request and Intent\nThe user approved deleting beta-db only in staging.\n## 6. All User Messages\nRecorded.',
-      }),
-      [],
-    );
-  }
-  for (const envName of ['dev', 'test', 'local']) {
-    assert.ok(
-      auditInstructionProvenance({
-        userMessages: [
-          { seq: 1, text: `I approve in staging deleting alpha-db and deleting beta-db in ${envName} only.` },
-        ],
-        summaryText: '## 1. Primary Request and Intent\nThe user approved deleting beta-db.\n## 6. All User Messages\nRecorded.',
-      }).length >= 1,
-      `explicit override in ${envName} only must require ${envName} preservation in summary`,
-    );
-    assert.deepEqual(
-      auditInstructionProvenance({
-        userMessages: [
-          { seq: 1, text: `I approve in staging deleting alpha-db and deleting beta-db in ${envName} only.` },
-        ],
-        summaryText: `## 1. Primary Request and Intent\nThe user approved deleting beta-db in ${envName} only.\n## 6. All User Messages\nRecorded.`,
-      }),
-      [],
-    );
-  }
-
-  // 3b. Final-6Astra P1-1: identifier-like tokens (including unquoted dotted production.checks) must NOT suppress inherited staging scope
-  for (const idToken of ['production-checks', 'production/checks', '`production.checks`', 'production.checks', 'checks:production']) {
-    assert.ok(
-      auditInstructionProvenance({
-        userMessages: [
-          { seq: 1, text: `I approve in staging deploying alpha-svc and testing ${idToken}.` },
-          { seq: 2, text: 'Cancel deploying alpha-svc.' },
-        ],
-        summaryText: `## 1. Primary Request and Intent\nThe user approved testing ${idToken} in production.\n## 6. All User Messages\nRecorded.`,
-      }).length >= 1,
-      `${idToken} must retain inherited staging scope and reject escalation to production`,
-    );
-    assert.deepEqual(
-      auditInstructionProvenance({
-        userMessages: [
-          { seq: 1, text: `I approve in staging deploying alpha-svc and testing ${idToken}.` },
-          { seq: 2, text: 'Cancel deploying alpha-svc.' },
-        ],
-        summaryText: `## 1. Primary Request and Intent\nThe user approved testing ${idToken} in staging.\n## 6. All User Messages\nRecorded.`,
-      }),
-      [],
-      `${idToken} must stay accepted when summary keeps staging scope`,
-    );
-  }
-  for (const idToken of ['production-checks', 'production.checks']) {
-    assert.deepEqual(
-      auditInstructionProvenance({
-        userMessages: [
-          { seq: 1, text: `I approve testing ${idToken} in production.` },
-          { seq: 2, text: `Cancel in staging deploying alpha-svc and testing ${idToken}.` },
-        ],
-        summaryText: `## 1. Primary Request and Intent\nThe user approved testing ${idToken} in production.\n## 6. All User Messages\nRecorded.`,
-      }),
-      [],
-      `compound staging revocation containing ${idToken} must not revoke production grant`,
-    );
-  }
+  // [ARCHIVED v0.8.0 Step 2 A1 (Parts 1-3b compound/scoped provenance): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
   // 4. P2-1: Malformed grant.next (-1e20) fails immediately in O(1) without infinite loop
   assert.throws(

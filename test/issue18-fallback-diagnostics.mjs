@@ -241,13 +241,13 @@ await test('engine-exceeds-max-conflicts-records-skipped-diagnostics-and-warn-lo
   });
   try {
     f.addSystem('System baseline.');
-    f.addUser('Always enforce immutable audit checksums on production artifacts.');
+    f.addUser('Must enforce immutable audit checksums on production artifacts.');
     f.addAssistant('Step 1 detail. ' + 'Log trace '.repeat(60));
     f.addUser('Never expose API credentials in stderr logs.');
     f.addAssistant('Step 2 detail. ' + 'Log trace '.repeat(60));
-    f.addUser('Always validate incoming webhook signatures using HMAC.');
+    f.addUser('Must validate incoming webhook signatures using HMAC.');
     f.addAssistant('Step 3 detail. ' + 'Log trace '.repeat(60));
-    f.addUser('Keep database migration transactions idempotent and reversible.');
+    f.addUser('Must keep database migration transactions idempotent and reversible.');
     f.addAssistant('Step 4 detail. ' + 'Log trace '.repeat(60));
     f.addUser('Proceed with next check.');
     f.addAssistant('Step 5 detail. ' + 'Log trace '.repeat(60));
@@ -295,10 +295,10 @@ await test('engine-not-smaller-after-pinned-rules-records-not_smaller-diagnostic
   });
   try {
     f.addSystem('Sys.');
-    f.addUser('Always mandate full SHA-256 verification for every single configuration artifact ' + 'k'.repeat(1450) + '.');
-    f.addAssistant('Noted. ' + 'Detail '.repeat(110));
+    f.addUser('Must mandate full SHA-256 verification for every single configuration artifact ' + 'k'.repeat(1100) + '.');
+    f.addAssistant('Noted. ' + 'Detail '.repeat(180));
     f.addUser('Proceed with next check.');
-    f.addAssistant('Completed '.repeat(35));
+    f.addAssistant('Completed '.repeat(60));
     f.addUser('Continue.');
 
     await assert.rejects(

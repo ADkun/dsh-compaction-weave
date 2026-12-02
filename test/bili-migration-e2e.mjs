@@ -1070,6 +1070,7 @@ await test('e2e-issue2-300-rule-agents-md-repeated-9x-passes-audit-and-enforces-
     extraEngineConfig: {
       auditEnabled: true,
       auditBlockOnLoss: true,
+      auditExhaustionPolicy: 'block',
       preserveRecentMessages: 1,
       summaryRetryCount: 0,
     },

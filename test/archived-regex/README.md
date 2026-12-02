@@ -7,3 +7,14 @@ Why archived:
 - Route B replaces those heuristics with host event provenance (`sourceKind` / `role`), explicit `<verified_user_message>` vs `<untrusted_reference>` XML channels, structured `key: value` progress checks, and deterministic source-hash/structure/coverage/polarity guards.
 
 Active tests remain in `test/*.mjs` (`104` offline unit suites total) plus `test/integration/*.mjs` (`8` DSH host integration suites).
+
+## v0.8.0 (Step 2 A1 Physical Subtraction)
+
+In `v0.8.0` Step 2 (`A1`), free-prose NLP heuristics (`conditionParts`, cross-semicolon negation inheritance, double-negation scrubbing, inflected lexical antonym guessing, `nonProseBlockRanges`, and compound multi-clause provenance laundering parsers) were physically removed from `lib/audit/*` and `lib/memory-policy.js` (reducing the Core 13 audit/policy modules by >72% to <=3,000 lines with deterministic redlines and outer single-exit guards preserved).
+
+- Archived standalone suite:
+  - `test/archived-regex/issue12-conditional-peer.mjs` (moved from `test/issue12-conditional-peer.mjs`)
+- Archived catalog of extracted free-prose NLP & compound-provenance subtests:
+  - `test/archived-regex/v080-prose-audit-cases.mjs`
+- Cleaned active suites (retaining all deterministic redlines, security, channel isolation, redaction, locking, concurrency, storage, and engine lifecycle tests across `114` active offline `.mjs` suites in `test/`, matching `docs/architecture.md`):
+  - `test/v071-audit-architecture.mjs`, `test/v071-community-and-scale.mjs`, `test/v070-r3-prerelease-fixes.mjs`, `test/v070-p0-audit-realworld.mjs`, `test/v060-audit-hardening.mjs`, `test/v060-hardening-regressions.mjs`, `test/wave4-audit-hardening.mjs`, `test/wave3-audit-hardening.mjs`, `test/wave1-security-hardening.mjs`, `test/w3-audit-storage.mjs`, `test/astra-review-fixes.mjs`, `test/issue8-provenance-narrowing.mjs`, `test/issue11-fixes.mjs`, `test/issue16-17-audit-and-storage.mjs`, `test/hotfix-v043.mjs`.

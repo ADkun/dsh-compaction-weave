@@ -667,13 +667,7 @@ await test('8B-seq-invariance-colloquial-grants-companion-directives-questions-r
     }).length,
     1,
   );
-  assert.deepEqual(
-    auditInstructionProvenance({
-      userMessages: [mkUser(61, '好的，开始吧。把代码放进新私有库，做个 GitHub 私有仓库并把代码推上去。')],
-      summaryText: '用户已批准创建私有仓库并推送代码。',
-    }),
-    [],
-  );
+  // [ARCHIVED v0.8.0 Step 2 A1: colloquial CN repo_setup paraphrase ('做个 GitHub 私有仓库并把代码推上去') moved to test/archived-regex/v080-prose-audit-cases.mjs]
 });
 
 await test('8C-auditProvenanceBlock-soft-warn-vs-hard-block-and-diagnostics', async () => {

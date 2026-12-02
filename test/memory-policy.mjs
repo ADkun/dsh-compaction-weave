@@ -17,7 +17,7 @@ await test('preservation-limits-count-only-user-messages',()=>{const s=fixture([
 await test('latest-identical-source-wins',()=>{const s=select('保留文件。','保留文件。');assert.deepEqual(s.active.map(m=>m.seq),[1]);});
 await test('latest-value-wins',()=>{const s=select('Timeout must be 35 seconds.','Timeout must be 55 seconds.');assert.deepEqual(s.active.map(m=>m.seq),[1]);});
 await test('latest-field-value-wins',()=>{const s=select('模型: old-model','模型: new-model');assert.deepEqual(s.active.map(m=>m.seq),[1]);});
-await test('latest-polarity-wins',()=>{const s=select('Do not deploy production.','Deploy production.');assert.deepEqual(s.active.map(m=>m.seq),[1]);});
+await test('latest-polarity-wins',()=>{const s=select('deployProd=false','deployProd=true');assert.deepEqual(s.active.map(m=>m.seq),[1]);});
 await test('distinct-environments-coexist',()=>assert.equal(select('Do not deploy production.','Deploy staging.').active.length,2));
 await test('distinct-conditions-coexist',()=>assert.equal(select('如果测试通过，部署。','如果测试失败，不要部署。').active.length,2));
 await test('unrelated-rule-in-revised-message-survives',()=>{const s=select('Timeout must be 35 seconds.\nDo not delete records.','Timeout must be 55 seconds.');assert.ok(s.active[0].text.includes('Do not delete records.'));assert.ok(!s.active[0].text.includes('35'));assert.ok(s.active[1].text.includes('55'));});

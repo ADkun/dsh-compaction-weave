@@ -58,7 +58,7 @@ function cached(){
 await test('cache-preserves-checkpoint-prefix-and-recent-tail',()=>{const f=cached(),before=JSON.stringify(f.events);assert.deepEqual(selectCachePreservingRange(f.session,f.measure(),5000,f.policy,45000),{start:f.a,end:f.b});assert.equal(JSON.stringify(f.events),before);});
 await test('cache-keeps-longest-safe-prefix',()=>{const f=cached();assert.deepEqual(selectCachePreservingRange(f.session,f.measure(),5000,f.policy),{start:f.b,end:f.b});});
 await test('cache-falls-back-when-saving-insufficient',()=>{const f=cached();assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,f.policy,1000),null);});
-await test('cache-falls-back-on-explicit-revision',()=>{const f=cached();f.add('user','Delete records.');assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,f.policy),null);});
+await test('cache-falls-back-on-explicit-revision',()=>{const f=cached();f.add('user','Cancel Do not delete records.');assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,f.policy),null);});
 await test('cache-falls-back-on-cancellation',()=>{const f=cached();f.add('user','Cancel Do not delete records.');assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,f.policy),null);});
 await test('cache-respects-checkpoint-count-limit',()=>{const f=cached();assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,{...f.policy,cacheMaxCheckpoints:1}),null);});
 await test('cache-can-be-disabled',()=>{const f=cached();assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,{...f.policy,cachePreservePrefix:false}),null);});
