@@ -274,7 +274,7 @@ await test('issue25-finishAutoBatch-attaches-capacity-details-and-preserves-caus
   const validSummary=buildCompactionInstruction('en')
     .split('\n')
     .filter(line=>/^## [1-9]\./.test(line))
-    .map((heading,idx)=>`${heading}\n${idx===5?'[filled by engine]':'Compact earlier turn.'}`)
+    .map((heading,idx)=>`${heading}\n${idx===3?'[filled by engine]':'Compact earlier turn.'}`)
     .join('\n\n');
   const makeSession=(id,tailTokens)=>{
     const events=[];

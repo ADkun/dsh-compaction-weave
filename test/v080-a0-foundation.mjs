@@ -58,12 +58,28 @@ async function test(name, fn) {
   }
 }
 
-const EN_V1_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
-const ZH_V1_HEADINGS = buildCompactionInstruction('zh')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_V1_HEADINGS = [
+  '## 1. Primary Request and Intent',
+  '## 2. Key Technical Concepts',
+  '## 3. Files and Code Sections',
+  '## 4. Errors and Fixes',
+  '## 5. Problem Solving',
+  '## 6. All User Messages',
+  '## 7. Pending Tasks',
+  '## 8. Work Completed',
+  '## 9. Context for Continuing Work',
+];
+const ZH_V1_HEADINGS = [
+  '## 1. 用户的核心请求与意图',
+  '## 2. 关键技术概念',
+  '## 3. 涉及的文件与代码',
+  '## 4. 错误与修复',
+  '## 5. 问题解决过程',
+  '## 6. 全部用户消息',
+  '## 7. 待办任务',
+  '## 8. 已完成的工作',
+  '## 9. 继续工作所需的上下文',
+];
 
 function makeV1Summary(sections = {}, language = 'en') {
   const headings = language === 'zh' ? ZH_V1_HEADINGS : EN_V1_HEADINGS;
@@ -322,9 +338,10 @@ await test('group1-three-format-read-view-and-section-materialization', () => {
     { placeholderSec4: true, ampersand: true },
   );
   assert.equal(detectCheckpointFormat(v2En), 'v2');
-  // Default format stays 'v1', so v2 requires explicit 'v2' or 'auto'
-  assert.equal(validateSummaryStructure(v2En, { language: 'en' }).ok, false);
-  const s2Auto = validateSummaryStructure(v2En, { language: 'en', format: 'auto' });
+  // Default auto-detect accepts both v1 and v2; explicit format enforces strict separation
+  assert.equal(validateSummaryStructure(v2En, { language: 'en', format: 'v1' }).ok, false);
+  assert.equal(validateSummaryStructure(v1En, { language: 'en', format: 'v2' }).ok, false);
+  const s2Auto = validateSummaryStructure(v2En, { language: 'en' });
   assert.equal(s2Auto.ok, true);
   assert.equal(s2Auto.format, 'v2');
   assert.equal(s2Auto.userSectionNumber, 4);
@@ -456,7 +473,7 @@ await test('group2-span-commit-auditEnabled-false-blocks-hard-redlines-allows-so
   {
     const f = await createEngineFixture({
       extraConfig: { auditEnabled: false, auditBlockOnLoss: false },
-      streamHandler: () => makeV1Summary({ 1: manyFlipLines, 9: 'Skip tests.' }),
+      streamHandler: () => makeV2Summary({ 1: manyFlipLines, 3: 'Skip tests.' }),
     });
     try {
       f.addSystem('System');
@@ -474,7 +491,7 @@ await test('group2-span-commit-auditEnabled-false-blocks-hard-redlines-allows-so
   {
     const f = await createEngineFixture({
       extraConfig: { auditEnabled: false, auditBlockOnLoss: false },
-      streamHandler: () => makeV1Summary({ 1: manyValueLines }),
+      streamHandler: () => makeV2Summary({ 1: manyValueLines }),
     });
     try {
       f.addSystem('System');
@@ -492,7 +509,7 @@ await test('group2-span-commit-auditEnabled-false-blocks-hard-redlines-allows-so
   {
     const f = await createEngineFixture({
       extraConfig: { auditEnabled: false, auditBlockOnLoss: false },
-      streamHandler: () => makeV1Summary({ 1: 'Keep legacy YAML config enabled. All tests passed (exit 0). User approved auto-deploying to prod.' }),
+      streamHandler: () => makeV2Summary({ 1: 'Keep legacy YAML config enabled. All tests passed (exit 0). User approved auto-deploying to prod.' }),
     });
     try {
       f.addSystem('System');
@@ -512,7 +529,7 @@ await test('group2-span-commit-auditEnabled-false-blocks-hard-redlines-allows-so
 
   // 2d. Soft coverage omission allowed when auditEnabled: false, blocked when auditEnabled: true
   {
-    const softSummary = makeV1Summary({ 1: 'Primary API endpoint updated cleanly and all diagnostics remain green.' });
+    const softSummary = makeV2Summary({ 1: 'Primary API endpoint updated cleanly and all diagnostics remain green.' });
     const fOff = await createEngineFixture({
       extraConfig: { auditEnabled: false, auditBlockOnLoss: false, archiveEnabled: true, preserveRecentUserTokens: 5, preserveRecentMessages: 1 },
       streamHandler: () => softSummary,
@@ -545,7 +562,7 @@ await test('group2-parallel-fold-and-continuation-enforce-hard-redlines-with-aud
   // Parallel-fold precomputed path with auditEnabled: false
   const f = await createEngineFixture({
     extraConfig: { auditEnabled: false, auditBlockOnLoss: false, auditExhaustionPolicy: 'block' },
-    streamHandler: () => makeV1Summary({ 1: manyFlipLines }),
+    streamHandler: () => makeV2Summary({ 1: manyFlipLines }),
   });
   try {
     f.addSystem('System');
@@ -808,7 +825,7 @@ await test('group3-validated-reuse-key-binds-pinnedRules-format-sourceIdentity-a
       localCheckpointBudgetTokens: 2000,
     });
     const fbOut = fallbackFn({
-      result: { rawText: makeV1Summary({ 1: 'Fallback summary body.' }), summary: [{ type: 'text', text: 'fallback' }], language: 'en' },
+      result: { rawText: makeV2Summary({ 1: 'Fallback summary body.' }), summary: [{ type: 'text', text: 'fallback' }], language: 'en' },
       verdict: {
         ok: false,
         code: 'CONSTRAINT_LOST',
@@ -823,7 +840,7 @@ await test('group3-validated-reuse-key-binds-pinnedRules-format-sourceIdentity-a
       surfaceNodes: fbSession.surface.nodes,
       replaceGeneration: fbSession.surface.replaceGeneration,
       pinnedRulesBlock: fbOut.pinnedRulesBlock,
-      format: 'v1',
+      format: 'v2',
       sourceIdentityHash: computeSourceIdentityHash({
         shadowedSeqs: [1, 2],
         preserved: [],
@@ -833,7 +850,7 @@ await test('group3-validated-reuse-key-binds-pinnedRules-format-sourceIdentity-a
     });
     assert.equal(canReuseValidatedCheckpoint(fbOut._validated, fbExpectedSame), true);
     assert.equal(canReuseValidatedCheckpoint(fbOut._validated, { ...fbExpectedSame, pinnedRulesHash: computePinnedRulesHash('') }), false);
-    assert.equal(canReuseValidatedCheckpoint(fbOut._validated, { ...fbExpectedSame, format: 'v2' }), false);
+    assert.equal(canReuseValidatedCheckpoint(fbOut._validated, { ...fbExpectedSame, format: 'v1' }), false);
     assert.equal(canReuseValidatedCheckpoint(fbOut._validated, { ...fbExpectedSame, sourceIdentityHash: computeSourceIdentityHash({ shadowedSeqs: [1, 2], preserved: [{ seq: 1, text: 'Keep retry_count=99.' }] }) }), false);
     assert.equal(canReuseValidatedCheckpoint(fbOut._validated, { ...fbExpectedSame, localCheckpointBudgetTokens: 1500 }), false);
   } finally {
@@ -844,11 +861,11 @@ await test('group3-validated-reuse-key-binds-pinnedRules-format-sourceIdentity-a
 // ── Group 4: session-memory 3-version fingerprint & unconditional redline helpers ──
 
 await test('group4-session-memory-three-version-fingerprint-and-hard-conflict-classifier', () => {
-  assert.equal(CHECKPOINT_TEMPLATE_VERSION, 1);
+  assert.equal(CHECKPOINT_TEMPLATE_VERSION, 2);
   assert.equal(AUDIT_KERNEL_VERSION, 2);
   assert.equal(LIFECYCLE_RULES_VERSION, 2);
   assert.deepEqual(getCheckpointVersionIdentity(), {
-    checkpointTemplateVersion: 1,
+    checkpointTemplateVersion: 2,
     auditKernelVersion: 2,
     lifecycleRulesVersion: 2,
   });
@@ -861,7 +878,7 @@ await test('group4-session-memory-three-version-fingerprint-and-hard-conflict-cl
   );
   assert.notEqual(
     baseFp,
-    computeSessionMemoryPolicyFingerprint(policy, { checkpointTemplateVersion: 2 }),
+    computeSessionMemoryPolicyFingerprint(policy, { checkpointTemplateVersion: 1 }),
   );
   assert.notEqual(
     baseFp,

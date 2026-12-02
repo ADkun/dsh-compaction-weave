@@ -49,9 +49,9 @@ function validSummaryJsonText(extraLine = '') {
     .filter((l) => /^## [1-9]\./.test(l));
   return headings
     .map((h, i) => {
-      if (i === 5) return `${h}\n[filled by engine]`;
+      if (i === 3) return `${h}\n[filled by engine]`;
       if (i === 0) return `${h}\nSummary updated cleanly. ${extraLine}`.trim();
-      if (i === 8) return `${h}\nContinue next step. ${extraLine}`.trim();
+      if (i === 2) return `${h}\nContinue next step. ${extraLine}`.trim();
       return `${h}\nContext recorded.`;
     })
     .join('\n\n');

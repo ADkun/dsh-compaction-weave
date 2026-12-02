@@ -72,10 +72,12 @@ function makeSummary(sectionsText, lang = 'en') {
   const headings = buildCompactionInstruction(lang)
     .split('\n')
     .filter((line) => /^## [1-9]\./.test(line));
+  const placeholderIdx = headings.length === 4 ? 3 : 5;
+  const tailIdx = headings.length === 4 ? 2 : 8;
   return headings
     .map((h, i) => {
-      if (i === 5) return `${h}\n${lang === 'zh' ? '[由引擎填充]' : '[filled by engine]'}`;
-      if (i === 8) return `${h}\n${sectionsText}`;
+      if (i === placeholderIdx) return `${h}\n${lang === 'zh' ? '[由引擎填充]' : '[filled by engine]'}`;
+      if (i === tailIdx) return `${h}\n${sectionsText}`;
       return `${h}\n${lang === 'zh' ? '（无）' : '(none)'}`;
     })
     .join('\n\n');
@@ -261,12 +263,14 @@ await test('r1-adaptive-preserve-recent-user-tokens-and-single-giant-paste-evict
   const spec22k = { thresholdTokens: 22000, retainTokens: 4400 };
   const spec16k = { thresholdTokens: 16000, retainTokens: 3200 };
   const spec12k = { thresholdTokens: 12000, retainTokens: 2400 };
+  const spec8k = { thresholdTokens: 8000, retainTokens: 1600 };
 
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec200k }), 4096);
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec28k }), 2800);
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec22k }), 2200);
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec16k }), 1600);
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec12k }), 1536);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec200k }), 600);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec28k }), 600);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec22k }), 600);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec16k }), 600);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec12k }), 600);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec8k }), 400);
 
   // Explicit user overrides (including explicit 4096 or custom 3000) must never be overwritten
   const explicitDefault = resolveConfig({ preserveRecentUserTokens: 4096 }).config;
@@ -290,7 +294,11 @@ await test('r1-adaptive-preserve-recent-user-tokens-and-single-giant-paste-evict
     policy: { archiveEnabled: true },
     effectivePreserveTokens: maxTokens16k,
   });
-  assert.equal(maxSingleQuoteTokens, 1040);
+  assert.equal(maxSingleQuoteTokens, 720);
+  assert.equal(
+    resolveMaxSingleQuoteTokens({ policy: { archiveEnabled: true }, effectivePreserveTokens: 600 }),
+    256,
+  );
   const bounded = boundMemoryQuotes(active, {
     maxMessages: 32,
     maxTokens: maxTokens16k,
@@ -310,7 +318,9 @@ await test('r1-adaptive-preserve-recent-user-tokens-and-single-giant-paste-evict
   const materialized = materializeUserMessageSection(baseSummary, bounded.preserved, 'en');
   const compiled = validateSummaryStructure(materialized, { language: 'en' });
   assert.equal(compiled.ok, true);
-  const listed = validateUserMessageSection(compiled.userSectionBody, bounded.preserved);
+  const listed = validateUserMessageSection(compiled.userSectionBody, bounded.preserved, {
+    userSectionNumber: compiled.userSectionNumber,
+  });
   assert.equal(listed.ok, true);
   const cov = validateCheckpointCoverage([{ type: 'text', text: materialized }], bounded.preserved, {
     expected: bounded.preserved,
@@ -436,7 +446,7 @@ await test('r2-adaptive-target-chars-and-nine-section-preservation', async () =>
           });
       const cpMsg = sess.deriveEventMessage(sess.eventAt(res.replacementSeq));
       const st = validateSummaryStructure(blocksToText(cpMsg.content), { language: 'en' });
-      assert.equal(st.ok, true, 'must keep all 9 section headings');
+      assert.equal(st.ok, true, 'must keep all 4 v2 section headings');
       const m = /Target (\d+) chars incl\. headings/i.exec(seenPrompts[0] ?? '');
       assert.ok(m, `expected Target N chars in instruction, got: ${seenPrompts[0]?.slice(0, 200)}`);
       return Number(m[1]);
@@ -446,19 +456,19 @@ await test('r2-adaptive-target-chars-and-nine-section-preservation', async () =>
       modelWindowTokens: 32768,
       usePublicEntrypoint: true,
     });
-    assert.equal(charsPublicSmallWindow, 2400);
+    assert.equal(charsPublicSmallWindow, 1200);
 
-    const charsSmall = await runTargetCharsProbe(35000, smallSpec); // ~9K-11K tokens -> clamps to 2400
-    assert.equal(charsSmall, 2400);
+    const charsSmall = await runTargetCharsProbe(35000, smallSpec); // ~9K-11K tokens -> clamps to 1200
+    assert.equal(charsSmall, 1200);
 
-    const charsMid = await runTargetCharsProbe(80000, smallSpec); // ~20K tokens -> ~3200 chars
-    assert.ok(charsMid > 2400 && charsMid < 4000, `expected scaled mid targetChars in (2400, 4000), got ${charsMid}`);
+    const charsMid = await runTargetCharsProbe(54000, smallSpec); // ~13.5K tokens -> ~1620 chars in (1200, 2000)
+    assert.ok(charsMid > 1200 && charsMid < 2000, `expected scaled mid targetChars in (1200, 2000), got ${charsMid}`);
 
-    const charsLargeSpanSmallWindow = await runTargetCharsProbe(120000, smallSpec); // ~30K tokens -> caps at 4000
-    assert.equal(charsLargeSpanSmallWindow, 4000);
+    const charsLargeSpanSmallWindow = await runTargetCharsProbe(120000, smallSpec); // ~30K tokens -> caps at 2000
+    assert.equal(charsLargeSpanSmallWindow, 2000);
 
-    const charsLargeWindow = await runTargetCharsProbe(35000, largeSpec); // 200K window stays at 4000
-    assert.equal(charsLargeWindow, 4000);
+    const charsLargeWindow = await runTargetCharsProbe(35000, largeSpec); // 200K window stays at 2000
+    assert.equal(charsLargeWindow, 2000);
 
     const charsExplicit = await runTargetCharsProbe(35000, smallSpec, 3100);
     assert.equal(charsExplicit, 3100);

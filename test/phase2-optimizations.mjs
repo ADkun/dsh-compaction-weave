@@ -27,7 +27,9 @@ const HEADINGS = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function makeSummary(extra = 'Keep integer cents.') {
-  return HEADINGS.map((h, idx) => `${h}\n${idx === 5 ? '[filled by engine]' : idx === 8 ? extra : 'Evidence archived; continuing task.'}`).join('\n\n');
+  const placeholderIdx = HEADINGS.length === 4 ? 3 : 5;
+  const tailIdx = HEADINGS.length === 4 ? 2 : 8;
+  return HEADINGS.map((h, idx) => `${h}\n${idx === placeholderIdx ? '[filled by engine]' : idx === tailIdx ? extra : 'Evidence archived; continuing task.'}`).join('\n\n');
 }
 
 function createFixture({ extraConfig = {}, summaryText = makeSummary(), pruner } = {}) {
@@ -344,7 +346,7 @@ await test('audit-cjk-coverage-bigrams-and-antonym-polarity-fixes', async () => 
     .split('\n')
     .filter((line) => /^## [1-9]\./.test(line));
   const buildZhSummary = (body) =>
-    zhHeadings.map((h, i) => `${h}\n${i === 5 ? '[由引擎填充]' : i === 0 ? body : '已按要求继续推进。'}`).join('\n\n');
+    zhHeadings.map((h, i) => `${h}\n${i === (zhHeadings.length === 4 ? 3 : 5) ? '[由引擎填充]' : i === 0 ? body : '已按要求继续推进。'}`).join('\n\n');
 
   const cjkPass = auditCompaction({
     userMessages: [{ seq: 1, text: sourceLine }],

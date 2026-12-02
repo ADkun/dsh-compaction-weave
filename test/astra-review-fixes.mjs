@@ -33,7 +33,7 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .split('\n')
   .filter((line) => /^## [1-9]\./.test(line));
 const makeEnSummary = (body) =>
-  EN_HEADINGS.map((h, i) => `${h}\n${i === 5 ? '[filled by engine]' : i === 0 ? body : '(none)'}`).join('\n\n');
+  EN_HEADINGS.map((h, i) => `${h}\n${i === 3 ? '[filled by engine]' : i === 0 ? body : '(none)'}`).join('\n\n');
 
 function createHarness({ flushFn, summaryHandler, extraConfig = {} } = {}) {
   const root = join(process.env.WEAVE_TEST_ROOT, 'test-tmp', `astra-${randomUUID()}`);
@@ -554,33 +554,33 @@ await test('validate-and-deduplicate-accept-commonmark-0-to-3-space-indented-hea
     .split('\n')
     .filter((line) => /^## [1-9]\./.test(line));
   const twoSpaceLead = zhHeadings
-    .map((h, i) => (i === 0 ? `  ${h}` : i === 5 ? `${h}\n[由引擎填充]` : `${h}\n`))
+    .map((h, i) => (i === 0 ? `  ${h}` : i === 3 ? `${h}\n[由引擎填充]` : `${h}\n`))
     .join('\n\n');
   const deduped = deduplicateNotes(twoSpaceLead, []);
-  const s = validateSummaryStructure(deduped, { language: 'zh' });
+  const s = validateSummaryStructure(deduped, { language: 'zh', format: 'v2' });
   assert.equal(s.ok, true, JSON.stringify(s));
   const msgs = [{ seq: 1, text: 'Keep productionTimeoutSeconds = 55.' }];
-  const compiled = materializeUserMessageSection(deduped, msgs, 'zh');
-  assert.equal(validateSummaryStructure(compiled, { language: 'zh' }).ok, true);
+  const compiled = materializeUserMessageSection(deduped, msgs, 'zh', { format: 'v2' });
+  assert.equal(validateSummaryStructure(compiled, { language: 'zh', format: 'v2' }).ok, true);
 
   const threeSpaceAll = zhHeadings
-    .map((h, i) => `   ${h}\n${i === 5 ? '[由引擎填充]' : '(无)'}`)
+    .map((h, i) => `   ${h}\n${i === 3 ? '[由引擎填充]' : '(无)'}`)
     .join('\n\n');
-  assert.equal(validateSummaryStructure(threeSpaceAll, { language: 'zh' }).ok, true);
+  assert.equal(validateSummaryStructure(threeSpaceAll, { language: 'zh', format: 'v2' }).ok, true);
 
   // 4+ leading spaces remain an indented code block under CommonMark and must fail.
   const fourSpaceLead = zhHeadings
-    .map((h, i) => (i === 0 ? `    ${h}` : `${h}\n${i === 5 ? '[由引擎填充]' : '(无)'}`))
+    .map((h, i) => (i === 0 ? `    ${h}` : `${h}\n${i === 3 ? '[由引擎填充]' : '(无)'}`))
     .join('\n\n');
-  const invalid = validateSummaryStructure(fourSpaceLead, { language: 'zh' });
+  const invalid = validateSummaryStructure(fourSpaceLead, { language: 'zh', format: 'v2' });
   assert.equal(invalid.ok, false);
   assert.equal(invalid.code, 'SUMMARY_STRUCTURE_INVALID');
 
   // Missing whitespace after ## (##1.) is not a CommonMark ATX heading and must fail.
   const noSpaceHeading = zhHeadings
-    .map((h, i) => (i === 0 ? h.replace(/^## /, '##') : `${h}\n${i === 5 ? '[由引擎填充]' : '(无)'}`))
+    .map((h, i) => (i === 0 ? h.replace(/^## /, '##') : `${h}\n${i === 3 ? '[由引擎填充]' : '(无)'}`))
     .join('\n\n');
-  const invalidNoSpace = validateSummaryStructure(noSpaceHeading, { language: 'zh' });
+  const invalidNoSpace = validateSummaryStructure(noSpaceHeading, { language: 'zh', format: 'v2' });
   assert.equal(invalidNoSpace.ok, false);
   assert.equal(invalidNoSpace.code, 'SUMMARY_STRUCTURE_INVALID');
 });
@@ -594,39 +594,39 @@ await test('unwrap-json-section-map-normalizes-exact-9-sections-end-to-end-and-r
   const payload = {};
   for (let i = 0; i < zhHeadings.length; i += 1) {
     payload[zhHeadings[i]] =
-      i === 0 ? 'Keep listenPort = 9443.' : i === 5 ? '[由引擎填充]' : i === 8 ? 'listenPort: 9443' : '(无)';
+      i === 0 ? 'Keep listenPort = 9443.' : i === 3 ? '[由引擎填充]' : i === 2 ? 'listenPort: 9443' : '(无)';
   }
   const rawJson = JSON.stringify(payload, null, 2);
-  const unwrapped = unwrapJsonSectionMap(rawJson, { language: 'zh' });
-  assert.equal(validateSummaryStructure(unwrapped, { language: 'zh' }).ok, true);
+  const unwrapped = unwrapJsonSectionMap(rawJson, { language: 'zh', format: 'v2' });
+  assert.equal(validateSummaryStructure(unwrapped, { language: 'zh', format: 'v2' }).ok, true);
 
-  // Duplicate keys, out-of-order keys, __proto__, and empty Section 6 must remain rejected.
-  const dupJson = rawJson.replace(/\}\s*$/, ',\n  "## 1. 用户的核心请求与意图": "override"\n}');
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(dupJson, { language: 'zh' }), { language: 'zh' }).ok, false);
+  // Duplicate keys, out-of-order keys, __proto__, and empty Section 4 must remain rejected.
+  const dupJson = rawJson.replace(/\}\s*$/, `,\n  ${JSON.stringify(zhHeadings[0])}: "override"\n}`);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(dupJson, { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
 
   const reordered = {};
   for (let i = zhHeadings.length - 1; i >= 0; i -= 1) reordered[zhHeadings[i]] = payload[zhHeadings[i]];
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(reordered), { language: 'zh' }), { language: 'zh' }).ok, false);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(reordered), { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
 
-  const emptySec6 = { ...payload, [zhHeadings[5]]: '(无)' };
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(emptySec6), { language: 'zh' }), { language: 'zh' }).ok, false);
+  const emptySec4 = { ...payload, [zhHeadings[3]]: '(无)' };
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(emptySec4), { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
 
   // Embedded ATX/Setext heading or unclosed/mismatched code fence inside a JSON section value must stay rejected,
   // while a balanced mixed fence (``` containing ~~~) stays accepted.
   const injectedHeading = { ...payload, [zhHeadings[0]]: 'Keep listenPort = 9443.\n## 2. Injected\npayload' };
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(injectedHeading), { language: 'zh' }), { language: 'zh' }).ok, false);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(injectedHeading), { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
   const loneCrHeading = { ...payload, [zhHeadings[0]]: 'safe\r## 2. Injected' };
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(loneCrHeading), { language: 'zh' }), { language: 'zh' }).ok, false);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(loneCrHeading), { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
   const setextHeading = { ...payload, [zhHeadings[0]]: 'Injected\n---' };
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(setextHeading), { language: 'zh' }), { language: 'zh' }).ok, false);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(setextHeading), { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
   const mismatchedFence = { ...payload, [zhHeadings[0]]: '```js\n```\n~~~' };
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(mismatchedFence), { language: 'zh' }), { language: 'zh' }).ok, false);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(mismatchedFence), { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
   const unclosedFence = { ...payload, [zhHeadings[0]]: 'Keep listenPort = 9443.\n```js\nconst port = 9443;' };
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(unclosedFence), { language: 'zh' }), { language: 'zh' }).ok, false);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(unclosedFence), { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
   const mixedValidFence = { ...payload, [zhHeadings[0]]: 'Keep listenPort = 9443.\n```txt\n~~~\n```' };
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(mixedValidFence), { language: 'zh' }), { language: 'zh' }).ok, true);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify(mixedValidFence), { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, true);
 
-  // Real engine run: JSON-wrapped 9-section model reply succeeds on 1st attempt with 0 retries.
+  // Real engine run: JSON-wrapped 4-section v2 model reply succeeds on 1st attempt with 0 retries.
   const f = createHarness({
     extraConfig: { language: 'zh', thresholdRatio: 0.05, observationMaskingEnabled: false, headroomTokens: 0 },
     summaryHandler: () => rawJson,
@@ -656,17 +656,17 @@ await test('unwrap-json-section-map-unwraps-single-key-markdown-wrapper-and-vali
     .split('\n')
     .filter((line) => /^## [1-9]\./.test(line));
   const validMd = zhHeadings
-    .map((h, i) => `${h}\r${i === 0 ? 'Keep listenPort: 9443.' : i === 5 ? '[由引擎填充]' : i === 8 ? '```md\n## Inside Fence\n```' : '(无)'}`)
+    .map((h, i) => `${h}\r${i === 0 ? 'Keep listenPort: 9443.' : i === 3 ? '[由引擎填充]' : i === 2 ? '```md\n## Inside Fence\n```' : '(无)'}`)
     .join('\r\n\r\n');
   const wrappedValid = JSON.stringify({ handoff: validMd });
-  const unwrapped = unwrapJsonSectionMap(wrappedValid, { language: 'zh' });
-  assert.equal(validateSummaryStructure(unwrapped, { language: 'zh' }).ok, true);
+  const unwrapped = unwrapJsonSectionMap(wrappedValid, { language: 'zh', format: 'v2' });
+  assert.equal(validateSummaryStructure(unwrapped, { language: 'zh', format: 'v2' }).ok, true);
 
-  // Reject unclosed fence or missing Section 6 inside a single-key wrapper.
+  // Reject unclosed fence or missing Section 4 inside a single-key wrapper.
   const wrappedUnclosed = JSON.stringify({ handoff: `${validMd}\n\`\`\`js\nconst x = 1;` });
-  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(wrappedUnclosed, { language: 'zh' }), { language: 'zh' }).ok, false);
+  assert.equal(validateSummaryStructure(unwrapJsonSectionMap(wrappedUnclosed, { language: 'zh', format: 'v2' }), { language: 'zh', format: 'v2' }).ok, false);
   const missingSec6Md = zhHeadings
-    .filter((_, i) => i !== 5)
+    .filter((_, i) => i !== 3)
     .map((h) => `${h}\n(无)`)
     .join('\n\n');
   assert.equal(validateSummaryStructure(unwrapJsonSectionMap(JSON.stringify({ handoff: missingSec6Md }), { language: 'zh' }), { language: 'zh' }).ok, false);
@@ -709,9 +709,9 @@ await test('audit-matches-space-delimited-backticked-scalars-while-rejecting-mis
   const zhHeadings = buildCompactionInstruction('zh')
     .split('\n')
     .filter((line) => /^## [1-9]\./.test(line));
-  const makeZhSummary = (sec5, sec9) =>
+  const makeZhSummary = (sec2, sec3) =>
     zhHeadings
-      .map((h, i) => `${h}\n${i === 4 ? sec5 : i === 5 ? '[由引擎填充]' : i === 8 ? sec9 : '(无)'}`)
+      .map((h, i) => `${h}\n${i === 1 ? sec2 : i === 3 ? '[由引擎填充]' : i === 2 ? sec3 : '(无)'}`)
       .join('\n\n');
 
   const ok = auditCompaction({

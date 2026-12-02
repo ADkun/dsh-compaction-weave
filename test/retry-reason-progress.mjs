@@ -30,8 +30,10 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function makeSummary(extra = 'Continue engineering work cleanly.') {
+  const placeholderIdx = EN_HEADINGS.length === 4 ? 3 : 5;
+  const tailIdx = EN_HEADINGS.length === 4 ? 2 : 8;
   return EN_HEADINGS.map((h, idx) =>
-    `${h}\n${idx === 5 ? '[filled by engine]' : idx === 8 ? extra : 'Archived details preserved.'}`,
+    `${h}\n${idx === placeholderIdx ? '[filled by engine]' : idx === tailIdx ? extra : 'Archived details preserved.'}`,
   ).join('\n\n');
 }
 

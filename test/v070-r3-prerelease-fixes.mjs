@@ -46,10 +46,12 @@ function makeSummary(section1Or9, lang = 'en') {
   const headings = buildCompactionInstruction(lang)
     .split('\n')
     .filter((line) => /^## [1-9]\./.test(line));
+  const placeholderIdx = headings.length === 4 ? 3 : 5;
+  const tailIdx = headings.length === 4 ? 2 : 8;
   return headings
     .map((h, i) => {
-      if (i === 5) return `${h}\n${lang === 'zh' ? '[由引擎填充]' : '[filled by engine]'}`;
-      if (i === 8) return `${h}\n${section1Or9}`;
+      if (i === placeholderIdx) return `${h}\n${lang === 'zh' ? '[由引擎填充]' : '[filled by engine]'}`;
+      if (i === tailIdx) return `${h}\n${section1Or9}`;
       return `${h}\n${lang === 'zh' ? '（无）' : '(none)'}`;
     })
     .join('\n\n');
@@ -85,16 +87,16 @@ function makeMockSession(messages) {
 
 // ── 2. P1 Prompt Section 6 + full-output clarity ────────────────────────────
 
-await test('prompt-explicitly-requires-all-nine-sections-and-section6-placeholder-only', () => {
+await test('prompt-explicitly-requires-all-four-sections-and-section4-placeholder-only', () => {
   const msgs = [{ seq: 3, text: 'Keep strict invariants active.' }];
   const en = buildCompactionInstruction('en', { userMessages: msgs });
   const zh = buildCompactionInstruction('zh', { userMessages: msgs });
-  assert.match(en, /Write all 9 sections in full/);
-  assert.match(en, /For Section 6 ONLY/);
-  assert.match(en, /Write Sections 1–5 and 7–9 in full/);
-  assert.doesNotMatch(en, /^Generate only the Section 6 placeholder/m);
-  assert.match(zh, /必须完整输出全部九节内容/);
-  assert.match(zh, /仅在第六节正文写占位符「\[由引擎填充\]」/);
+  assert.match(en, /Use these 4 headings in order/);
+  assert.match(en, /Section 4 ONLY/);
+  assert.match(en, /Write Sections 1–3 in full/);
+  assert.doesNotMatch(en, /^Generate only the Section 4 placeholder/m);
+  assert.match(zh, /务必完整撰写其余三节（第 1–3 节）/);
+  assert.match(zh, /仅在第 4 节正文写占位符「\[由引擎填充\]」/);
 });
 
 // ── 3. P1 Audit & Memory-Policy Precision Fixes ─────────────────────────────

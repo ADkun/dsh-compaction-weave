@@ -47,7 +47,7 @@ const EN_HEADINGS = buildCompactionInstruction('en')
 
 function makeEnSummary(bodyNote = 'Archived progress; continuing task.') {
   return EN_HEADINGS.map((h, idx) =>
-    `${h}\n${idx === 5 ? '[filled by engine]' : idx === 8 ? bodyNote : 'Concise summary.'}`,
+    `${h}\n${idx === 3 ? '[filled by engine]' : idx === 2 ? bodyNote : 'Concise summary.'}`,
   ).join('\n\n');
 }
 
@@ -441,13 +441,23 @@ await test('bilingual-natural-zh-headings-accepted-and-arbitrary-rejected', asyn
   const fencedSec1 = realDeepSeekFlashZh.replace('## 1. 主要请求与意图', '```md\n## 1. 主要请求与意图\n```');
   assert.equal(validateSummaryStructure(fencedSec1, { language: 'en' }).ok, false);
 
-  // End-to-end engine run: code-heavy English chunk (language auto -> 'en') with Flash Chinese summary succeeds on attempt 1
+  // End-to-end engine run: code-heavy English chunk (language auto -> 'en') with Flash Chinese v2 summary succeeds on attempt 1
+  const realDeepSeekFlashV2Zh = [
+    '## 1. 当前约束与参数',
+    '- 保持 listenPort: 9443 不变。',
+    '## 2. 已验证状态与产物',
+    '- 已修复 lib/validate.js 与 lib/engine.js，完成双语标题白名单实现。',
+    '## 3. 关键决策、未决问题与下一步',
+    '- 运行完整测试套件。',
+    '## 4. 关键原话锚点',
+    '[由引擎填充]',
+  ].join('\n\n');
   const home = await mkdtemp(join(tmpdir(), 'weave-live-bilingual-'));
   const host = makeHostFixture({
     home,
     extraEngineConfig: { language: 'auto', summaryRetryCount: 0, auditBlockOnLoss: false },
     streamHandler: async function* () {
-      yield { type: 'text-delta', text: realDeepSeekFlashZh };
+      yield { type: 'text-delta', text: realDeepSeekFlashV2Zh };
       yield { type: 'finish', kind: 'stop' };
     },
   });

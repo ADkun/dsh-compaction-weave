@@ -50,10 +50,12 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function makeSummary(section9Body = 'Continue from verified state.', section1Body = 'Concise request summary.') {
+  const placeholderIdx = EN_HEADINGS.length === 4 ? 3 : 5;
+  const tailIdx = EN_HEADINGS.length === 4 ? 2 : 8;
   return EN_HEADINGS.map((h, idx) => {
     if (idx === 0) return `${h}\n${section1Body}`;
-    if (idx === 5) return `${h}\n[filled by engine]`;
-    if (idx === 8) return `${h}\n${section9Body}`;
+    if (idx === placeholderIdx) return `${h}\n[filled by engine]`;
+    if (idx === tailIdx) return `${h}\n${section9Body}`;
     return `${h}\nConcise note.`;
   }).join('\n\n');
 }

@@ -1794,11 +1794,12 @@ await test('d07bffc9-audit-remediation-focus-conflict-scope-scaling-locks-rpc-cl
       },
       focusPolicy,
     );
+    const placeholderIdx = enHeadings.length === 4 ? 3 : 5;
     const conflictSummaryText = enHeadings
-      .map((h, idx) => (idx === 5 ? `${h}\n[filled]` : `${h}\nconnection timeout must be 1000ms. Keep deploy notes concise.`))
+      .map((h, idx) => (idx === placeholderIdx ? `${h}\n[filled]` : `${h}\nconnection timeout must be 1000ms. Keep deploy notes concise.`))
       .join('\n\n');
     const softCoverageSummaryText = enHeadings
-      .map((h, idx) => (idx === 5 ? `${h}\n[filled]` : `${h}\nconnection timeout must be 5000ms.`))
+      .map((h, idx) => (idx === placeholderIdx ? `${h}\n[filled]` : `${h}\nconnection timeout must be 5000ms.`))
       .join('\n\n');
     const preSpec = buildPrecomputedSliceSpec(focusEngine, focusSession, [1, 2], focusPolicy);
     const focusTargets = {

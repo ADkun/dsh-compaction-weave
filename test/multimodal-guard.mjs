@@ -55,7 +55,7 @@ const EN_HEADINGS = buildCompactionInstruction('en')
 
 function makeSummary(extra = 'Preserve active rules cleanly.') {
   return EN_HEADINGS.map((h, idx) =>
-    `${h}\n${idx === 5 ? '[filled by engine]' : idx === 8 ? extra : 'Historical work archived cleanly.'}`,
+    `${h}\n${idx === 3 ? '[filled by engine]' : idx === 2 ? extra : 'Historical work archived cleanly.'}`,
   ).join('\n\n');
 }
 

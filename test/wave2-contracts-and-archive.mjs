@@ -73,10 +73,16 @@ function makeSummary(sections = {}, language = 'en') {
       ? '已完成历史归档整理，按约束继续。'
       : 'Historical span archived cleanly; continue below.';
   const placeholder = language === 'zh' ? '[由引擎填充]' : '[filled by engine]';
+  const placeholderIdx = headings.length === 4 ? 3 : 5;
+  const tailIdx = headings.length === 4 ? 2 : 8;
   return headings
     .map((h, idx) => {
-      if (idx === 5) return `${h}\n${sections[6] ?? placeholder}`;
-      const body = sections[idx + 1] ?? (idx === 8 ? sections.body : undefined) ?? fallback;
+      if (idx === placeholderIdx) return `${h}\n${sections[6] ?? sections[placeholderIdx + 1] ?? placeholder}`;
+      const body =
+        sections[idx + 1] ??
+        (headings.length === 4 && idx === 1 ? sections[5] : undefined) ??
+        (idx === tailIdx ? (sections[9] ?? sections.body) : undefined) ??
+        fallback;
       return `${h}\n${body}`;
     })
     .join('\n\n');

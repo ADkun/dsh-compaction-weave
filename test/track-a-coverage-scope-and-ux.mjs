@@ -58,8 +58,10 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function makeEnSummary(body, section6 = '[filled by engine]') {
+  const placeholderIdx = EN_HEADINGS.length === 4 ? 3 : 5;
+  const tailIdx = EN_HEADINGS.length === 4 ? 2 : 8;
   return EN_HEADINGS
-    .map((heading, idx) => `${heading}\n${idx === 5 ? section6 : idx === 8 ? body : 'Archived progress.'}`)
+    .map((heading, idx) => `${heading}\n${idx === placeholderIdx ? section6 : idx === tailIdx ? body : 'Archived progress.'}`)
     .join('\n\n');
 }
 

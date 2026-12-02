@@ -87,9 +87,9 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .split('\n')
   .filter((line) => /^## [1-9]\./.test(line));
 
-function makeSummary(section9 = 'Preserve active workspace changes and continue safely.') {
+function makeSummary(section3 = 'Preserve active workspace changes and continue safely.') {
   return EN_HEADINGS.map((h, idx) =>
-    `${h}\n${idx === 5 ? '[filled by engine]' : idx === 8 ? section9 : 'Historical details archived cleanly.'}`,
+    `${h}\n${idx === 3 ? '[filled by engine]' : idx === 2 ? section3 : 'Historical details archived cleanly.'}`,
   ).join('\n\n');
 }
 

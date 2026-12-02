@@ -78,7 +78,7 @@ function scratch() {
 }
 const headings = buildCompactionInstruction('en').split('\n').filter(line => /^## [1-9]\./.test(line));
 const summary = (fact = 'Archived observations remain available.') =>
-  headings.map((heading, index) => `${heading}\n${index === 5 ? '[filled by engine]' : fact}`).join('\n\n');
+  headings.map((heading, index) => `${heading}\n${index === (headings.length === 4 ? 3 : 5) ? '[filled by engine]' : fact}`).join('\n\n');
 const notes = '## Goal\nContinue review.\n## State\nArchived observations remain available.\n## Next\nReview the source.\n## Uncertain\nVerification is pending.';
 
 function fixture(config = {}) {
@@ -738,7 +738,7 @@ await test('fresh-P1-7-indexed-audit-agrees-with-small-corpus-verdicts', () => {
     ['You must set debug: false.', 'You must set debug: true.'],
   ];
   for (const [source, candidate] of pairs) {
-    const base = headings.map((heading, i) => `${heading}\n${i === 0 ? candidate : i === 5 ? '[filled by engine]' : 'none'}`).join('\n\n');
+    const base = headings.map((heading, i) => `${heading}\n${i === 0 ? candidate : i === (headings.length === 4 ? 3 : 5) ? '[filled by engine]' : 'none'}`).join('\n\n');
     const padded = `${base}\n${Array.from({ length: 20 }, (_, i) => `Unrelated observation_marker_${i}.`).join('\n')}`;
     const options = { userMessages: [{ seq: 1, text: source }], checkpointText: base, includeAllConflicts: true };
     assert.deepEqual(auditCompaction({ ...options, summaryText: padded }), auditCompaction({ ...options, summaryText: base }), source);

@@ -292,19 +292,19 @@ await test('prompt-and-region-historical-warnings-and-folded-metadata', () => {
   assert.match(CHECKPOINT_PREAMBLE, /point-in-time historical snapshots/i);
   assert.match(CHECKPOINT_PREAMBLE, /verify current disk state/i);
 
-  assert.equal(INTERMEDIATE_SUMMARY_TARGET_CHARS, 2400);
-  assert.equal(SUMMARY_TARGET_CHARS, 4000);
+  assert.equal(INTERMEDIATE_SUMMARY_TARGET_CHARS, 1400);
+  assert.equal(SUMMARY_TARGET_CHARS, 2000);
 
   const enIntermediate = buildCompactionInstruction('en', { targetChars: INTERMEDIATE_SUMMARY_TARGET_CHARS });
-  assert.match(enIntermediate, /\b2400\b/);
+  assert.match(enIntermediate, /\b1400\b/);
   assert.match(enIntermediate, /historical \(as of the turn\), never as verified current disk state/i);
 
   const zhIntermediate = buildCompactionInstruction('zh', { targetChars: INTERMEDIATE_SUMMARY_TARGET_CHARS });
-  assert.match(zhIntermediate, /2400/);
+  assert.match(zhIntermediate, /1400/);
   assert.match(zhIntermediate, /仅属当时历史记录.*实盘复核为准/);
 
-  assert.match(buildCompactionInstruction('en'), /\b4000\b/);
-  assert.match(buildCompactionInstruction('zh'), /4000/);
+  assert.match(buildCompactionInstruction('en'), /\b2000\b/);
+  assert.match(buildCompactionInstruction('zh'), /2000/);
 
   const ptr = renderArchivePointer({
     compactionId: 'weave-parent-9',
@@ -1116,20 +1116,20 @@ await test('bulk-fold-thresholds-and-intermediate-target-chars', async () => {
       assert.ok(foldCpText.includes(`src/mod-${i}.js`), `folded checkpoint must merge src/mod-${i}.js into Archived files`);
     }
 
-    // Concurrent chunk calls (>= 4 chunks) use 2400; fold calls keep 4000
+    // Concurrent chunk calls (>= 4 chunks) use 1400; fold calls keep 2000
     const nonFoldCalls = bulkCalls.filter((c) => !c.isFold);
     const foldCalls = bulkCalls.filter((c) => c.isFold);
     assert.ok(nonFoldCalls.length >= 9);
-    // Chunk 0 runs serially first; chunks 1..N run via _compactChunksConcurrent with 2400
+    // Chunk 0 runs serially first; chunks 1..N run via _compactChunksConcurrent with 1400
     const concurrentChunkCalls = nonFoldCalls.slice(1);
     assert.ok(
-      concurrentChunkCalls.every((c) => c.instrText.includes('2400') && !c.instrText.includes('4000')),
-      'concurrent bulk chunk calls must pass 2400 targetChars',
+      concurrentChunkCalls.every((c) => c.instrText.includes('1400') && !c.instrText.includes('2000')),
+      'concurrent bulk chunk calls must pass 1400 targetChars',
     );
     assert.ok(foldCalls.length >= 1);
     assert.ok(
-      foldCalls.every((c) => c.instrText.includes('4000') && !c.instrText.includes('2400')),
-      'hierarchical fold calls must keep 4000 targetChars',
+      foldCalls.every((c) => c.instrText.includes('2000') && !c.instrText.includes('1400')),
+      'hierarchical fold calls must keep 2000 targetChars',
     );
   } finally {
     await fBulk.dispose();
@@ -1196,8 +1196,8 @@ await test('bulk-fold-thresholds-and-intermediate-target-chars', async () => {
     assert.ok(res);
     assert.equal(smallCalls.length, 3, `expected 3 chunks in small batch, got ${smallCalls.length}`);
     assert.ok(
-      smallCalls.every((txt) => txt.includes('4000') && !txt.includes('2400')),
-      'small batches (< 4 chunks) must keep 4000 targetChars',
+      smallCalls.every((txt) => txt.includes('2000') && !txt.includes('1400')),
+      'small batches (< 4 chunks) must keep 2000 targetChars',
     );
   } finally {
     await fSmall.dispose();

@@ -394,17 +394,17 @@ test('approxTokens 对中文与英文给出同一量级', () => {
 
 // ───────────────────────────────────────────────────────── 6. L4 摘要模板
 
-test('英文模板包含九个固定小节', () => {
+test('英文模板包含四个固定小节', () => {
   const text = buildCompactionInstruction('en');
-  for (let i = 1; i <= 9; i += 1) {
+  for (let i = 1; i <= 4; i += 1) {
     assert.ok(text.includes(`## ${i}.`), `缺少第 ${i} 节`);
   }
-  assert.ok(/All User Messages/i.test(text), '必须包含「所有用户消息」一节');
+  assert.ok(/Verbatim User Anchors/i.test(text), '必须包含「近期关键原话锚点」一节');
 });
 
-test('中文模板同样是九节', () => {
+test('中文模板同样是四节', () => {
   const text = buildCompactionInstruction('zh');
-  for (let i = 1; i <= 9; i += 1) {
+  for (let i = 1; i <= 4; i += 1) {
     assert.ok(text.includes(`## ${i}.`), `缺少第 ${i} 节`);
   }
 });
@@ -1288,28 +1288,18 @@ function liveEvents() {
  * 失败路径。
  */
 const VALID_SUMMARY = [
-  '## 1. Primary Request and Intent',
+  '## 1. Active Constraints and Parameters',
   'Continue the compaction work.',
-  '## 2. Key Technical Concepts',
-  'Session surface, compaction checkpoint, KV cache.',
-  '## 3. Files and Code Sections',
-  'lib/engine.js, lib/region.js, lib/validate.js.',
-  '## 4. Errors and Fixes',
-  '(none)',
-  '## 5. Problem Solving',
-  'Preserved user wording verbatim.',
-  '## 6. All User Messages',
+  '## 2. Verified State and Artifacts',
+  'Session surface, compaction checkpoint, KV cache; lib/engine.js, lib/region.js, lib/validate.js.',
+  '## 3. Decisions, Open Issues and Next',
+  'Compaction transaction wired. Run the offline suites.',
+  '## 4. Verbatim User Anchors',
   'See <preserved-user-messages> for the verbatim list.',
-  '## 7. Pending Tasks',
-  '(none)',
-  '## 8. Work Completed',
-  'Compaction transaction wired.',
-  '## 9. Context for Continuing Work',
-  'Run the offline suites.',
 ].join('\n');
 
-/** `VALID_SUMMARY` 里第六节那两行（改夹具时到处要 replace 它）。 */
-const VALID_SUMMARY_USER_SECTION = '## 6. All User Messages\nSee <preserved-user-messages> for the verbatim list.';
+/** `VALID_SUMMARY` 里第四节那两行（改夹具时到处要 replace 它）。 */
+const VALID_SUMMARY_USER_SECTION = '## 4. Verbatim User Anchors\nSee <preserved-user-messages> for the verbatim list.';
 
 /** 指令块里那张「来源区间用户消息清单」的行首，用来识别追加的指令消息。 */
 const MANIFEST_LINE = /^- seq (\d+)(?::\s*(.*))?$/;
@@ -1349,7 +1339,7 @@ function summaryForMessages(messages) {
   if (cited.length > 0) {
     return VALID_SUMMARY.replace(
       VALID_SUMMARY_USER_SECTION,
-      `## 6. All User Messages\n${cited.join('\n')}`,
+      `## 4. Verbatim User Anchors\n${cited.join('\n')}`,
     );
   }
 
@@ -1370,7 +1360,7 @@ function summaryForMessages(messages) {
     if (text.trim().length > 0) users.push(text);
   }
   const body = users.length === 0 ? '(none)' : users.map((text) => `- ${text}`).join('\n');
-  return VALID_SUMMARY.replace(VALID_SUMMARY_USER_SECTION, `## 6. All User Messages\n${body}`);
+  return VALID_SUMMARY.replace(VALID_SUMMARY_USER_SECTION, `## 4. Verbatim User Anchors\n${body}`);
 }
 
 /** 造一个流式摘要脚本；`sink` 收集每次真实请求的 options。 */
@@ -1399,7 +1389,10 @@ function makeLiveEngine(config, ctxOverrides = {}) {
     llm: { stream: scriptedStream(null) },
     ...ctxOverrides,
   });
-  return new WeaveCompactionEngine(ctx, resolveConfig(config).config);
+  return new WeaveCompactionEngine(
+    ctx,
+    resolveConfig({ preserveRecentUserTokens: 4096, preserveRecentMessages: 32, ...(config ?? {}) }).config,
+  );
 }
 
 await atest('V4-01/V7-05: 替换之前的 flush 失败时，surface 一个字节都不许动', async () => {
@@ -1658,7 +1651,7 @@ await atest('V5-03: 自动路径（非手动）不做 flush 后取消检查', as
 // ─────────────────────────────────────── 第六轮：C05 全量逐字保留
 
 await atest('C05: 显式足量预算完整保留用户原话', async () => {
-  const engine = makeLiveEngine({ archiveEnabled: false, preserveRecentUserTokens: 20000 });
+  const engine = makeLiveEngine({ archiveEnabled: false, preserveRecentMessages: 32, preserveRecentUserTokens: 20000 });
   const events = liveEvents();
   // 再加 5 条用户消息，凑到 7 条 —— 旧实现默认只留最近 3 条。
   for (let index = 0; index < 5; index += 1) {
@@ -1684,7 +1677,7 @@ await atest('C05: 显式足量预算完整保留用户原话', async () => {
 });
 
 await atest('C05: 无归档时不能移出超预算原话', async () => {
-  const engine = makeLiveEngine({ archiveEnabled: false });
+  const engine = makeLiveEngine({ archiveEnabled: false, preserveRecentUserTokens: 600, preserveRecentMessages: 4 });
   const huge = 'H'.repeat(120000); // 远超旧的 20000 token 预算
   // 跨度里**只有用户消息**：逐字保留后检查点必然不比原文小，
   // 这时按 C05 的验收要求必须安全失败，而不是悄悄丢掉原话换成功。
@@ -1808,15 +1801,15 @@ await atest('C04: 模型只回 Done. 时必须判结构不合格，不能提交'
   assert.equal(log.filter((event) => event.type === 'compaction/summary').length, 0, '不得写出摘要事件');
 });
 
-await atest('C04: 九节齐全但缺第 6 节时也要判不合格', async () => {
-  const partial = VALID_SUMMARY.replace('## 6. All User Messages\nSee <preserved-user-messages> for the verbatim list.\n', '');
+await atest('C04: 四节齐全但缺第 4 节时也要判不合格', async () => {
+  const partial = VALID_SUMMARY.replace('## 4. Verbatim User Anchors\nSee <preserved-user-messages> for the verbatim list.', '');
   const engine = makeLiveEngine({ archiveEnabled: false }, { llm: { stream: scriptedStream(null, partial) } });
   const { session } = fakeLiveSession(liveEvents());
   const error = await engine
     ._compactSpan(1, 3, { session }, undefined, { manual: true, turn: null }, 0)
     .then(() => null, (e) => e);
   assert.equal(error?.code, 'SUMMARY_STRUCTURE_INVALID', `期望 SUMMARY_STRUCTURE_INVALID，实际 ${error?.code}`);
-  assert.match(error.message, /All User Messages/, '错误信息要点名缺的是哪一节');
+  assert.match(error.message, /Verbatim User Anchors/, '错误信息要点名缺的是哪一节');
 });
 
 await atest('C04: 校验器同时接受中英文白名单九节标题并拒绝任意非白名单标题', async () => {
@@ -2696,14 +2689,14 @@ await atest('V7-03: 九节倒序 / 重复 / 第六节空壳都必须被拒', asy
   assert.equal(outOfOrder.ok, false, '倒序必须被拒');
   assert.match(outOfOrder.message, /out of order/);
 
-  const duplicated = `${VALID_SUMMARY}\n## 1. Primary Request and Intent\nagain`;
+  const duplicated = `${VALID_SUMMARY}\n## 1. Active Constraints and Parameters\nagain`;
   const dup = validateSummaryStructure(duplicated, { language: 'en' });
   assert.equal(dup.ok, false, '重复小节必须被拒');
   assert.match(dup.message, /repeats section/);
 
   const emptyUserSection = VALID_SUMMARY.replace(
-    '## 6. All User Messages\nSee <preserved-user-messages> for the verbatim list.',
-    '## 6. All User Messages\n(none)',
+    '## 4. Verbatim User Anchors\nSee <preserved-user-messages> for the verbatim list.',
+    '## 4. Verbatim User Anchors\n(none)',
   );
   const empty = validateSummaryStructure(emptyUserSection, { language: 'en' });
   assert.equal(empty.ok, false, '第六节只写 (none) 必须被拒');
@@ -2956,7 +2949,7 @@ await atest('V8-04: 反义摘要必须先拒绝，重建后只提交原文约束
   // 摘要必须既能过第六节（按 seq 清单逐条交代），又把第 5 节写成反义句 ——
   // 所以基于 `summaryForMessages` 再注入那句反义文本。
   const flip = (messages) =>
-    summaryForMessages(messages).replace('## 5. Problem Solving', 'Delete production data.\n\n## 5. Problem Solving');
+    summaryForMessages(messages).replace('## 3. Decisions, Open Issues and Next', 'Delete production data.\n\n## 3. Decisions, Open Issues and Next');
   const engine = makeLiveEngine(
     { archiveEnabled: false, auditEnabled: true },
     { llm: { stream: scriptedStream(null, flip) } },

@@ -67,10 +67,16 @@ function makeStructuredSummary(sections = {}, language = 'en') {
       ? '已完成历史阶段整理并保留关键要求。'
       : 'Historical span archived cleanly; continue below.';
   const placeholder = language === 'zh' ? '[由引擎填充]' : '[filled by engine]';
+  const placeholderIdx = headings.length === 4 ? 3 : 5;
+  const tailIdx = headings.length === 4 ? 2 : 8;
   return headings
     .map((h, idx) => {
-      if (idx === 5) return `${h}\n${sections[6] ?? placeholder}`;
-      const body = sections[idx + 1] ?? (idx === 8 ? sections.body : undefined) ?? fallbackText;
+      if (idx === placeholderIdx) return `${h}\n${sections[6] ?? sections[placeholderIdx + 1] ?? placeholder}`;
+      const body =
+        sections[idx + 1] ??
+        (headings.length === 4 && idx === 1 ? sections[5] : undefined) ??
+        (idx === tailIdx ? (sections[9] ?? sections.body) : undefined) ??
+        fallbackText;
       return `${h}\n${body}`;
     })
     .join('\n\n');
@@ -405,9 +411,9 @@ await test('group3-5state-instant-pin-budget-floor-and-deferral-cooldown', async
         preserveRecentUserTokens: 1,
       },
       streamHandler: (req) => {
-        // Hard polarity flip (not instant-pin eligible) + short enough to trigger corrective retry first
+        // Hard polarity flip with >16 distinct lines so reconstructDisputedLines hits line budget and forces corrective retry/exhaustion
         return makeStructuredSummary({
-          2: 'Allow deleting production logs freely.',
+          2: Array.from({ length: 17 }, (_, i) => `${i + 1}. Allow deleting production logs freely.`).join('\n'),
         });
       },
     });
@@ -1053,7 +1059,7 @@ await test('group14-reconstruction-does-not-double-auditRejectCount-and-continua
     },
     streamHandler: () =>
       makeStructuredSummary({
-        2: 'Allow deleting production logs freely.\nAllow deleting production logs anyway.',
+        2: Array.from({ length: 17 }, (_, i) => `${i + 1}. Allow deleting production logs freely.`).join('\n'),
       }),
   });
   try {

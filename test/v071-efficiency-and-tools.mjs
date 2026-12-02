@@ -89,7 +89,8 @@ const HEADINGS_EN = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function validSummaryEn(extra = 'Recorded state.', userBody = '[filled by engine]') {
-  return HEADINGS_EN.map((h, i) => `${h}\n${i === 5 ? userBody : extra}`).join('\n\n');
+  const placeholderIdx = HEADINGS_EN.length === 4 ? 3 : 5;
+  return HEADINGS_EN.map((h, i) => `${h}\n${i === placeholderIdx ? userBody : extra}`).join('\n\n');
 }
 
 // ── M1: history_read batch seqs, throughput caps & full:true guard, history_search ─

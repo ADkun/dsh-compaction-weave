@@ -40,7 +40,7 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function makeEnSummary(body = 'Preserved details.') {
-  return EN_HEADINGS.map((h, i) => `${h}\n${i === 5 ? '[filled by engine]' : body}`).join('\n\n');
+  return EN_HEADINGS.map((h, i) => `${h}\n${i === 3 ? '[filled by engine]' : body}`).join('\n\n');
 }
 
 // ────────────────────────────────────────────────── Part A: [ARCHIVED v0.8.0 Step 2 A1: Chinese prose NLP heuristics A1-A6 moved to test/archived-regex/v080-prose-audit-cases.mjs]
@@ -135,9 +135,9 @@ await test('B2-B5-validate-prompt-summary-retry-and-failureExplanation-for-forei
   assert.match(feedbackText, /<bili-snapshot>/);
   assert.match(feedbackText, /\[Compressed conversation section\]/);
   assert.match(feedbackText, /billion-context/i);
-  assert.match(feedbackText, /9-section/i);
+  assert.match(feedbackText, /4-section/i);
 
-  // Retry succeeds when attempt 1 returns <bili-snapshot> and attempt 2 returns valid 9-section summary
+  // Retry succeeds when attempt 1 returns <bili-snapshot> and attempt 2 returns valid 4-section summary
   const retryCalls = [];
   const retryResult = await summarizeWithChain({
     ctx: {
@@ -147,7 +147,7 @@ await test('B2-B5-validate-prompt-summary-retry-and-failureExplanation-for-forei
           const text =
             retryCalls.length === 1
               ? '<bili-snapshot v1 blocks="1" />\nLegacy proxy output'
-              : makeEnSummary('Clean 9-section output.');
+              : makeEnSummary('Clean 4-section output.');
           yield { type: 'text-delta', text };
           yield { type: 'finish', kind: 'stop' };
         },
@@ -167,7 +167,7 @@ await test('B2-B5-validate-prompt-summary-retry-and-failureExplanation-for-forei
     signal: new AbortController().signal,
   });
   assert.equal(retryCalls.length, 2);
-  assert.ok(retryResult.rawText.includes('Clean 9-section output.'));
+  assert.ok(retryResult.rawText.includes('Clean 4-section output.'));
   const secondReqText = JSON.stringify(retryCalls[1].messages.at(-1));
   assert.match(secondReqText, /SUMMARY_FOREIGN_BILI_FORMAT/);
   assert.match(secondReqText, /<bili-snapshot>/);

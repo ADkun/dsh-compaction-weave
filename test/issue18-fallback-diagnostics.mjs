@@ -40,7 +40,7 @@ const EN_HEADINGS = buildCompactionInstruction('en')
 
 function makeStructuredSummary(sections = {}) {
   return EN_HEADINGS.map((h, idx) => {
-    if (idx === 5) return `${h}\n[filled by engine]`;
+    if (idx === 3) return `${h}\n[filled by engine]`;
     const body = sections[idx + 1] ?? 'Historical span archived cleanly; continue below.';
     return `${h}\n${body}`;
   }).join('\n\n');

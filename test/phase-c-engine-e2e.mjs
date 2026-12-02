@@ -31,9 +31,9 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .split('\n')
   .filter((line) => /^## [1-9]\./.test(line));
 
-function makeSummary(section9 = 'Preserve all active rules and continue the task.') {
+function makeSummary(section3 = 'Preserve all active rules and continue the task.') {
   return EN_HEADINGS.map((h, idx) =>
-    `${h}\n${idx === 5 ? '[filled by engine]' : idx === 8 ? section9 : 'Historical details archived; continuing work.'}`,
+    `${h}\n${idx === 3 ? '[filled by engine]' : idx === 2 ? section3 : 'Historical details archived; continuing work.'}`,
   ).join('\n\n');
 }
 

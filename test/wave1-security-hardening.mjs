@@ -78,9 +78,20 @@ function makeSummary(sections = {}, language = 'en') {
       ? '已完成历史归档整理，按约束继续。'
       : 'Historical span archived cleanly; continue below.';
   const placeholder = language === 'zh' ? '[由引擎填充]' : '[filled by engine]';
+  const placeholderIdx = headings.length === 4 ? 3 : 5;
   return headings
     .map((h, idx) => {
-      if (idx === 5) return `${h}\n${sections[6] ?? placeholder}`;
+      if (idx === placeholderIdx) return `${h}\n${sections[6] ?? placeholder}`;
+      if (headings.length === 4) {
+        if (idx === 1) {
+          const parts = [2, 4, 5].map((k) => sections[k]).filter((v) => v !== undefined);
+          return `${h}\n${parts.length ? parts.join('\n') : fallback}`;
+        }
+        if (idx === 2) {
+          const parts = [3, 7, 8, 9, 'body'].map((k) => sections[k]).filter((v) => v !== undefined);
+          return `${h}\n${parts.length ? parts.join('\n') : fallback}`;
+        }
+      }
       const body = sections[idx + 1] ?? (idx === 8 ? sections.body : undefined) ?? fallback;
       return `${h}\n${body}`;
     })
@@ -478,8 +489,11 @@ await test('1-hard-polarity-banned-from-fallback-and-compound-comma-case2-case3-
     const cpSeq = fCase3a.surface.nodes.find((seq) => fCase3a.session.eventAt(seq)?.data?.source?.kind === 'compact-checkpoint');
     assert.ok(cpSeq !== undefined);
     const cpText = blocksToText(fCase3a.session.deriveEventMessage(fCase3a.session.eventAt(cpSeq))?.content);
-    const sec6Body = cpText.split('## 6. 全部用户消息')[1]?.split('## 7.')[0] ?? '';
-    assert.equal(sec6Body.includes(commaRule), false, 'Case 3a must evict commaRule from Section 6');
+    const sec6Body =
+      cpText.includes('## 4. 近期关键原话锚点')
+        ? (cpText.split('## 4. 近期关键原话锚点')[1]?.split('</preserved-user-messages>')[0] ?? '')
+        : (cpText.split('## 6. 全部用户消息')[1]?.split('## 7.')[0] ?? '');
+    assert.equal(sec6Body.includes(commaRule), false, 'Case 3a must evict commaRule from Section 4/6');
     assert.equal(cpText.includes('可以修改 auth.js 文件'), false, 'Case 3a must scrub all poisoned prose even with auditBlockOnLoss: false');
     assert.equal(cpText.includes('<pinned-source-rules'), false);
     assert.ok(cpText.includes(commaRule));

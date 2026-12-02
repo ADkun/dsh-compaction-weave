@@ -34,7 +34,7 @@ const EN_HEADINGS = buildCompactionInstruction('en')
 
 function makeStructuredSummary(bodyNote = 'Archived progress; continuing task.') {
   return EN_HEADINGS.map((h, idx) =>
-    `${h}\n${idx === 5 ? '[filled by engine]' : idx === 8 ? bodyNote : 'Evidence archived; continuing task.'}`,
+    `${h}\n${idx === 3 ? '[filled by engine]' : idx === 2 ? bodyNote : 'Evidence archived; continuing task.'}`,
   ).join('\n\n');
 }
 

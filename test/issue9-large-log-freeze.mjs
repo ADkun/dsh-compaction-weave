@@ -866,7 +866,7 @@ await test('engine-secondary-compaction-63k-with-stage-trace-and-precheck', asyn
       'Keep integer cents.',
     ].join(' ');
     const llmSummary = headings
-      .map((h, i) => `${h}\n${i === 2 ? keptConstraints : i === 5 ? '[filled by engine]' : i === 8 ? 'Next: continue.' : 'Summary ok.'}`)
+      .map((h, i) => `${h}\n${i === 1 ? keptConstraints : i === 3 ? '[filled by engine]' : i === 2 ? 'Next: continue.' : 'Summary ok.'}`)
       .join('\n\n');
 
     const tracePath = join(root, 'stage-trace.jsonl');

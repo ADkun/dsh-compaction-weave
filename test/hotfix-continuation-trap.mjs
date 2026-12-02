@@ -30,7 +30,7 @@ const HEADINGS = buildCompactionInstruction('en')
 
 function makeSummary(note = 'Preserve strict integer cents.') {
   return HEADINGS.map((h, i) => {
-    if (i === 5) return `${h}\n[filled by engine]`;
+    if (i === 3) return `${h}\n[filled by engine]`;
     return `${h}\n${note}`;
   }).join('\n\n');
 }

@@ -54,9 +54,10 @@ function validSummaryText(extra = 'Maintain strict accuracy.') {
   const headings = buildCompactionInstruction('en')
     .split('\n')
     .filter((l) => /^## [1-9]\./.test(l));
+  const placeholderIdx = headings.length === 4 ? 3 : 5;
   return headings
     .map((h, i) => {
-      if (i === 5) return `${h}\n[filled by engine]`;
+      if (i === placeholderIdx) return `${h}\n[filled by engine]`;
       if (i === 0) return `${h}\n${extra}`;
       return `${h}\nVerified concise summary details.`;
     })

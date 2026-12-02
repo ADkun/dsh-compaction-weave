@@ -252,19 +252,19 @@ await test('sanitizeFocusInstruction, buildCompactionInstruction, and buildSumma
   assert.equal(sanitizeFocusInstruction('  keep\r\n\tSQL\x00   migrations\x1fexact  '), 'keep SQL migrationsexact');
   assert.equal(sanitizeFocusInstruction('x'.repeat(600)).length, 500);
 
-  // Preserve v0.4.2 PR #3 Section 6 heading preservation instructions and byte-for-byte invariance when focus is omitted.
+  // Preserve v0.8.0 Section 4 heading preservation instructions and byte-for-byte invariance when focus is omitted.
   const baseEn = buildCompactionInstruction('en');
-  assert.ok(baseEn.includes('keep heading "## 6. All User Messages" unchanged'));
-  assert.ok(baseEn.includes('engine inserts recent originals'));
-  assert.equal((baseEn.match(/^## [1-9]\./gm) || []).length, 9);
+  assert.ok(baseEn.includes('keep heading "## 4. Verbatim User Anchors" unchanged'));
+  assert.ok(baseEn.includes('engine inserts recent verbatim anchors'));
+  assert.equal((baseEn.match(/^## [1-9]\./gm) || []).length, 4);
   assert.equal(buildCompactionInstruction('en', {}), baseEn);
   assert.equal(buildCompactionInstruction('en', { focusInstruction: '' }), baseEn);
   assert.equal(buildCompactionInstruction('en', { focusInstruction: null }), baseEn);
   assert.equal(buildCompactionInstruction('en', { focusInstruction: ' \n\t\x00 ' }), baseEn);
 
   const baseZh = buildCompactionInstruction('zh');
-  assert.ok(baseZh.includes('标题必须原样保留「## 6. 全部用户消息」'));
-  assert.equal((baseZh.match(/^## [1-9]\./gm) || []).length, 9);
+  assert.ok(baseZh.includes('标题必须原样保留「## 4. 近期关键原话锚点」'));
+  assert.equal((baseZh.match(/^## [1-9]\./gm) || []).length, 4);
   assert.equal(buildCompactionInstruction('zh', { focusInstruction: '   ' }), baseZh);
 
   const basePrev = buildCompactionInstruction('en', { previousSummary: 'PRIOR' });

@@ -62,7 +62,7 @@ await test('cache-falls-back-on-explicit-revision',()=>{const f=cached();f.add('
 await test('cache-falls-back-on-cancellation',()=>{const f=cached();f.add('user','Cancel Do not delete records.');assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,f.policy),null);});
 await test('cache-respects-checkpoint-count-limit',()=>{const f=cached();assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,{...f.policy,cacheMaxCheckpoints:1}),null);});
 await test('cache-can-be-disabled',()=>{const f=cached();assert.equal(selectCachePreservingRange(f.session,f.measure(),5000,{...f.policy,cachePreservePrefix:false}),null);});
-await test('cache-leaves-pressure-capacity-policy-unchanged',()=>{const c=resolveConfig({thresholdRatio:.8,minimumReductionRatio:.3}).config;assert.equal(c.thresholdRatio,.8);assert.equal(c.minimumReductionRatio,.3);assert.equal(c.auditBlockOnLoss,true);assert.equal(c.preserveRecentUserTokens,4096);});
+await test('cache-leaves-pressure-capacity-policy-unchanged',()=>{const c=resolveConfig({thresholdRatio:.8,minimumReductionRatio:.3}).config;assert.equal(c.thresholdRatio,.8);assert.equal(c.minimumReductionRatio,.3);assert.equal(c.auditBlockOnLoss,true);assert.equal(c.preserveRecentUserTokens,600);assert.equal(c.preserveRecentMessages,4);});
 await test('legacy-local-projection-does-not-rescan-unrelated-history',()=>{
  const f=legacy(),eventAt=f.session.eventAt;let unrelated=0;f.session.eventAt=seq=>{if(seq!==0&&seq!==f.seq&&seq!==f.cp)unrelated++;return eventAt(seq);};
  assert.equal(collectInstructionMessages(f.session,f.surface.nodes)[0].text,f.projection);assert.equal(unrelated,0);

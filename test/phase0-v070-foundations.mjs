@@ -47,7 +47,7 @@ const HEADINGS_EN = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function validSummaryEn(notes = 'Archived engineering notes.', userBody = '[filled by engine]') {
-  return HEADINGS_EN.map((heading, idx) => `${heading}\n${idx === 5 ? userBody : notes}`).join('\n\n');
+  return HEADINGS_EN.map((heading, idx) => `${heading}\n${idx === 3 ? userBody : notes}`).join('\n\n');
 }
 
 function deferred() {

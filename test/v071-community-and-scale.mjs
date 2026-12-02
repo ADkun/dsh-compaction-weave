@@ -76,9 +76,21 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function makeStructuredSummary(sections = {}) {
+  const placeholderIdx = EN_HEADINGS.length === 4 ? 3 : 5;
   return EN_HEADINGS.map((h, idx) => {
-    if (idx === 5) return `${h}\n[filled by engine]`;
-    return `${h}\n${sections[idx + 1] ?? 'Cleanly preserved historical details.'}`;
+    if (idx === placeholderIdx) return `${h}\n[filled by engine]`;
+    if (EN_HEADINGS.length === 4) {
+      if (idx === 1) {
+        const parts = [2, 4, 5].map((k) => sections[k]).filter((v) => v !== undefined);
+        return `${h}\n${parts.length ? parts.join('\n') : 'Cleanly preserved historical details.'}`;
+      }
+      if (idx === 2) {
+        const parts = [3, 7, 8, 9].map((k) => sections[k]).filter((v) => v !== undefined);
+        return `${h}\n${parts.length ? parts.join('\n') : 'Cleanly preserved historical details.'}`;
+      }
+    }
+    const body = sections[idx + 1] ?? 'Cleanly preserved historical details.';
+    return `${h}\n${body}`;
   }).join('\n\n');
 }
 
@@ -361,21 +373,23 @@ await test('m5-issue26-p2-4-nothing-to-compact-and-nonblocking-guards', async ()
         windowFallback: 128000,
         archiveEnabled: true,
         auditEnabled: false,
+        preserveRecentUserTokens: 4096,
       }).config,
     );
 
-    // Already compacted minimal surface (~5.5k tokens of required user constraints + tiny reply)
-    const bigReq = Array.from(
-      { length: 70 },
-      (_, idx) => `必须严格遵守第 ${idx + 1} 号生产接口契约与校验规则，禁止绕过或删除。`,
-    ).join('\n');
+    // Already compacted minimal surface (required user constraints kept verbatim + tiny reply)
+    const makeRuleChunk = (start) =>
+      Array.from(
+        { length: 12 },
+        (_, idx) => `必须严格遵守第 ${start + idx} 号生产接口契约与校验规则，禁止绕过或删除。`,
+      ).join('\n');
     const sess = makeFakeSession('s-ntc', root, [
       {
         seq: 0,
         type: 'user/message',
         data: {
           role: 'user',
-          content: [{ type: 'text', text: bigReq }],
+          content: [{ type: 'text', text: makeRuleChunk(1) }],
         },
       },
       {
@@ -383,11 +397,35 @@ await test('m5-issue26-p2-4-nothing-to-compact-and-nonblocking-guards', async ()
         type: 'assistant/message',
         data: {
           role: 'assistant',
-          content: [{ type: 'text', text: 'Acknowledged.' }],
+          content: [{ type: 'text', text: 'Ack-1.' }],
         },
       },
       {
         seq: 2,
+        type: 'user/message',
+        data: {
+          role: 'user',
+          content: [{ type: 'text', text: makeRuleChunk(20) }],
+        },
+      },
+      {
+        seq: 3,
+        type: 'assistant/message',
+        data: {
+          role: 'assistant',
+          content: [{ type: 'text', text: 'Ack-2.' }],
+        },
+      },
+      {
+        seq: 4,
+        type: 'user/message',
+        data: {
+          role: 'user',
+          content: [{ type: 'text', text: makeRuleChunk(40) }],
+        },
+      },
+      {
+        seq: 5,
         type: 'user/message',
         data: {
           role: 'user',

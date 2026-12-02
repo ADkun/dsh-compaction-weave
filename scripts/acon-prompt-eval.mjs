@@ -86,7 +86,7 @@ function validateAttemptDraft(rawText, ctx) {
 
   const materialized = materializeUserMessageSection(deduplicateNotes(rawText, preserved), preserved, language);
   const compiled = validateSummaryStructure(materialized, { language });
-  const listed = validateUserMessageSection(compiled.userSectionBody, preserved);
+  const listed = validateUserMessageSection(compiled.userSectionBody, preserved, { userSectionNumber: compiled.userSectionNumber });
   if (!listed.ok) {
     return { ok: false, code: listed.code ?? 'USER_SECTION_INVALID', text: materialized, audit: null, provenanceCount: 0, retired: false, progressConflict: false };
   }
@@ -419,8 +419,24 @@ const HEADINGS_ZH = buildCompactionInstruction('zh').split('\n').filter((l) => /
 
 function renderNineSectionSummary(lang, bodyByIndex) {
   const headings = lang === 'zh' ? HEADINGS_ZH : HEADINGS_EN;
+  const placeholder = lang === 'zh' ? '[由引擎填充]' : '[filled by engine]';
+  const defaultNote = lang === 'zh' ? '已记录背景信息。' : 'Archived context recorded.';
   return headings
-    .map((h, i) => `${h}\n${bodyByIndex[i] ?? (i === 5 ? (lang === 'zh' ? '[由引擎填充]' : '[filled by engine]') : (lang === 'zh' ? '已记录背景信息。' : 'Archived context recorded.'))}`)
+    .map((h, i) => {
+      if (headings.length === 4) {
+        if (i === 3) return `${h}\n${bodyByIndex[3] ?? bodyByIndex[5] ?? placeholder}`;
+        if (i === 1) {
+          const parts = [1, 2, 3, 4, 6].map((k) => bodyByIndex[k]).filter(Boolean);
+          return `${h}\n${parts.length ? parts.join('\n') : defaultNote}`;
+        }
+        if (i === 2) {
+          const parts = [7, 8].map((k) => bodyByIndex[k]).filter(Boolean);
+          return `${h}\n${parts.length ? parts.join('\n') : defaultNote}`;
+        }
+        return `${h}\n${bodyByIndex[0] ?? defaultNote}`;
+      }
+      return `${h}\n${bodyByIndex[i] ?? (i === 5 ? placeholder : defaultNote)}`;
+    })
     .join('\n\n');
 }
 

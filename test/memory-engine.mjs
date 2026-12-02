@@ -19,7 +19,7 @@ async function fixture(extra={},response=NOTES){
  return {root,engine,session,events,surface,add,agent,run,request,calls};
 }
 
-const NINE=['Primary Request and Intent','Key Technical Concepts','Files and Code Sections','Errors and Fixes','Problem Solving','All User Messages','Pending Tasks','Work Completed','Context for Continuing Work'].map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Repair compaction with archived evidence.':i===5?'[filled by engine]':i===8?'Do not delete records.':'Evidence remains archived; runtime verification is pending.'}`).join('\n\n');
+const NINE=['Active Constraints and Parameters','Verified State and Artifacts','Decisions, Open Issues and Next','Verbatim User Anchors'].map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Repair compaction with archived evidence.':i===3?'[filled by engine]':i===2?'Do not delete records.':'Evidence remains archived; runtime verification is pending.'}`).join('\n\n');
 async function empty(extra={},response=NINE){const f=await fixture({language:'en',...extra},response);f.events.splice(1);f.surface.nodes.splice(1);return f;}
 const compact=f=>f.engine._compactRegionCore(f.surface.nodes[1],f.surface.nodes.at(-1),f.agent,new AbortController().signal,{manual:true,policy:f.engine.config});
 await test('ten-generations-keep-requirement-archive-and-one-current-checkpoint',async()=>{

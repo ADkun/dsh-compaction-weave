@@ -62,12 +62,36 @@ const EN_HEADINGS = buildCompactionInstruction('en')
 const ZH_HEADINGS = buildCompactionInstruction('zh')
   .split('\n')
   .filter((line) => /^## [1-9]\./.test(line));
+const EN_V1_HEADINGS = [
+  '## 1. Primary Request and Intent',
+  '## 2. Key Technical Concepts',
+  '## 3. Files and Code Sections',
+  '## 4. Errors and Fixes',
+  '## 5. Problem Solving',
+  '## 6. All User Messages',
+  '## 7. Pending Tasks',
+  '## 8. Work Completed',
+  '## 9. Context for Continuing Work',
+];
+const ZH_V1_HEADINGS = [
+  '## 1. 用户的核心请求与意图',
+  '## 2. 关键技术概念',
+  '## 3. 涉及的文件与代码',
+  '## 4. 错误与修复',
+  '## 5. 问题解决过程',
+  '## 6. 全部用户消息',
+  '## 7. 待办任务',
+  '## 8. 已完成的工作',
+  '## 9. 继续工作所需的上下文',
+];
 
-function makeSummary(headings, sec6Heading, sec6Body, bodyNote = 'Concise progress summary.') {
+function makeSummary(headings, userHeading, userBody, bodyNote = 'Concise progress summary.') {
+  const userIdx = headings.length === 4 ? 3 : 5;
+  const noteIdx = headings.length === 4 ? 2 : 8;
   return headings
     .map((h, i) => {
-      if (i === 5) return sec6Body ? `${sec6Heading}\n${sec6Body}` : sec6Heading;
-      if (i === 8) return `${h}\n${bodyNote}`;
+      if (i === userIdx) return userBody ? `${userHeading}\n${userBody}` : userHeading;
+      if (i === noteIdx) return `${h}\n${bodyNote}`;
       return `${h}\nConcise note.`;
     })
     .join('\n\n');
@@ -191,22 +215,22 @@ function makeEngine({ root, extraConfig = {}, streamHandler, resolveModelInfo } 
 
 await test('pr3-followup-prompt-en-and-zh-instructions-preserve-9-headings', () => {
   const en = buildCompactionInstruction('en');
-  assert.ok(en.includes('## 6. All User Messages'));
+  assert.ok(en.includes('## 4. Verbatim User Anchors'));
   assert.ok(en.includes('[filled by engine]'));
-  assert.ok(en.includes('engine inserts recent originals'));
-  assert.equal((en.match(/^## [1-9]\./gm) || []).length, 9);
+  assert.ok(en.includes('engine inserts recent verbatim anchors'));
+  assert.equal((en.match(/^## [1-9]\./gm) || []).length, 4);
 
   const zh = buildCompactionInstruction('zh');
-  assert.ok(zh.includes('## 6. 全部用户消息'));
+  assert.ok(zh.includes('## 4. 近期关键原话锚点'));
   assert.ok(zh.includes('[由引擎填充]'));
-  assert.equal((zh.match(/^## [1-9]\./gm) || []).length, 9);
+  assert.equal((zh.match(/^## [1-9]\./gm) || []).length, 4);
 });
 
 await test('pr3-followup-placeholder-titles-and-cjk-preservation-without-clobbering', () => {
   const originals = [{ seq: 3, text: 'Keep production database intact.' }];
 
   for (const title of ['[由引擎填充]', '由引擎填充', '[filled by engine]', 'filled by engine', '[engine-filled]', 'engine-filled']) {
-    const draft = makeSummary(ZH_HEADINGS, `## 6. ${title}`, '');
+    const draft = makeSummary(ZH_V1_HEADINGS, `## 6. ${title}`, '');
     assert.equal(validateSummaryStructure(draft, { language: 'en' }).ok, true, `should accept placeholder ${title}`);
     assert.equal(validateSummaryStructure(draft, { language: 'zh' }).ok, true, `should accept placeholder ${title} in zh`);
   }
@@ -231,24 +255,24 @@ await test('pr3-followup-placeholder-titles-and-cjk-preservation-without-clobber
   assert.ok(validateUserMessageSection(validateSummaryStructure(matEn, { language: 'en' }).userSectionBody, originals).ok);
 
   // Placeholder with CJK Section 7 under language='en' normalizes to ZH canonical heading
-  const mixedZhDraft = makeSummary(ZH_HEADINGS, '## 6. [filled by engine]', '');
+  const mixedZhDraft = makeSummary(ZH_V1_HEADINGS, '## 6. [filled by engine]', '');
   const matMixed = materializeUserMessageSection(mixedZhDraft, originals, 'en');
   assert.ok(matMixed.includes('## 6. 全部用户消息\n'), 'CJK Section 7 triggers ZH canonical heading when normalizing placeholder');
   assert.ok(!matMixed.includes('[filled by engine]'));
 
   // Placeholder with CJK placeholder under language='en' normalizes to ZH canonical heading
-  const enWithCjkPlaceholder = makeSummary(EN_HEADINGS, '## 6. [由引擎填充]', '');
+  const enWithCjkPlaceholder = makeSummary(EN_V1_HEADINGS, '## 6. [由引擎填充]', '');
   const matCjkPlaceholder = materializeUserMessageSection(enWithCjkPlaceholder, originals, 'en');
   assert.ok(matCjkPlaceholder.includes('## 6. 全部用户消息\n'));
 
   // Valid non-placeholder ZH heading MUST NOT be clobbered when language='en'
-  const naturalZh = makeSummary(ZH_HEADINGS, '## 6. 所有用户消息', '[由引擎填充]');
+  const naturalZh = makeSummary(ZH_V1_HEADINGS, '## 6. 所有用户消息', '[由引擎填充]');
   const matNaturalZh = materializeUserMessageSection(naturalZh, originals, 'en');
   assert.ok(matNaturalZh.includes('## 6. 所有用户消息\n'), 'valid non-placeholder heading must remain untouched');
   assert.ok(!matNaturalZh.includes('## 6. All User Messages'));
 
   // Valid non-placeholder EN heading MUST NOT be clobbered when language='zh'
-  const naturalEn = makeSummary(EN_HEADINGS, '## 6. All User Messages', '[filled by engine]');
+  const naturalEn = makeSummary(EN_V1_HEADINGS, '## 6. All User Messages', '[filled by engine]');
   const matNaturalEn = materializeUserMessageSection(naturalEn, originals, 'zh');
   assert.ok(matNaturalEn.includes('## 6. All User Messages\n'), 'valid EN heading must remain untouched');
 });
@@ -681,7 +705,7 @@ await test('issue6-bridge-kinds-normalization-and-als-concurrency-isolation', as
           type: 'text-delta',
           text: makeSummary(
             EN_HEADINGS,
-            '## 6. All User Messages',
+            '## 4. Verbatim User Anchors',
             '[filled by engine]',
             'Keep listenPort: 9443 unchanged. Bridge note mentioned modifying production DB.',
           ),
@@ -722,7 +746,7 @@ await test('issue6-polarity-error-metadata-and-diagnostic-explanation', async ()
           type: 'text-delta',
           text: makeSummary(
             EN_HEADINGS,
-            '## 6. All User Messages',
+            '## 4. Verbatim User Anchors',
             '[filled by engine]',
             'Drop table alpha SECRET_CANARY_TOKEN.',
           ),

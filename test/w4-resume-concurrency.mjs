@@ -35,7 +35,8 @@ const HEADINGS = buildCompactionInstruction('en')
   .filter((line) => /^## [1-9]\./.test(line));
 
 function makeValidSummary(note = 'Preserve strict integer cents.') {
-  return HEADINGS.map((h, i) => `${h}\n${i === 5 ? '[filled by engine]' : note}`).join('\n\n');
+  const placeholderIdx = HEADINGS.length === 4 ? 3 : 5;
+  return HEADINGS.map((h, i) => `${h}\n${i === placeholderIdx ? '[filled by engine]' : note}`).join('\n\n');
 }
 
 function makeValidContinuation(note = 'Preserve strict integer cents.') {

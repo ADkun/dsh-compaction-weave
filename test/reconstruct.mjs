@@ -5,7 +5,7 @@ import {buildCompactionInstruction} from '../lib/prompt.js';
 import {materializeUserMessageSection,validateSummaryStructure,validateUserMessageSection} from '../lib/validate.js';
 import {summarizeWithChain} from '../lib/summary.js';
 const headings=buildCompactionInstruction('en').split('\n').filter(x=>x.startsWith('## '));
-const frame=s=>headings.map((h,i)=>h+'\n'+(i===0?s:i===5?'[filled by engine]':'(none)')).join('\n\n');
+const frame=s=>headings.map((h,i)=>h+'\n'+(i===0?s:i===(headings.length===4?3:5)?'[filled by engine]':'(none)')).join('\n\n');
 const results=[];async function test(id,fn){try{await fn();results.push({id,pass:true});}catch(e){results.push({id,pass:false,error:e.message});}}
 for(const [id,source,candidate] of [
  ['polarity','不要改 profile。','改 profile。'],
