@@ -19,7 +19,13 @@
  * 3. Compound multi-clause provenance laundering, trailing companion & colloquial paraphrase/bare-verb attribution:
  *    - `test/issue8-provenance-narrowing.mjs` (`seq 5585` paren/outer-label/visibility prose guessing; kept `untrusted-channel-and-revoked-grants-remain-hard-blocked`, `progressive-non-qualifying`, `compound-split-laundering`)
  *    - `test/v060-hardening-regressions.mjs` (`P1-8-negated-revocation`, `review-P1-explicit-non-all-withdrawal`, `goal-round2-P1-4`, `goal-round2-codex-P2-4`, `goal-round3-P1-3`, Parts 2-4 of `goal-round3-codex-all-5`, Parts 1-3b of `goal-round3-codex-followup`)
- *    - `test/v060-audit-hardening.mjs` (`numEscalation`, `issue11Short`, `Review C1 validSeqFollow`, `P1-1 trail`, `1da260d P1-1 standalone colloquial cancel` & `P1-2 long-summary Disabling`)
+ *    - `test/v060-audit-hardening.mjs` (`numEscalation`, `issue11Short`, `Review C1 validSeqFollow`, `P1-1 trail`, `1da260d P1-1 standalone colloquial cancel` & `P1-2 long-summary Disabling`, plus `--host` V4 `禁止停用 TLS`/`不要启用 TLS` antonym pair replaced by deterministic `禁止删除生产数据库`/`删除生产数据库`)
+ * 4. Host integration free-prose NLP cases (`test/integration/independent.mjs` archived in Step 6 D/E):
+ *    - `Q05a` bare unlabeled prose coverage (`Output format: JSON` vs `'hello'`)
+ *    - `Q37` explicit condition clause stripping (`Only deploy release if tests pass` -> `Deploy release.`)
+ *    - `Q38` bare omitted-number prose (`30 days` -> `days.`)
+ *    - `Q46` >90-char long prohibition (`Do not delete ` + `production `.repeat(100))
+ *    - `audit-corpus.json` 7 removed NLP entries (`short-en`, `range`, `direction-en`, `direction-cn`, `double-negation`, `double-cn`, `exception`; while `short-cn`, `unit-en`, `unit-cn` remain active in `Q43`/`Q44`)
  */
 
 export const ARCHIVED_V080_STEP2_A1_CATEGORIES = [

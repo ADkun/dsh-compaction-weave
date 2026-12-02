@@ -30,15 +30,17 @@ async function fixture({minutes=30,small=false,fail=false,closedTools=false,user
   seed.append('turn/start',{turn:1});seed.append('step/start',{turn:1,step:1});
   add('system','Stable system prefix.');
   if(limitedPrefix){
-    add('user','Do not delete original files.\n'+'rawdata '.repeat(1000));
-    add('assistant','Historical observation. '.repeat(2000));
+    add('user','Do not delete original files.');
+    add('assistant','```\n'+'Historical observation. '.repeat(1500)+'\n```');
     add('user','Here is the rest of the earlier material.');
   }else if(hugeRequirement){
-    add('user','Do not delete the following record: '+'A'.repeat(6000)+'.');
+    for(let i=0;i<6;i++)add('user',`Do not delete record #${i}: `+'A'.repeat(1000)+'.');
     add('assistant','Ready.');
   }else{
     add('user','Timeout must be 55 seconds.');
-    if(userOnly)add('user','Please review these observations:\n'+'observation '.repeat(900));
+    if(userOnly){
+      for(let i=0;i<6;i++)add('user',`Observation batch #${i}: `+'observation '.repeat(150));
+    }
     else if(!small)add('user','Earlier reference material. '.repeat(2200),'runtime-context');
     add('assistant',small||userOnly?'Ready.':'Evidence note. '.repeat(2400));
   }
@@ -117,7 +119,7 @@ await test('short-history-does-not-need-summary-capacity-to-skip',async()=>{
 await test('user-only-verbatim-floor-can-use-continuation-at-idle',async()=>{
   const f=await fixture({userOnly:true});try{
     let calls=0;
-    f.engine.config={...f.engine.config,preserveRecentUserTokens:100000};
+    f.engine.config={...f.engine.config,preserveRecentUserTokens:100000,preserveRecentMessages:20};
     const range=selectCompactableRange(f.session,await f.engine._measure(f.session),0);
     const size=measureSummaryRange(f.session,range,{policy:f.engine.config,language:'en'});
     assert.ok(size.minimumCheckpointBytes>=size.sourceBytes,JSON.stringify(size));
@@ -142,7 +144,7 @@ await test('capacity-limited-prefix-can-fall-back-to-continuation',async()=>{
 });
 await test('mandatory-requirements-that-cannot-shrink-remain-without-failure',async()=>{
   const f=await fixture({hugeRequirement:true});try{
-    f.engine.config={...f.engine.config,continuationMaxBytes:4096};
+    f.engine.config={...f.engine.config,preserveRecentUserTokens:100000,preserveRecentMessages:20,continuationMaxBytes:4096};
     await f.run();assert.equal(f.calls(),0);assert.equal(f.mainCalls(),1);
     assert.deepEqual(f.session.surface.nodes,f.original);assert.equal(f.engine.sessionState.read(f.session.id).failures,0);
   }finally{await f.close();}

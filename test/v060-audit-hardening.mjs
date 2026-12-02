@@ -1102,18 +1102,37 @@ await test('v060-release-gate-p0-1-and-p1-4-5-6-7-real-section6-audit-regression
   const xmlTagOk = auditCompaction(wrapWithSection6('Keep <tag> formatting valid.', 'Keep <tag> formatting valid.'));
   assert.equal(xmlTagOk.lost.length, 0);
 
-  // Native DSH V4 Session Section-6 E2E verification when host runtime is mounted
+  // Native DSH V4 Session Section-4 (v2) E2E verification when host runtime is mounted
   if (process.env.DSH_TEST_NODE_MODULES) {
     const { Session } = await import(pathToFileURL(join(process.env.DSH_TEST_NODE_MODULES, '@deepseek-ai', 'dsh-session', 'lib', 'index.js')).href);
     const v4Sid = `v4-sec6-${randomUUID()}`;
     const sess = Session.create(v4Sid, undefined, { version: 4, id: v4Sid, createdAt: Date.now(), isSeeded: false });
-    sess.append('user/message', { id: randomUUID(), role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '禁止停用 TLS。' }] }, { surfaceOp: 'append' });
+    sess.append('user/message', { id: randomUUID(), role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '禁止删除生产数据库。' }] }, { surfaceOp: 'append' });
     const derived = sess.surface.nodes.map((seq) => {
       const m = sess.deriveEventMessage(sess.eventAt(seq));
-      return { seq, sourceKind: m?.source?.kind ?? 'user', text: '禁止停用 TLS。' };
+      return { seq, sourceKind: m?.source?.kind ?? 'user', text: '禁止删除生产数据库。' };
     });
-    const badSec6 = wrapWithSection6('不要启用 TLS。', '禁止停用 TLS。');
-    const res = auditCompaction({ userMessages: derived, summaryText: badSec6.summaryText, checkpointText: badSec6.checkpointText });
+    const badV2Summary = [
+      '## 1. Active Constraints and Parameters',
+      '- 删除生产数据库。',
+      '## 2. Verified State and Artifacts',
+      '- none',
+      '## 3. Decisions, Open Issues and Next',
+      '- none',
+      '## 4. Verbatim User Anchors',
+      '[filled by engine]',
+    ].join('\n');
+    const badV2Checkpoint = [
+      '## 1. Active Constraints and Parameters',
+      '- 删除生产数据库。',
+      '## 2. Verified State and Artifacts',
+      '- none',
+      '## 3. Decisions, Open Issues and Next',
+      '- none',
+      '## 4. Verbatim User Anchors',
+      '> 禁止删除生产数据库。',
+    ].join('\n');
+    const res = auditCompaction({ userMessages: derived, summaryText: badV2Summary, checkpointText: badV2Checkpoint });
     assert.ok(res.polarityFlips >= 1 && res.lost.some((x) => x.reason === 'polarity'));
   }
 });
