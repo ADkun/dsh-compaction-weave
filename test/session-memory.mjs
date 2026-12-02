@@ -1356,6 +1356,62 @@ await test('background-session-memory-surfaces-windowLookupFailure-on-failure-wi
   }
 });
 
+await test('background-prewarm-max-tokens-defaults-to-8192-and-respects-smaller-cap', async () => {
+  const root = await createTempRoot('weave-sm-max-tokens-');
+  try {
+    // 1. Without a smaller user cap, background pre-warm allows up to 8192 output tokens.
+    const fxDefault = makeFakeEngine(root, { configOverrides: { maxTokens: undefined } });
+    const mgrDefault = new SessionMemoryManager(fxDefault.engine);
+    const sDefault = makeSession({ reasoningEffort: 'high' });
+    sDefault.addSystem('System prompt.');
+    sDefault.addUser('Preserve invariants.');
+    sDefault.addAssistant('Detailed exploration output. '.repeat(600));
+    sDefault.addUser('Tail prompt.');
+
+    const schedDefault = await mgrDefault.maybeSchedule({
+      session: sDefault.session,
+      policy: {
+        sessionMemoryEnabled: true,
+        sessionMemoryMinTokens: 400,
+        sessionMemoryCooldownMs: 0,
+        retainTokens: 1,
+      },
+    });
+    assert.equal(schedDefault.scheduled, true);
+    const outDefault = await schedDefault.promise;
+    assert.equal(outDefault.ok, true);
+    assert.equal(fxDefault.calls.length, 1);
+    assert.equal(fxDefault.calls[0].maxTokens, 8192);
+
+    // 2. Explicit smaller user maxTokens (e.g. 4096) still caps background pre-warm output tokens.
+    const fxCapped = makeFakeEngine(root, { configOverrides: { maxTokens: 4096 } });
+    const mgrCapped = new SessionMemoryManager(fxCapped.engine);
+    const sCapped = makeSession({ reasoningEffort: 'high' });
+    sCapped.addSystem('System prompt.');
+    sCapped.addUser('Preserve invariants.');
+    sCapped.addAssistant('Detailed exploration output. '.repeat(600));
+    sCapped.addUser('Tail prompt.');
+
+    const schedCapped = await mgrCapped.maybeSchedule({
+      session: sCapped.session,
+      policy: {
+        sessionMemoryEnabled: true,
+        sessionMemoryMinTokens: 400,
+        sessionMemoryCooldownMs: 0,
+        retainTokens: 1,
+        maxTokens: 4096,
+      },
+    });
+    assert.equal(schedCapped.scheduled, true);
+    const outCapped = await schedCapped.promise;
+    assert.equal(outCapped.ok, true);
+    assert.equal(fxCapped.calls.length, 1);
+    assert.equal(fxCapped.calls[0].maxTokens, 4096);
+  } finally {
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
+});
+
 console.log(
   JSON.stringify(
     {
