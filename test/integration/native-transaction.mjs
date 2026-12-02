@@ -21,7 +21,7 @@ const persistence=await load('@deepseek-ai/dsh-session-persistence-jsonl/lib/ind
 const {evaluatePluginCompatibility}=await load('@deepseek-ai/dsh-app-boot/lib/index.js');
 const pkg=JSON.parse(fs.readFileSync(new URL('../../package.json',import.meta.url)));
 const results=[];
-const summary=['Primary Request and Intent','Key Technical Concepts','Files and Code Sections','Errors and Fixes','Problem Solving','All User Messages','Pending Tasks','Work Completed','Context for Continuing Work'].map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Continue the test task.':i===5?'[filled by engine]':'(none)'}`).join('\n\n');
+const summary=['Active Constraints and Parameters','Verified State and Artifacts','Decisions, Open Issues and Next','Verbatim User Anchors'].map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Continue the test task.':i===3?'[filled by engine]':'(none)'}`).join('\n\n');
 
 async function test(name,fn){
   try{await fn();results.push({name,pass:true});}
@@ -973,8 +973,8 @@ await test('native-transaction-zstd-phase-c-session-memory-reuse-prestep-and-reo
   try{
     const hooks=new Map();
     let llmCalls=0;
-    const smSummary=['Primary Request and Intent','Key Technical Concepts','Files and Code Sections','Errors and Fixes','Problem Solving','All User Messages','Pending Tasks','Work Completed','Context for Continuing Work']
-      .map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Preserve integer cents in all ledgers.':i===5?'[filled by engine]':i===8?'Keep integer cents in all ledgers and continue cleanly.':'(none)'}`).join('\n\n');
+    const smSummary=['Active Constraints and Parameters','Verified State and Artifacts','Decisions, Open Issues and Next','Verbatim User Anchors']
+      .map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Preserve integer cents in all ledgers.':i===3?'[filled by engine]':i===2?'Keep integer cents in all ledgers and continue cleanly.':'(none)'}`).join('\n\n');
     const phaseCCtx={
       on(name,fn){if(!hooks.has(name))hooks.set(name,[]);hooks.get(name).push(fn);return ()=>{};},
       provide(){},
@@ -1128,8 +1128,8 @@ await test('native-transaction-zstd-phase-c-expired-ttl-context-collapse-and-reo
   try{
     const hooks=new Map();
     let llmCalls=0;
-    const collapseSummary=['Primary Request and Intent','Key Technical Concepts','Files and Code Sections','Errors and Fixes','Problem Solving','All User Messages','Pending Tasks','Work Completed','Context for Continuing Work']
-      .map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Keep WAL checkpointing enabled.':i===5?'[filled by engine]':i===8?'Keep WAL checkpointing enabled and continue cleanly.':'(none)'}`).join('\n\n');
+    const collapseSummary=['Active Constraints and Parameters','Verified State and Artifacts','Decisions, Open Issues and Next','Verbatim User Anchors']
+      .map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Keep WAL checkpointing enabled.':i===3?'[filled by engine]':i===2?'Keep WAL checkpointing enabled and continue cleanly.':'(none)'}`).join('\n\n');
     const phaseCCtx={
       on(name,fn){if(!hooks.has(name))hooks.set(name,[]);hooks.get(name).push(fn);return ()=>{};},
       provide(){},

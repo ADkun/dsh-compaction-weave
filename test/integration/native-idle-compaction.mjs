@@ -20,7 +20,7 @@ const {Session,SessionStore}=await load('@deepseek-ai/dsh-session/lib/index.js')
 const persistence=await load('@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js');
 const results=[];
 async function test(name,fn){try{await fn();results.push({name,pass:true});}catch(error){results.push({name,pass:false,error:error.message,stack:error.stack});}}
-const summary=['Primary Request and Intent','Key Technical Concepts','Files and Code Sections','Errors and Fixes','Problem Solving','All User Messages','Pending Tasks','Work Completed','Context for Continuing Work'].map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Continue the test task.':i===5?'[filled by engine]':'(none)'}`).join('\n\n');
+const summary=['Active Constraints and Parameters','Verified State and Artifacts','Decisions, Open Issues and Next','Verbatim User Anchors'].map((h,i)=>`## ${i+1}. ${h}\n${i===0?'Continue the test task.':i===3?'[filled by engine]':'(none)'}`).join('\n\n');
 const message=(role,text,kind)=>({id:randomUUID(),role,source:{kind:kind??(role==='user'?'user':role==='system'?'system-prompt':'model'),...(role==='assistant'?{provider:'p',model:'m'}:{})},content:[{type:'text',text}]});
 
 async function fixture({minutes=30,small=false,fail=false,closedTools=false,userOnly=false,limitedPrefix=false,hugeRequirement=false,live=false}={}){

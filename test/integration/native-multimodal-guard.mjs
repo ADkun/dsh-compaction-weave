@@ -23,7 +23,7 @@ const EN_HEADINGS = buildCompactionInstruction('en')
   .split('\n')
   .filter((line) => /^## [1-9]\./.test(line));
 const summaryText = EN_HEADINGS.map((h, i) =>
-  `${h}\n${i === 0 ? 'Continue multimodal test.' : i === 5 ? '[filled by engine]' : 'Archived cleanly.'}`,
+  `${h}\n${i === 0 ? 'Continue multimodal test.' : i === 3 ? '[filled by engine]' : 'Archived cleanly.'}`,
 ).join('\n\n');
 
 const results = [];
