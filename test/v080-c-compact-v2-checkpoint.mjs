@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { auditCompaction } from '../lib/audit.js';
 import {
   CHECKPOINT_TEMPLATE_VERSION,
   compileAndValidateCheckpoint,
@@ -19,7 +20,10 @@ import {
   resolveMaxSingleQuoteTokens,
   resolvePreserveQuoteByteLimits,
 } from '../lib/config.js';
+import { planContinuationMemory } from '../lib/continuation.js';
 import { WeaveCompactionEngine } from '../lib/engine.js';
+import { __test as toolsTest } from '../lib/tools.js';
+import { collectWorkReport } from '../lib/work-report.js';
 import { boundMemoryQuotes, selectMemoryMessages } from '../lib/memory-policy.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import {
@@ -185,11 +189,15 @@ async function createHarness({ extraConfig = {}, windowTokens = 160000, streamHa
         resolveModelInfo: async () => ({ contextWindow: windowTokens, defaultMaxTokens: 8192 }),
         async *stream(opts) {
           calls.push(opts);
-          const outText =
+          const out =
             typeof streamHandler === 'function'
               ? await streamHandler(opts, calls.length)
               : makeV2Summary({}, 'en');
-          yield { type: 'text-delta', text: outText };
+          if (out && typeof out[Symbol.asyncIterator] === 'function') {
+            yield* out;
+            return;
+          }
+          yield { type: 'text-delta', text: out };
           yield { type: 'usage', usage: { inputTokens: 900, outputTokens: 220, totalTokens: 1120 } };
           yield { type: 'finish', kind: 'stop' };
         },
@@ -246,9 +254,9 @@ await test('group1-v2-contracts-and-en-zh-compact-section4-quotas', async () => 
   assert.equal(SUMMARY_TARGET_CHARS, 2000);
   assert.equal(INTERMEDIATE_SUMMARY_TARGET_CHARS, 1400);
   assert.equal(DEFAULT_CONFIG.preserveRecentMessages, 4);
-  assert.equal(DEFAULT_CONFIG.preserveRecentUserTokens, 600);
-  assert.equal(DEFAULT_PRESERVE_RECENT_MAX_BYTES, 4096);
-  assert.equal(DEFAULT_MAX_SINGLE_QUOTE_BYTES, 1536);
+  assert.equal(DEFAULT_CONFIG.preserveRecentUserTokens, 960);
+  assert.equal(DEFAULT_PRESERVE_RECENT_MAX_BYTES, 6144);
+  assert.equal(DEFAULT_MAX_SINGLE_QUOTE_BYTES, 2304);
 
   const enInstr = buildCompactionInstruction('en');
   const zhInstr = buildCompactionInstruction('zh');
@@ -276,8 +284,8 @@ await test('group1-v2-contracts-and-en-zh-compact-section4-quotas', async () => 
       h.addSystem(lang === 'zh' ? '系统指令' : 'System instruction');
       for (let i = 1; i <= 8; i += 1) {
         if (i === 5) {
-          // Oversized single message (>256 tok & >1536 B) must be skipped by Section 4 display
-          const bigNote = (lang === 'zh' ? `第${i}条超长规范内容需要截断排查细节。` : `Turn ${i} oversized specification payload detail block. `).repeat(42);
+          // Oversized single message (>384 tok & >2304 B) must be skipped by Section 4 display
+          const bigNote = (lang === 'zh' ? `第${i}条超长规范内容需要截断排查细节。` : `Turn ${i} oversized specification payload detail block. `).repeat(60);
           h.addUser(bigNote);
         } else {
           h.addUser(lang === 'zh' ? `用户第 ${i} 条简短要求：保持接口兼容-${i}。` : `Short user requirement ${i}: keep API contract-${i} intact.`);
@@ -306,15 +314,15 @@ await test('group1-v2-contracts-and-en-zh-compact-section4-quotas', async () => 
         const tok = approxTokens(itemText);
         totalBytes += bytes;
         totalTok += tok;
-        assert.ok(bytes <= DEFAULT_MAX_SINGLE_QUOTE_BYTES, `${lang}: item bytes ${bytes} > 1536`);
-        assert.ok(tok <= 256, `${lang}: item tokens ${tok} > 256`);
+        assert.ok(bytes <= DEFAULT_MAX_SINGLE_QUOTE_BYTES, `${lang}: item bytes ${bytes} > 2304`);
+        assert.ok(tok <= 384, `${lang}: item tokens ${tok} > 384`);
         assert.ok(cpText.includes(itemText), `${lang}: kept item must remain whole and verbatim`);
       }
       assert.ok(totalBytes <= DEFAULT_PRESERVE_RECENT_MAX_BYTES);
-      assert.ok(totalTok <= 600);
+      assert.ok(totalTok <= 960);
       assert.ok(approxTokens(cpText) < 2400, `${lang}: checkpoint tokens (${approxTokens(cpText)}) should stay compact (<2400)`);
       // Verify oversized turn 5 was not truncated into Section 4
-      assert.equal(kept.some((m) => approxTokens(m.text ?? blocksToText(m.blocks)) > 256), false);
+      assert.equal(kept.some((m) => approxTokens(m.text ?? blocksToText(m.blocks)) > 384), false);
 
       // Token reduction vs comparable v1 scaffold
       const cpSummaryInner = cpText.split('<compacted-summary>\n')[1]?.split('\n</compacted-summary>')[0] ?? cpText;
@@ -425,10 +433,10 @@ await test('group3-source-ledger-decoupled-from-section4-display-quotas', async 
 
     const sel = selectSessionMemory(h.session, spanSeqs, {
       maxMessages: 4,
-      maxTokens: 600,
-      maxBytes: 4096,
-      maxSingleQuoteTokens: 256,
-      maxSingleQuoteBytes: 1536,
+      maxTokens: 960,
+      maxBytes: 6144,
+      maxSingleQuoteTokens: 384,
+      maxSingleQuoteBytes: 2304,
       approxTokens,
     });
     assert.ok(sel.preserved.length <= 4, 'Section 4 display capped at 4');
@@ -575,7 +583,7 @@ await test('group5-empty-annex-omission-minimal-locator-and-explicit-overrides',
   assert.equal(minimalArchive, 'History archive: cmp-1 (seq 1-8).', 'minimal archive locator omits verbose boilerplate');
 
   const spec200k = resolveCompactSpec(DEFAULT_CONFIG, 200000, 8192);
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: DEFAULT_CONFIG, spec: spec200k }), 600);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: DEFAULT_CONFIG, spec: spec200k }), 960);
   const explicit = resolveConfig({ preserveRecentMessages: 10, preserveRecentUserTokens: 8192 }).config;
   assert.equal(explicit.preserveRecentMessages, 10);
   assert.equal(resolveEffectivePreserveUserTokens({ policy: explicit, spec: spec200k }), 8192);
@@ -603,7 +611,7 @@ await test('group5-empty-annex-omission-minimal-locator-and-explicit-overrides',
   const hNoArch = await createHarness({ extraConfig: { archiveEnabled: false } });
   try {
     hNoArch.addSystem('Sys');
-    hNoArch.addUser(`Keep huge specification unarchived: ${'alpha '.repeat(400)}`);
+    hNoArch.addUser(`Keep huge specification unarchived: ${'alpha '.repeat(800)}`);
     hNoArch.addAssistant('Output '.repeat(80));
     hNoArch.addUser('Continue.');
     hNoArch.addAssistant('More output '.repeat(80));
@@ -617,6 +625,211 @@ await test('group5-empty-annex-omission-minimal-locator-and-explicit-overrides',
   } finally {
     await hNoArch.cleanup();
   }
+});
+
+// ── Test 6: C-fix regression — EMPTY_SUMMARY thinking starvation & pressure deferral ──
+
+await test('c-fix-empty-summary-starvation-jumps-to-none-and-defers-below-budget', async () => {
+  const effortsObserved = [];
+  const hJump = await createHarness({
+    extraConfig: { summaryRetryCount: 2, summaryReasoningEffort: 'high' },
+    streamHandler: async function* (req) {
+      effortsObserved.push(req.reasoningEffort);
+      if (effortsObserved.length === 1) {
+        yield { type: 'reasoning-delta', text: 'internal chain of thought ' };
+        yield { type: 'finish', kind: 'stop', usage: { inputTokens: 100, outputTokens: 6400, reasoningTokens: 6400 } };
+        return;
+      }
+      yield { type: 'text-delta', text: makeV2Summary({ 1: 'Keep WAL durability enabled.' }, 'en') };
+      yield { type: 'finish', kind: 'stop', usage: { inputTokens: 100, outputTokens: 80 } };
+    },
+  });
+  try {
+    hJump.addSystem('Sys');
+    hJump.addUser('Keep WAL durability enabled.');
+    hJump.addAssistant('Execution output log '.repeat(80));
+    hJump.addUser('Proceed.');
+    hJump.addAssistant('Execution output log '.repeat(80));
+    const committed = await hJump.engine.compactNow(hJump.agent, new AbortController().signal);
+    assert.ok(committed);
+    assert.deepEqual(effortsObserved, ['high', 'none']);
+  } finally {
+    await hJump.cleanup();
+  }
+
+  const deferEfforts = [];
+  const hDefer = await createHarness({
+    windowTokens: 20000,
+    extraConfig: {
+      summaryRetryCount: 1,
+      summaryReasoningEffort: 'medium',
+      continuationEnabled: false,
+      thresholdRatio: 0.4,
+      retainTokens: null,
+      retainRatio: 0.1,
+    },
+    streamHandler: async function* (req) {
+      deferEfforts.push(req.reasoningEffort);
+      yield { type: 'reasoning-delta', text: 'thinking consumed budget' };
+      yield { type: 'finish', kind: 'stop', usage: { inputTokens: 120, outputTokens: 4096, reasoningTokens: 4096 } };
+    },
+  });
+  try {
+    hDefer.addSystem('Sys');
+    hDefer.addUser('Keep strict audit trail.');
+    for (let i = 0; i < 6; i += 1) {
+      hDefer.addAssistant('Diagnostic execution output chunk '.repeat(180));
+      hDefer.addUser(`Step ${i}`);
+    }
+    const meas = await hDefer.engine._measure(hDefer.session);
+    const spec = resolveCompactSpec(hDefer.engine.config, 20000, 8192);
+    assert.ok(meas.totalTokens >= spec.thresholdTokens && meas.totalTokens < spec.messageBudgetTokens);
+
+    hDefer.session.append('turn/start', { turn: 1 });
+    const res = await hDefer.engine.compactIfNeeded(hDefer.agent, 'pressure', new AbortController().signal);
+    hDefer.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } });
+    assert.equal(res?.deferred, true, 'all-empty retries below messageBudgetTokens must defer non-fatally');
+    assert.equal(res?.reasonCode, 'EMPTY_SUMMARY');
+    assert.deepEqual(deferEfforts, ['medium', 'none']);
+  } finally {
+    await hDefer.cleanup();
+  }
+});
+
+// ── Test 7: C-fix regression — tools multi-query relevance priority, chronological order & clean 0-hit ──
+
+await test('c-fix-tools-multiquery-relevance-chronological-order-and-clean-zero-hit', async () => {
+  const { runTool } = toolsTest;
+  const searchOpts = [];
+  const store = {
+    search: async (_sid, q, opts = {}) => {
+      searchOpts.push({ q, includeScores: opts.includeScores });
+      const bigBody = (tag) => `${tag}: ${'padding detail '.repeat(260)}`;
+      if (q === 'alpha') {
+        return {
+          hits: [
+            { compactionId: 'cmp-1', seq: 2, role: 'assistant', score: 0.4, excerpt: bigBody('alpha-low-seq2') },
+            { compactionId: 'cmp-1', seq: 50, role: 'user', score: 9.8, excerpt: 'alpha-high-seq50 exact answer' },
+          ],
+          unreadable: [],
+        };
+      }
+      if (q === 'beta') {
+        return {
+          hits: [
+            { compactionId: 'cmp-1', seq: 5, role: 'assistant', score: 0.3, excerpt: bigBody('beta-low-seq5') },
+            { compactionId: 'cmp-1', seq: 30, role: 'user', score: 9.5, excerpt: 'beta-high-seq30 exact answer' },
+          ],
+          unreadable: [],
+        };
+      }
+      return { hits: [], unreadable: [] };
+    },
+  };
+  const session = { id: 'sess-c-fix-tools', surface: { replaceGeneration: 1 }, events: [] };
+  const multiOut = await runTool(
+    'history_search',
+    store,
+    { queries: ['alpha', 'beta'], limit: 10 },
+    { session },
+  );
+  assert.equal(searchOpts.every((o) => o.includeScores === true), true, 'multi-query must request scores');
+  assert.ok(multiOut.includes('seq=30'), 'high-score hit for beta (seq=30) must win tight budget');
+  assert.ok(multiOut.includes('seq=50'), 'high-score hit for alpha (seq=50) must win tight budget');
+  const pos30 = multiOut.indexOf('seq=30');
+  const pos50 = multiOut.indexOf('seq=50');
+  assert.ok(pos30 >= 0 && pos50 > pos30, 'selected hits must be rendered in chronological seq order');
+
+  const cleanZero = await runTool('history_search', store, { query: 'no_such_term_xyz' }, { session });
+  assert.equal(
+    cleanZero,
+    'No literal match for "no_such_term_xyz" (not proof it was never mentioned; retry with queries: [...] combining entity/person names, specific terms, or synonyms).',
+  );
+});
+
+// ── Test 8: C-fix regression — 8K small-window CONTINUATION_TOO_LARGE adaptive strip & deferral ──
+
+await test('c-fix-8k-continuation-workreport-strip-and-deferral-vs-hardwall', async () => {
+  const f = await createHarness({
+    windowTokens: 8192,
+    extraConfig: { preserveRecentMessages: 1, preserveRecentUserTokens: 64 },
+  });
+  try {
+    f.addSystem('Sys');
+    f.addUser('Keep API backward compatibility.');
+    // Keep report under 3072 B so collectWorkReport returns full report (not omitted ref)
+    f.addAssistant(`已完成报告，下一步继续验证。\n${'detail '.repeat(240)}`);
+    f.addUser('Continue.');
+    const report = collectWorkReport(f.session, f.surface.nodes);
+    assert.ok(report && !report.omitted && report.text.length > 1200, 'workReport must be non-omitted and substantial');
+    const preserved = [{ seq: 1, text: 'Keep API backward compatibility and strict schema validation. '.repeat(36) }];
+    const policy = resolveConfig({ continuationMemoryBytes: 12288 }).config;
+
+    const noReportPlan = planContinuationMemory(preserved, policy, { workReport: null });
+    const withReportPlan = planContinuationMemory(preserved, policy, { workReport: report });
+    const noReportBaseTok = approxTokens(noReportPlan.base);
+    const withReportBaseTok = approxTokens(withReportPlan.base);
+    assert.ok(withReportBaseTok > noReportBaseTok + 250);
+
+    // Budget in (1024..8K range) where workReport causes CONTINUATION_TOO_LARGE but stripping workReport leaves >= minMemoryBytes
+    const tinyBudgetTokens = Math.max(1150, Math.min(noReportBaseTok + 480, withReportBaseTok + 150));
+    assert.ok(tinyBudgetTokens > 1024 && tinyBudgetTokens > noReportBaseTok + 360);
+    assert.ok(tinyBudgetTokens < withReportBaseTok + 256);
+
+    const strippedPlan = planContinuationMemory(preserved, policy, {
+      budgetTokens: tinyBudgetTokens,
+      workReport: report,
+    });
+    assert.equal(strippedPlan.workReportOmitted, true, 'optional workReport must be stripped before CONTINUATION_TOO_LARGE');
+    assert.ok(strippedPlan.memoryLimit >= 512 && strippedPlan.memoryLimit < 2048);
+
+    // Even smaller budget (>1024 but < base + 512) throws CONTINUATION_TOO_LARGE after stripping workReport
+    assert.throws(
+      () => planContinuationMemory(preserved, policy, { budgetTokens: 1100, workReport: report }),
+      (err) => err?.code === 'CONTINUATION_TOO_LARGE',
+    );
+
+    // Unshrinkable preserved requirements exceeding continuationMaxBytes still throw CONTINUATION_REQUIREMENTS_TOO_LARGE
+    const hugePreserved = [{ seq: 1, text: 'Strict rule '.repeat(12000) }];
+    assert.throws(
+      () => planContinuationMemory(hugePreserved, policy, { budgetTokens: 32000, workReport: report }),
+      (err) => err?.code === 'CONTINUATION_REQUIREMENTS_TOO_LARGE',
+    );
+  } finally {
+    await f.cleanup();
+  }
+
+  // Deferral contract: CONTINUATION_TOO_LARGE is deferrable below messageBudgetTokens,
+  // whereas CONTINUATION_REQUIREMENTS_TOO_LARGE remains strictly non-deferrable.
+  const { resolveDeferralReasonCode } = await import('../lib/engine/fallback-guards.js');
+  assert.equal(
+    resolveDeferralReasonCode(Object.assign(new Error('too large'), { code: 'CONTINUATION_TOO_LARGE' })),
+    'CONTINUATION_TOO_LARGE',
+  );
+  assert.equal(
+    resolveDeferralReasonCode(Object.assign(new Error('req too large'), { code: 'CONTINUATION_REQUIREMENTS_TOO_LARGE' })),
+    null,
+    'CONTINUATION_REQUIREMENTS_TOO_LARGE must remain strictly non-deferrable',
+  );
+});
+
+// ── Test 9: C-fix regression — polarity ACTION_VERB_FAMILIES word boundary & semicolon split ──
+
+await test('c-fix-polarity-word-boundary-and-semicolon-split-b10-airline7', () => {
+  // B10/airline:7: must not false-trigger polarity flip across semicolon-split independent clause or substring 'rm' in 'confirm'
+  const b10Pass = auditCompaction({
+    userMessages: [{ seq: 1, text: 'Always confirms the facts before offering compensation.' }],
+    summaryText: 'Do not offer compensation unless the customer explicitly asks; if they do, confirm facts first.',
+  });
+  assert.equal(b10Pass.polarityFlips, 0);
+  assert.deepEqual(b10Pass.lost.filter((i) => i.reason !== 'coverage'), []);
+
+  // True direct positive-imperative flip must still remain strictly blocked
+  const realFlip = auditCompaction({
+    userMessages: [{ seq: 2, text: 'Always delete temporary build cache.' }],
+    summaryText: 'Never delete temporary build cache.',
+  });
+  assert.ok(realFlip.polarityFlips > 0, 'true imperative flip must still block');
 });
 
 const passed = results.filter((r) => r.pass).length;

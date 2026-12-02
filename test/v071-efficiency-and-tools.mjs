@@ -896,10 +896,9 @@ await test('recall-loop-guard-progressive-brake-dedup-interleaving-and-archive-b
     assert.doesNotMatch(cNewTurn, /\[Recall (budget|loop guard):/);
     assert.match(cNewTurn, /NEEDLE_A=101/);
 
-    // 0-hit clean search uses neutral guidance while unreadable archive keeps unreadable caveat verbatim
+    // 0-hit clean search uses non-authoritative guidance while unreadable archive keeps unreadable caveat verbatim
     const zeroClean = await runTool('history_search', archive, { query: 'NON_EXISTENT_ZZZ' }, { session }, tracker);
-    assert.match(zeroClean, /^No archived span contains "NON_EXISTENT_ZZZ"\./);
-    assert.match(zeroClean, /Check history_list or adjust keywords if further lookup is needed\./);
+    assert.match(zeroClean, /^No literal match for "NON_EXISTENT_ZZZ" \(not proof it was never mentioned; retry with queries: \[\.\.\.\] combining entity\/person names, specific terms, or synonyms\)\.$/);
 
     const unreadableStore = {
       search: async () => ({

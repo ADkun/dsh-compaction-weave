@@ -3347,7 +3347,7 @@ await test('goal-round2-codex-P2-3-impossible-checkpoint-budget-fast-fail', asyn
   };
   const customMeter = (blocks) => {
     const txt = blocksToText(blocks);
-    return approxTokens(txt) + (txt.includes('Scope: 11 selected') ? 500 : 0);
+    return approxTokens(txt) + (txt.includes('Scope: 11 selected') ? 950 : 0);
   };
   const basePlan10 = planContinuationMemory([], fs.engine.config, { estimateTokens: customMeter });
   const budgetTokensCustom = basePlan10.reservedTokens + 150;

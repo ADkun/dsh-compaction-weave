@@ -195,14 +195,14 @@ await test('p1-empty-summary-retry-downgrades-reasoning-effort-with-exact-billin
     signal: new AbortController().signal,
   });
 
-  assert.deepEqual(effortsObserved, ['high', 'low']);
+  assert.deepEqual(effortsObserved, ['high', 'none']);
   assert.equal(beforeCalls.length, 2);
   assert.equal(afterCalls.length, 2);
   assert.equal(res.streamDispatches, 2);
   assert.equal(beforeCalls[0].effort, 'high');
-  assert.equal(beforeCalls[1].effort, 'low');
+  assert.equal(beforeCalls[1].effort, 'none');
 
-  // When already 'low', EMPTY_SUMMARY retry steps down through minimal -> none
+  // When non-starved (0 outputTokens & no reasoning observed), EMPTY_SUMMARY retry steps down through minimal -> none
   const lowEfforts = [];
   let lowStreams = 0;
   const lowCtx = {
@@ -215,7 +215,6 @@ await test('p1-empty-summary-retry-downgrades-reasoning-effort-with-exact-billin
         return {
           async *[Symbol.asyncIterator]() {
             if (lowEfforts.length < 3) {
-              yield { type: 'reasoning-delta', text: 'still thinking' };
               yield { type: 'finish', kind: 'length' };
               return;
             }
@@ -265,10 +264,10 @@ await test('r1-adaptive-preserve-recent-user-tokens-and-single-giant-paste-evict
   const spec12k = { thresholdTokens: 12000, retainTokens: 2400 };
   const spec8k = { thresholdTokens: 8000, retainTokens: 1600 };
 
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec200k }), 600);
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec28k }), 600);
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec22k }), 600);
-  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec16k }), 600);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec200k }), 960);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec28k }), 960);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec22k }), 960);
+  assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec16k }), 800);
   assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec12k }), 600);
   assert.equal(resolveEffectivePreserveUserTokens({ policy: defaultPolicy, spec: spec8k }), 400);
 
@@ -296,8 +295,8 @@ await test('r1-adaptive-preserve-recent-user-tokens-and-single-giant-paste-evict
   });
   assert.equal(maxSingleQuoteTokens, 720);
   assert.equal(
-    resolveMaxSingleQuoteTokens({ policy: { archiveEnabled: true }, effectivePreserveTokens: 600 }),
-    256,
+    resolveMaxSingleQuoteTokens({ policy: { archiveEnabled: true }, effectivePreserveTokens: 960 }),
+    384,
   );
   const bounded = boundMemoryQuotes(active, {
     maxMessages: 32,

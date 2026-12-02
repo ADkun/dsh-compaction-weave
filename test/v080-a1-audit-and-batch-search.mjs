@@ -808,12 +808,12 @@ await test('group8-recall-loop-guard-at-3-and-tip-suppression-at-2', async () =>
     assert.match(s1, /Tip: fetch multiple hits in one call with history_read\(\{ seqs: \[1, 2\] \}\)/);
     assert.doesNotMatch(s1, /\[Recall (?:budget|loop guard):/);
 
-    // streak === 2 (projectedStreak === 2): Tip suppressed, still zero loop guard
+    // streak === 2 (projectedStreak === 2): Tip still shown under suppressTip >= 3 threshold, zero loop guard
     const s2 = await runTool('history_search', archive, { query: 'BRAKE_TWO', contextChars: 120 }, { session }, tracker);
-    assert.doesNotMatch(s2, /Tip: fetch multiple hits/);
+    assert.match(s2, /Tip: fetch multiple hits/);
     assert.doesNotMatch(s2, /\[Recall (?:budget|loop guard):/);
 
-    // streak === 3: single threshold loop guard appended once
+    // streak === 3: single threshold loop guard appended once with batched history_read hint
     const s3 = await runTool(
       'history_read',
       archive,
@@ -823,7 +823,7 @@ await test('group8-recall-loop-guard-at-3-and-tip-suppression-at-2', async () =>
     );
     assert.match(
       s3,
-      /\[Recall loop guard: 3 consecutive history lookups in this turn\. Answer now from the retrieved facts rather than spending further turns on additional reads\.\]/,
+      /\[Recall loop guard: 3 consecutive history lookups in this turn\. Answer now from the retrieved facts rather than spending further turns on additional reads, or fetch remaining exact values in ONE batched history_read\(\{ seqs: \[\.\.\.\] \}\) call\.\]/,
     );
     assert.match(s3, /THIRD_FACT gamma token exact=42/);
   } finally {
