@@ -88,4 +88,4 @@ Run-time 共 `93` 个 `lib/**/*.js` 模块（除独立打包的单文件 `client
 | `lib/transaction*.js`、`journal.js`、`state.js`、`session-backup.js`、`bili-conflict.js` | 事务提交、并发锁、会话完整备份与 `billion-context` 兼容迁移 |
 | `lib/failure-diagnostics.js`、`audit-reject.js`、`audit-fallback.js` | 脱敏失败诊断、`sourceKind` 透出与 A/B 分层 Fail-Closed 兜底 |
 | `lib/settings-schema.js`、`summary-config.js`、`client.js` | 设置元表 SSOT、热配置存储与单文件 WebUI |
-| `test/` | 离线回归（115 套）与 DSH 宿主集成测试（8 套） |
+| `test/` | 离线回归（116 套）与 DSH 宿主集成测试（8 套） |

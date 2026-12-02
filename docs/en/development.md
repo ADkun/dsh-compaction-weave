@@ -87,7 +87,7 @@ The following items are intentionally excluded from `v0.7.0` defaults and deferr
 5. If publishing to npm manually from a local machine, publish the verified tarball (keep the leading `./` on npm 11+ so relative tarball paths are not parsed as GitHub `owner/repo` shorthand):
 
 ```bash
-npm publish ./dist/dsh-compaction-weave-0.7.1.tgz --tag latest --access public
+npm publish ./dist/dsh-compaction-weave-0.7.2.tgz --tag latest --access public
 ```
 
 Stable releases publish under the `latest` npm tag (prereleases honor `publishConfig.tag` such as `next` or `hotfix`).

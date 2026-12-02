@@ -3,10 +3,12 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {projectRoot,sourceEntries,filesUnder} from './files.mjs';
+import {BUNDLE_TARGETS,assertNoRelativeImports,computeBundleSourceSha256,generateBundles} from './build-bundles.mjs';
 
 const pkg=JSON.parse(fs.readFileSync(path.join(projectRoot,'package.json'),'utf8'));
 assert.equal(pkg.name,'dsh-compaction-weave');
 assert.equal(pkg.private,undefined,'Release package must be publishable.');
+assert.equal(pkg.dependencies,undefined,'Release package must have zero runtime dependencies.');
 assert.equal(pkg.license,'MIT');
 assert.equal(pkg.engines.dsh,'>=0.2.2-rc.1 <1.0.0-0');
 assert.equal(pkg.engines.node,'>=24.9.0');
@@ -291,5 +293,37 @@ for (const cycle of findCircularSccs(esmGraph)) {
   errors.push(`circular ESM dependency: ${cycle.join(' -> ')}`);
 }
 
+const liveSourceSha256 = computeBundleSourceSha256(projectRoot);
+for (const { entry, outfile } of BUNDLE_TARGETS) {
+  const absOut = path.join(projectRoot, outfile);
+  if (!fs.existsSync(absOut) || !fs.statSync(absOut).isFile()) {
+    errors.push(`missing single-file bundle: ${outfile}`);
+    continue;
+  }
+  const bundleText = fs.readFileSync(absOut, 'utf8');
+  try {
+    assertNoRelativeImports(bundleText, outfile);
+  } catch (err) {
+    errors.push(err.message);
+  }
+  const { imports } = scanTopLevelEsm(bundleText);
+  for (const spec of imports) {
+    if (spec.startsWith('.')) errors.push(`${outfile}: relative top-level ESM import disallowed (${spec})`);
+  }
+  const headerMatch = /^\/\/ @weave-bundle entry=([^\s]+) sourceSha256=([0-9a-f]{64})/m.exec(bundleText);
+  if (!headerMatch) {
+    errors.push(`${outfile}: missing @weave-bundle header metadata`);
+  } else if (headerMatch[1] !== entry || headerMatch[2] !== liveSourceSha256) {
+    errors.push(`${outfile}: bundle sourceSha256 mismatch (run npm run build:bundles)`);
+  }
+}
+if (fs.existsSync(path.join(projectRoot, 'node_modules/esbuild'))) {
+  try {
+    await generateBundles({ root: projectRoot, checkOnly: true });
+  } catch (err) {
+    errors.push(err?.message ?? String(err));
+  }
+}
+
 if(errors.length)throw new Error(errors.join('\n'));
-console.log(`Checked ${files.length} release source files; package ${pkg.version}, syntax, links, content, and 0-cycle ESM DAG (${esmGraph.size} modules) checks passed.`);
+console.log(`Checked ${files.length} release source files; package ${pkg.version}, syntax, links, content, single-file bundles, and 0-cycle ESM DAG (${esmGraph.size} modules) checks passed.`);

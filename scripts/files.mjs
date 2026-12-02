@@ -7,6 +7,7 @@ export const sourceEntries=[
   'lib',
   'locale',
   'test',
+  'scripts/build-bundles.mjs',
   'scripts/check.mjs',
   'scripts/files.mjs',
   'scripts/release.mjs',

@@ -14,7 +14,7 @@
 | 压缩中途暂停、崩退或想放弃未完成断点 | 进行中可点进度卡片“暂停”或执行 `/compact cancel`（用户取消保持 `error.code === 'cancelled'`），已提交分片不会回滚（若已有分块提交，同样携带 `partialCommit: true`、`committedChunks`、`compactionIds`、`remainingSeqsCount` 与 `retryable: true`）；进程崩溃重开会话时插件会在加载前自动闭合残留锁并转为可续传断点。普通中断在下一条消息前自动续传，也可点“继续”或执行 `/compact resume`；若中断后摘要或压缩策略发生变化，自动前置续传会主动暂停（`CONTINUATION_PENDING_POLICY_CHANGED`）而不会静默丢弃已付费页面或重置调用预算，等待显式点击“继续”/执行 `/compact` 或 `/compact discard`；若因额度耗尽（`paused_budget`）或连续失败（`paused_failure`）暂停，不会阻塞正常对话，排查后可点“继续”/`/compact` 恢复，或点“放弃进度”/`/compact discard` 清除断点（完整备份不受影响） |
 | 摘要并发触发 429 限流、耗时偏慢或 `UNSUPPORTED_REASONING_EFFORT` | 默认并发 `summaryConcurrency: 2` 且推理力度为 `auto`（非 Anthropic 路由有思考时压到 `low`，Anthropic 同路由跟随主会话以复用缓存，主会话未开思考时不强行开启），遇 HTTP 429 时会自动将并发降至 1 并冷却重试；直接选择 `low` / `minimal` / `medium` / `high` / `xhigh` / `max` 时若模型不支持也会自动沿阶梯向下回退并省略。若仍被拒，请在 **设置 → 上下文压缩（Weave） → 摘要推理强度** 设为 `none` 或该模型支持的档位 |
 | 摘要结构不完整或输出截断 | 调高摘要输出上限（`maxTokens`），或更换更适合长文本归纳的摘要模型 |
-| 要求、极性或指令来源审计未通过（`CONSTRAINT_LOST` / `CONSTRAINT_POLARITY_LOST` / `reason=provenance`） | 查看报错与诊断中点名的 `source.kind`、触发摘要句与 `auditReports` / `audit-reject/` 记录。Weave **禁止**在内置白名单中硬编码追加第三方插件私有 `source.kind`：若报错提示非用户注入通道（例如记忆/上下文插件注入 `source.kind="memory-surface"`），请在配置中添加 `extraReferenceSourceKinds: ["memory-surface"]`（或将裸前缀加入 `extraReferencePrefixes`）；仅设 `auditBlockOnLoss: false` 仅可放行纯覆盖缺失，不会放行极性反转、硬冲突或来源审计，无依据归纳可按需设 `auditProvenanceBlock: false`（`untrusted-source` 与 `revoked` 仍始终强拦截） |
+| 要求、极性或指令来源审计未通过（`CONSTRAINT_LOST` / `CONSTRAINT_POLARITY_LOST` / `reason=provenance`） | 查看报错与诊断中点名的 `source.kind`、触发摘要句与 `auditReports` / `audit-reject/` 记录。Weave **禁止**在内置白名单中硬编码追加第三方插件私有 `source.kind`：若报错提示非用户注入通道（例如记忆/上下文插件注入 `source.kind="memory-surface"`），请在配置中添加 `extraReferenceSourceKinds: ["memory-surface"]`（或将裸前缀加入 `extraReferencePrefixes`）；`auditBlockOnLoss: false` **仅**放宽纯 `coverage` 覆盖缺失，**绝不放行**极性反转、硬数值冲突与授权溯源红线（无依据归纳可按需设 `auditProvenanceBlock: false`，`untrusted-source`/`revoked` 仍始终强拦截）。若迁移超大规模历史会话（如 `> 5M tokens`）反复卡在陈旧历史约束，可先在设置中临时将 `auditEnabled` 设为 `false` 完成迁移后**立即恢复为 `true`** |
 | 自动压缩连续失败触发熔断（`COMPACTION_STOPPED`） | 失败后输入框上方卡片会显示最近根因错误码、诊断 ID 与高成本大上下文计费提示：排查设置或切换模型后点击「手动重试压缩」（成功率清除所有熔断计数与放行标记）；如需在预算安全线内先继续对话，可通过设置页「自动压缩熔断后策略」（`confirm` / `degrade` / `block`，默认 `confirm`）或在卡片中二次确认放行，也可随时「恢复拦截」或复制脱敏诊断摘要反馈问题；注意 `RECOVERY_REQUIRED`、待续传与超出 `messageBudgetTokens` 红线永远不会放行 |
 | 同时安装 `dsh-world` 后 Weave 静默未挂载 | 若 `dsh-world` 开启了压缩接管（`compactionSwapped` / `dsh-world/compaction`），会覆盖官方 `@deepseek-ai/dsh-compaction-basic` 行导致 Weave 无法挂载。预设模式请在 World Console 点击 **概览 → 会话预设 → 还原 DSH 预设**；非预设模式设置 `replaceCompaction: false`（`dsh-world` 的日记、`memory_find` 与记忆注入均完整保留），也可搭配 `extraReferenceSourceKinds` / `extraReferencePrefixes` 隔离自定义注入，详见 [配置指南](configuration.md) |
 | 输入或单组工具消息过大 | 插件会在超长会话上自动执行第一级分批工具输出掩码、按主摘要目标独立计算窗口容量、按波次分层折叠检查点并限制每块/每波工具引用上限；若诊断或 `CONTEXT_WINDOW_EXCEEDED` / `SUMMARY_GROUP_TOO_LARGE` 报错中带有 `windowLookupFailure`，说明模型窗口查询失败并回退到了 `windowFallback`（默认 `200000`），可结合 `windowProviderMap` 检查并调整摘要模型窗口或输入预算 |
@@ -67,7 +67,7 @@
 
 ```bash
 dsh plugin --profile web add dsh-compaction-weave
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.7.1.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.7.2.tgz
 dsh plugin --profile web remove dsh-compaction-weave
 ```
 

@@ -1,8 +1,8 @@
 {
   "name": "dsh-compaction-weave",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "type": "module",
-  "main": "lib/index.js",
+  "main": "./lib/bundle-index.mjs",
   "description": "面向 DeepSeek Harness 的上下文压缩插件：缓存友好的增量摘要、要求与进度保留、历史回查和失败重试。",
   "keywords": [
     "dsh",
@@ -21,9 +21,9 @@
     "dsh": ">=0.2.2-rc.1 <1.0.0-0"
   },
   "exports": {
-    ".": "./lib/index.js",
+    ".": "./lib/bundle-index.mjs",
     "./client": "./lib/client.js",
-    "./engine": "./lib/engine-entry.js",
+    "./engine": "./lib/bundle-engine.mjs",
     "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json",
     "./command-compact": "./lib/command-compact.js"
@@ -53,6 +53,7 @@
     }
   },
   "scripts": {
+    "build:bundles": "node scripts/build-bundles.mjs",
     "test": "node scripts/test.mjs",
     "test:host": "node scripts/test.mjs --host",
     "check": "node scripts/check.mjs",
@@ -70,5 +71,8 @@
   "homepage": "https://github.com/NightFrost42/dsh-compaction-weave#readme",
   "bugs": {
     "url": "https://github.com/NightFrost42/dsh-compaction-weave/issues"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

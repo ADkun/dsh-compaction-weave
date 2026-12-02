@@ -28,6 +28,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Install build devDependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Check source and documentation
         run: npm run check
       - name: Run offline regression suites

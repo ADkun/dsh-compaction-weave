@@ -7,6 +7,7 @@ import {projectRoot,sourceEntries,filesUnder} from './files.mjs';
 const pkg=JSON.parse(fs.readFileSync(path.join(projectRoot,'package.json'),'utf8'));
 const out=path.join(projectRoot,'dist');
 const hash=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+execFileSync(process.execPath,[path.join(projectRoot,'scripts/build-bundles.mjs')],{cwd:projectRoot,stdio:'inherit',windowsHide:true});
 execFileSync(process.execPath,[path.join(projectRoot,'scripts/check.mjs')],{cwd:projectRoot,stdio:'inherit',windowsHide:true});
 fs.mkdirSync(out,{recursive:true});
 const npmArgs=['pack','--ignore-scripts','--json','--pack-destination',out];

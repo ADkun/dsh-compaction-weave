@@ -227,9 +227,9 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 | `archiveWarnBytes` | `536870912`（512 MiB） | 本地归档（`sessions/`）占用超过阈值时仅触发卡片温和提醒（`0` 关闭提醒；`0–102400 MiB` 对应字节范围，提供设置页手动无损压缩旧段与确认清理孤儿归档入口） |
 | `maxVisibleAttachmentBytes` | `16777216`（16 MiB） | 可见表面未卸载图片字节高水位阈值（`0` 关闭字节触发；超过阈值时采用高低双水位迟滞策略，单批原生 `image/offload` 卸载较早图片并保留最新 6 张热点图片以维持 KV 缓存稳定，不重置周期会话记忆计数） |
 | `maxVisibleImages` | `24` | 可见表面未卸载图片张数高水位阈值（`0` 关闭张数触发，允许 `1–500`；另设长边 `>2000px` 超过 `20` 张护栏；触线时单批卸载至低水位，且严格不改写 `user/message` 原文） |
-| `auditEnabled` | `true` | 检查要求是否保留 |
+| `auditEnabled` | `true` | 检查要求是否保留；若迁移超大规模历史会话（如 `> 5M tokens`）反复卡在陈旧历史约束，可临时设为 `false` 完成迁移后立即恢复 `true` |
 | `auditCoverageThreshold` | `0.6` | 启发式要求覆盖率审计通过门槛（`0–1`）；仅控制词面覆盖率判定，语义冲突与授权溯源红线不受此阈值放行 |
-| `auditBlockOnLoss` | `true` | 要求丢失或矛盾时重试并阻止不合格摘要提交；显式设为 `false` 作为用户紧急逃生阀时，仅可放行纯 `coverage` 覆盖缺失，**全部硬语义冲突（`polarity`/`value`/`unit`/`condition`/`range`/`relation`/`exception`/`reference`）与硬来源冲突（`untrusted-source`/`revoked`）在关闭时仍严格拦截** |
+| `auditBlockOnLoss` | `true` | 要求丢失或矛盾时重试并阻止不合格摘要提交；显式设为 `false` 仅可放宽纯 `coverage` 覆盖缺失，**绝不放行极性反转（`polarity`）、硬数值冲突与授权溯源（`untrusted-source`/`revoked`）红线** |
 | `auditCoverageScope` | `'recent'` | 控制启发式普通覆盖率（`coverage`）的强制窗口范围（支持设置页热生效）：`'recent'`（默认：同时覆盖 `preserveRecentMessages` / `preserveRecentUserTokens` 近期保留窗口与本跨度新增近期原始用户消息——上限至少取 `32` 条 / `4096` token，即使缩小第 6 节逐字原话预算也不会屏蔽当前跨度新指令的摘要覆盖审计，同时避免多代历史或超大规模迁移死锁；窗外普通覆盖遗漏仅记录告警并计入 `softCoverageCount`，不阻断且不消耗兜底名额；`/compact <focus>` 显式聚焦模式下仅柔化纯 `coverage` 缺口、不放行数值/区间/条件矛盾）、`'span-new'`（仅对本跨度直接新增、非旧检查点携带的原始 `user/message` 强制覆盖率）或 `'all'`（对全跨度所有保留原话强制覆盖率）。所有全局冲突红线（`polarity`、`value`、`unit`、`condition`、`range`、`relation`、`exception`、`reference`、`provenance`）及最近原话第 6 节逐字保存始终全局强制执行 |
 | `auditProvenanceBlock` | `true` | 授权/指令来源未匹配用户原文（`provenance`）时阻断提交；设为 `false` 时仅对无依据归纳改为告警放行，但对 `untrusted-source`（外部/注入来源）与 `revoked`（已撤回授权）仍保持强拦截 |
 | `auditSemanticVerifier` | `true` | 启用严格 Fail-Closed Stage-B 轻量冲突微裁判（可在设置页热生效）：仅在 `reconstruct` 未产出合格摘要后，对 `1–3` 条纯 `condition` / `value` 冲突（不含任何数值量级差异的硬篡改）发起隔离 `<audit-items-json>` 语义等价复核（每次尝试至多 `1` 次、单次压缩至多 `2` 次）；`hard_provenance`、极性翻转、覆盖率缺口、硬数值篡改、区间/关系/例外、进度事实与结构/缩减校验**永不进入微裁判**，任何非严格全 `equivalent` JSON、超时或异常一律退回原有重试与兜底链路 |

@@ -1,5 +1,16 @@
 # 更新记录
 
+## [0.7.2] - 2026-12-02
+
+- **根治 Issue #35：单文件自包含运行时入口与跨重载共享态（[shared.js](lib/engine/shared.js)、[build-bundles.mjs](scripts/build-bundles.mjs)、[package.json](package.json)、[check.mjs](scripts/check.mjs)、[release.mjs](scripts/release.mjs)）**：
+  - 使用仅用于构建期的 `devDependency`（`esbuild`，**零运行时 `dependencies`**）将 `lib/index.js` 与 `lib/engine-entry.js` 分别打包为自包含 ESM 单文件 [bundle-index.mjs](lib/bundle-index.mjs) 与 [bundle-engine.mjs](lib/bundle-engine.mjs)，`package.json` 的 `main` / `.` / `./engine` 指向单文件产物（彻底消除 DSH 插件管理器原地 HMR 升级时的 `./` 子模块新旧混载与 `SyntaxError`）；保留全部 `lib/*.js` 源码用于开发测试，并在 `scripts/check.mjs` 与 `scripts/release.mjs` 强制校验产物体积同步与零相对导入；
+  - 将 `activeTransactions`（`Set`）与 `globalBusySessionCounts`（`Map`）托管至 `globalThis[Symbol.for('dsh-compaction-weave.sharedState.v1')]` 单例槽位，保障双入口产物及跨 HMR 重载共享事务锁与会话忙态。
+- **修复 Issue #34（1M+ 窗口迁移单块语义封顶）：`planSummaryRange` 波次双上限（[summary-budget.js](lib/summary-budget.js)）**：
+  - 导出 `DEFAULT_MAX_WAVE_CHUNK_TOKENS = 160000` 与 `DEFAULT_MAX_WAVE_CHUNK_USER_MESSAGES = 48`，仅当 `boundedWave: true`（并发切分与滚动波次折叠）或显式指定对应选项时生效：在保留至少 1 个完整平衡单元不阻塞（绝不误抛 `COMPACTION_CAPACITY_BLOCKED`）的前提下，将 `planningTokenLimit` 钳制至 `160k` 并以 `48` 条真实用户消息为上限提前切块，防止 `1,000,000` 窗口下 `~815k` 请求预算一口吞入近千条历史约束导致串轮与撞审计红线；普通单段压缩 `boundedWave !== true` 行为 100% 不变。
+- **修复 Issue #34（多轮重建保护与大历史迁移文档）：`reconstructDisputedLines` 引用块防误删与多行引用修复（[reconstruct.js](lib/reconstruct.js)、[troubleshooting.md](docs/troubleshooting.md)、[configuration.md](docs/configuration.md)）**：
+  - 扫描文本建立 `protectedVerbatimLines` 保护集并跟踪重建块状态，将紧随 `> User source (seq \d+), verbatim:` 之后的连续 `> ` 引用正文行排除在后续 repair pass 可替换候选之外，彻底杜绝后续轮次删掉正文仅剩孤儿标题；同步修复多行 `source.text` 每行补全 `> ` 前缀（剥离首尾空行）；
+  - 补充 `README.md` / `README.en.md` 关于从 `0.7.0 / 0.7.1` 升级及单文件运行时入口的提示，并在故障排查/配置文档明确 `auditBlockOnLoss: false` 仅放宽 `coverage`、`> 5M tokens` 超大历史会话可临时关闭 `auditEnabled` 完成迁移后立即恢复 `true`。
+
 ## [0.7.1] - 2026-12-02
 
 - **M1 历史回查批量与吞吐封顶（[tools.js](lib/tools.js)、[history.js](lib/history.js)、[history-search.js](lib/history-search.js)）**：
