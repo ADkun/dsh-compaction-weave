@@ -99,7 +99,7 @@ await test('phase-b-defaults-and-v042-phase-a-exports-preserved', () => {
   assert.equal(normalizePostCompactReinjectMaxFiles(5), 5);
   assert.equal(normalizePostCompactReinjectMaxBytes(24576), 24576);
   assert.equal(normalizePostCompactReinjectMaxFileBytes(6144), 6144);
-  assert.equal(DEFAULT_CONFIG.sessionMemoryEnabled, false);
+  assert.equal(DEFAULT_CONFIG.sessionMemoryEnabled, true);
   assert.equal(DEFAULT_CONFIG.contextCollapseEnabled, false);
 
   const { config, unknown } = resolveConfig({});
@@ -552,7 +552,7 @@ for (const language of ['zh', 'en']) {
         assert.equal(control.props.value, 'true');
         assert.deepEqual(control.children.map(o => o.props.value), ['true', 'false']);
       }
-      assert.equal(h.field('weave-session-memory-mode')?.props?.value, 'off');
+      assert.equal(h.field('weave-session-memory-mode')?.props?.value, 'jit');
 
       const pageText = textOf(h.render());
       assert.match(pageText, language === 'zh' ? /0 前缀缓存失效/ : /0 prefix-cache invalidation/);

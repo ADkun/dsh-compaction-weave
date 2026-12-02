@@ -357,7 +357,9 @@ await test('default-off-guarantee-zero-background-session-memory-and-zero-tier2-
       idleCompactionMinutes: 30,
       microcompactEnabled: false,
       idleFullSummaryEnabled: false,
-      // Explicitly omit sessionMemoryEnabled and contextCollapseEnabled -> both MUST default to false
+      // Explicitly set legacy sessionMemoryEnabled: false -> resolves to 'off' (0 bg calls);
+      // omit contextCollapseEnabled -> still defaults to false (0 Tier 2 collapses).
+      sessionMemoryEnabled: false,
     },
   });
   try {

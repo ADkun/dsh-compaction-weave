@@ -19,6 +19,8 @@ import { WeaveCompactionEngine } from '../lib/engine.js';
 import { DEFAULT_DYNAMIC_CHECKPOINT_ESTIMATE } from '../lib/engine/fallback-guards.js';
 import { buildSpanCheckpointWithMetadata } from '../lib/engine/parallel-fold.js';
 import { CompactionArchive } from '../lib/history.js';
+import { buildCacheHealthRouteKey } from '../lib/cache-health.js';
+import { JIT_HIGH_WATER_RATIO } from '../lib/session-memory.js';
 import pluginDefault from '../lib/index.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import {
@@ -389,10 +391,12 @@ await test('module1-local-checkpoint-budget-sheds-optional-reinject-tails-before
 await test('module2-session-memory-mode-ssot-migration-and-presets', async () => {
   const root = await mkdtemp(join(testBaseRoot, 'weave-p2-m2cfg-'));
   try {
-    assert.equal(DEFAULT_CONFIG.sessionMemoryMode, 'off');
-    assert.equal(DEFAULT_CONFIG.sessionMemoryEnabled, false);
+    assert.equal(DEFAULT_CONFIG.sessionMemoryMode, 'jit');
+    assert.equal(DEFAULT_CONFIG.sessionMemoryEnabled, true);
     assert.deepEqual(SESSION_MEMORY_MODES, ['off', 'jit', 'continuous']);
+    assert.equal(resolveSessionMemoryMode({}), 'jit');
     assert.equal(resolveSessionMemoryMode({ sessionMemoryEnabled: false }), 'off');
+    assert.equal(resolveSessionMemoryMode({ sessionMemoryMode: 'off' }), 'off');
     assert.equal(resolveSessionMemoryMode({ sessionMemoryEnabled: true }), 'continuous');
     assert.equal(resolveSessionMemoryMode({ sessionMemoryMode: 'jit', sessionMemoryEnabled: false }), 'jit');
 
@@ -414,8 +418,12 @@ await test('module2-session-memory-mode-ssot-migration-and-presets', async () =>
     // Experience presets alignment
     assert.equal(EXPERIENCE_PRESET_KEYS.length, 14);
     const byId = Object.fromEntries(EXPERIENCE_PRESETS.map((p) => [p.id, p]));
-    assert.equal(byId.balanced.values.sessionMemoryMode, 'off');
+    assert.equal(byId.balanced.hasBackgroundCost, true);
+    assert.equal(byId.balanced.values.sessionMemoryMode, 'jit');
+    assert.equal(byId.balanced.values.sessionMemoryEnabled, true);
+    assert.equal(byId['cost-control'].hasBackgroundCost, false);
     assert.equal(byId['cost-control'].values.sessionMemoryMode, 'off');
+    assert.equal(byId['cost-control'].values.sessionMemoryEnabled, false);
     assert.equal(byId['fast-long'].values.sessionMemoryMode, 'jit');
     assert.equal(byId['fast-long'].values.sessionMemoryEnabled, true);
 
@@ -464,7 +472,7 @@ await test('module2-jit-gates-trigger-filter-stage1-shortcircuit-stream-cap-cool
     h.addUser('Rule: keep CRC32 intact.');
     h.addAssistant('Initial work. '.repeat(800));
 
-    // 1. Below 85% high-water (68,000) -> 0 calls on idle
+    // 1. Below 90% high-water -> 0 calls on idle
     const traceLow = [];
     await withStageTraceContext({ enabled: true, onEvent: (e) => traceLow.push(e) }, async () => {
       await h.emitHook('agent/status', { agent: h.agent, status: 'idle' });
@@ -473,21 +481,20 @@ await test('module2-jit-gates-trigger-filter-stage1-shortcircuit-stream-cap-cool
     assert.equal(h.calls.length, 0);
     assert.equal(traceLow.some((e) => e.stage === 'sessionMemorySchedule' && e.reason === 'below-high-water'), true);
 
-    // Grow above high-water (>= 68K, < 80K)
-    while (h.measure().totalTokens < 71000) {
+    // Grow above 90% high-water (threshold = 80,000, highWater = 72,000)
+    while (h.measure().totalTokens < 73000) {
       h.addUser('Continue work.');
       h.addAssistant('Verbose working output. '.repeat(900));
     }
 
-    // 2. step/end & agent/post-step MUST be blocked in jit mode
+    // 2. agent/post-step MUST still be blocked in jit mode (avoid duplicate trigger with step/end)
     const traceStep = [];
     await withStageTraceContext({ enabled: true, onEvent: (e) => traceStep.push(e) }, async () => {
-      await h.emitHook('session/event', h.session, { type: 'step/end' });
       await h.emitHook('agent/post-step', { agent: h.agent, session: h.session });
       await settleSessionMemory(h.engine, h.session.id);
     });
     assert.equal(h.calls.length, 0);
-    assert.equal(traceStep.filter((e) => e.stage === 'sessionMemorySchedule' && e.reason === 'jit-trigger-blocked').length, 2);
+    assert.equal(traceStep.filter((e) => e.stage === 'sessionMemorySchedule' && e.reason === 'jit-trigger-blocked').length, 1);
 
     // 3. pending-input blocks schedule cleanly
     h.agent.inbox.nextStep.push({ role: 'user', content: [{ type: 'text', text: 'queued' }] });
@@ -1054,13 +1061,228 @@ await test('module4-paired-live-harness-selftest-and-tools-parity-enforcement', 
 
 await test('phase3-evidence-locked-defaults-verification', () => {
   assert.equal(DEFAULT_DYNAMIC_CHECKPOINT_ESTIMATE, true, 'Exp 1 passed gate and is promoted to default true');
-  assert.equal(DEFAULT_CONFIG.sessionMemoryMode, 'off', 'Exp 2 default sessionMemoryMode remains off');
+  assert.equal(DEFAULT_CONFIG.sessionMemoryMode, 'jit', 'v0.8.0 pre-exam default sessionMemoryMode promoted to jit');
+  assert.equal(JIT_HIGH_WATER_RATIO, 0.90, 'v0.8.0 JIT high-water ratio raised to 0.90');
+  const costControl = EXPERIENCE_PRESETS.find((p) => p.id === 'cost-control');
+  assert.equal(costControl?.values?.sessionMemoryMode, 'off', 'cost-control preset keeps sessionMemoryMode off');
   for (const cat of ['error-or-failure', 'code', 'unknown', 'test-pass-flood', 'build-log', 'search-list']) {
     assert.equal(
       DEFAULT_PERSISTED_OUTPUT_CATEGORY_THRESHOLDS[cat],
       DEFAULT_PERSISTED_OUTPUT_THRESHOLD_CHARS,
       `Exp 3 conservative default retains 32768 for ${cat}`,
     );
+  }
+});
+
+await test('jit-v080-90pct-boundary-step-end-b2-dual-view-cachehealth-and-429-backoff', async () => {
+  assert.equal(JIT_HIGH_WATER_RATIO, 0.90);
+
+  // 1. Exact 90% boundary: thresholdTokens = 80,000 - 4,000 - 8,192 = 67,808 -> highWater = Math.ceil(0.9 * 67808) = 61,028
+  const root1 = await mkdtemp(join(testBaseRoot, 'weave-p2-jit90-'));
+  try {
+    const h = createHarness(root1, {
+      windowTokens: 80000,
+      thresholdRatio: 1.0,
+      extraConfig: { sessionMemoryMinTokens: 4096, sessionMemoryCooldownMs: 0, retainRatio: 0.1 },
+    });
+    h.addSystem('System');
+    h.addUser('Keep rule Z9.');
+    h.addAssistant('Work.');
+    const spec = await h.engine._resolveSpec(h.agent);
+    const hw = Math.ceil(0.90 * spec.thresholdTokens);
+    const below89 = Math.floor(0.89 * spec.thresholdTokens);
+
+    // 89% -> skipped with below-high-water
+    const res89 = await h.engine.sessionMemory.maybeSchedule({
+      session: h.session,
+      agent: h.agent,
+      measurement: { totalTokens: below89, nodes: h.session.surface.nodes.map((seq) => ({ seq, tokens: Math.floor(below89 / 3) })) },
+      triggerSource: 'agent-idle',
+    });
+    assert.equal(res89.scheduled, false);
+    assert.equal(res89.reason, 'below-high-water');
+    assert.equal(h.calls.length, 0);
+
+    // 90% on step-end WITH agent.status='running' and self session in _activeForegroundSessions -> succeeds end-to-end
+    while (h.measure().totalTokens < hw) {
+      h.addUser(`Step ${h.surface.nodes.length}`);
+      h.addAssistant('Dense analytical body '.repeat(600));
+    }
+    h.agent.status = 'running';
+    h.engine._activeForegroundSessions.add(h.session.id);
+
+    // Confirm another foreground session still strictly blocks!
+    h.engine._activeForegroundSessions.add('other-foreground-session');
+    const blockedOther = h.engine._scheduleSessionMemory(h.session, h.agent, null, { triggerSource: 'step-end' });
+    assert.equal(blockedOther, null);
+    h.engine._activeForegroundSessions.delete('other-foreground-session');
+
+    // Confirm _busy strictly blocks
+    h.engine._busy.add(h.session);
+    assert.equal(h.engine._scheduleSessionMemory(h.session, h.agent, null, { triggerSource: 'step-end' }), null);
+    h.engine._busy.delete(h.session);
+
+    // Confirm progressTracker.hasActiveRun strictly blocks
+    const origHasActiveRun = h.engine.progressTracker.hasActiveRun.bind(h.engine.progressTracker);
+    h.engine.progressTracker.hasActiveRun = (sid) => (sid === h.session.id ? true : origHasActiveRun(sid));
+    assert.equal(h.engine._scheduleSessionMemory(h.session, h.agent, null, { triggerSource: 'step-end' }), null);
+    h.engine.progressTracker.hasActiveRun = origHasActiveRun;
+
+    // Confirm pending inbox strictly blocks
+    h.agent.inbox.nextStep.push({ role: 'user', content: [{ type: 'text', text: 'next' }] });
+    assert.equal(h.engine._scheduleSessionMemory(h.session, h.agent, null, { triggerSource: 'step-end' }), null);
+    h.agent.inbox.nextStep.length = 0;
+
+    // Self running + step-end -> schedules and passes beforeRequest cleanly
+    await h.emitHook('session/event', h.session, { type: 'step/end' });
+    await settleSessionMemory(h.engine, h.session.id);
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.engine.sessionMemoryStatusFor(h.session.id).ready, true);
+  } finally {
+    await rm(root1, { recursive: true, force: true });
+  }
+
+  // 2. B2-2 alignment: official DeepSeek prior-turn unsigned reasoning makes gross >= 90% while effective < 90% -> NO JIT trigger
+  const root2 = await mkdtemp(join(testBaseRoot, 'weave-p2-b2jit-'));
+  try {
+    const hB2 = createHarness(root2, {
+      windowTokens: 80000,
+      thresholdRatio: 1.0,
+      extraConfig: { sessionMemoryMinTokens: 4096, sessionMemoryCooldownMs: 0, retainRatio: 0.1 },
+    });
+    hB2.addSystem('System');
+    hB2.addUser('Turn 1 question');
+    hB2.session.append(
+      'assistant/message',
+      {
+        message: {
+          id: randomUUID(),
+          role: 'assistant',
+          source: { kind: 'model', provider: 'deepseek', model: 'deepseek-chat' },
+          content: [
+            { type: 'reasoning', text: 'prior unsigned reasoning '.repeat(3500) },
+            { type: 'text', text: 'Turn 1 short answer.' },
+          ],
+        },
+      },
+      { surfaceOp: 'append' },
+    );
+    hB2.addUser('Turn 2 recent prompt');
+    hB2.addAssistant('Turn 2 work '.repeat(500));
+    const m = hB2.measure();
+    const spec = await hB2.engine._resolveSpec(hB2.agent, m);
+    const hw = Math.ceil(0.90 * spec.thresholdTokens);
+    // Construct realistic host gross measurement (node seq 2 includes its ~21,888 reasoning tokens)
+    const reasoningSeq = m.nodes[2].seq;
+    const adjustedNodes = m.nodes.map((n, idx) =>
+      n.seq === reasoningSeq
+        ? { ...n, tokens: 22000 }
+        : idx === m.nodes.length - 1
+          ? { ...n, tokens: hw - 17000 }
+          : n,
+    );
+    const grossMeasurement = {
+      nodes: adjustedNodes,
+      totalTokens: adjustedNodes.reduce((sum, n) => sum + n.tokens, 0),
+      baseline: { kind: 'none' },
+    };
+    assert.ok(grossMeasurement.totalTokens >= hw, 'gross tokens must exceed 90% high-water');
+    const resB2 = await hB2.engine.sessionMemory.maybeSchedule({
+      session: hB2.session,
+      agent: hB2.agent,
+      measurement: grossMeasurement,
+      triggerSource: 'agent-idle',
+    });
+    assert.equal(resB2.scheduled, false);
+    assert.equal(resB2.reason, 'below-high-water');
+    assert.equal(hB2.calls.length, 0);
+  } finally {
+    await rm(root2, { recursive: true, force: true });
+  }
+
+  // 3. cacheHealth degraded alignment strips unsigned reasoning + keeps signed/redacted, while 429 cooldown backs off cleanly
+  const root3 = await mkdtemp(join(testBaseRoot, 'weave-p2-chjit-'));
+  try {
+    let return429 = false;
+    const hCh = createHarness(root3, {
+      windowTokens: 80000,
+      thresholdRatio: 1.0,
+      extraConfig: { sessionMemoryMinTokens: 4096, sessionMemoryCooldownMs: 0, retainRatio: 0.1 },
+      streamHandler: () => {
+        if (return429) {
+          throw Object.assign(new Error('rate limited'), { status: 429, code: 'RATE_LIMITED' });
+        }
+        return validSummaryText('Keep checksum.');
+      },
+    });
+    hCh.addSystem('System');
+    hCh.addUser('Turn 1');
+    hCh.session.append(
+      'assistant/message',
+      {
+        message: {
+          id: randomUUID(),
+          role: 'assistant',
+          source: { kind: 'model', provider: 'deepseek', model: 'deepseek-chat' },
+          content: [
+            { type: 'reasoning', text: 'unsigned-scratchpad-to-strip '.repeat(120) },
+            { type: 'reasoning', text: 'signed thought kept', signature: 'sig_xyz' },
+            { type: 'redacted_thinking', data: 'opaque' },
+            { type: 'text', text: 'Detailed analysis '.repeat(350) },
+          ],
+        },
+      },
+      { surfaceOp: 'append' },
+    );
+    while (hCh.measure().totalTokens < 64000) {
+      const k = hCh.surface.nodes.length;
+      hCh.addUser(`Step ${k}`);
+      hCh.addAssistant(`Step ${k} analysis `.repeat(950));
+    }
+    hCh.addUser('Turn 2');
+    hCh.addAssistant('Tail response.');
+
+    const headerCfg = hCh.session.requestHeader().config;
+    const routeKey = buildCacheHealthRouteKey({ provider: 'deepseek', model: 'deepseek-chat' }, headerCfg);
+    hCh.engine.cacheHealth.recordObservation(routeKey, { inputTokens: 20000, usage: { cacheReadTokens: 0 }, preservePrefixCache: true, now: Date.now() });
+    hCh.engine.cacheHealth.recordObservation(routeKey, { inputTokens: 20000, usage: { cacheReadTokens: 0 }, preservePrefixCache: true, now: Date.now() + 1 });
+    assert.equal(hCh.engine.cacheHealth.shouldAdaptCompact(routeKey), true);
+
+    await hCh.emitHook('agent/status', { agent: hCh.agent, status: 'idle' });
+    await settleSessionMemory(hCh.engine, hCh.session.id);
+    assert.equal(hCh.calls.length, 1);
+    const serializedPrompt = JSON.stringify(hCh.calls[0].messages);
+    assert.equal(serializedPrompt.includes('unsigned-scratchpad-to-strip'), false);
+    assert.equal(serializedPrompt.includes('sig_xyz'), true);
+    assert.equal(serializedPrompt.includes('redacted_thinking'), true);
+
+    // Trigger 429 rate-limit-cooldown backoff on a fresh pre-warm cycle and confirm silent backoff across sessions
+    return429 = true;
+    const s429 = {
+      id: `s429-${randomUUID()}`,
+      surface: { nodes: [...hCh.session.surface.nodes], replaceGeneration: 0, contentGeneration: 0 },
+      eventAt: hCh.session.eventAt,
+      deriveEventMessage: hCh.session.deriveEventMessage,
+      requestHeader: hCh.session.requestHeader,
+    };
+    await hCh.engine.sessionMemory.maybeSchedule({
+      session: s429,
+      agent: { ...hCh.agent, session: s429 },
+      triggerSource: 'turn-end',
+    });
+    await settleSessionMemory(hCh.engine, s429.id);
+    const callsAfter429 = hCh.calls.length;
+    const cooldownRes = await hCh.engine.sessionMemory.maybeSchedule({
+      session: s429,
+      agent: { ...hCh.agent, session: s429 },
+      policy: { sessionMemoryMode: 'continuous' },
+      triggerSource: 'turn-end',
+    });
+    assert.equal(cooldownRes.scheduled, false);
+    assert.equal(cooldownRes.reason, 'rate-limit-cooldown');
+    assert.equal(hCh.calls.length, callsAfter429);
+  } finally {
+    await rm(root3, { recursive: true, force: true });
   }
 });
 

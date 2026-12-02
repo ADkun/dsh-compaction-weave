@@ -70,7 +70,7 @@ await test('phase-d-5-snip-defaults-and-prior-exports-preserved', () => {
   assert.equal(DEFAULT_CONFIG.postCompactReinjectEnabled, true);
   assert.equal(DEFAULT_CONFIG.persistedOutputEnabled, true);
   assert.equal(DEFAULT_CONFIG.microcompactEnabled, true);
-  assert.equal(DEFAULT_CONFIG.sessionMemoryEnabled, false);
+  assert.equal(DEFAULT_CONFIG.sessionMemoryEnabled, true);
   assert.equal(DEFAULT_CONFIG.contextCollapseEnabled, false);
 
   const { config, unknown } = resolveConfig({});

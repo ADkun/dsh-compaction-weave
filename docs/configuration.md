@@ -176,16 +176,15 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 | `snipMinSavingsTokens` | `1024` | Snip 单个候选连续区间至少需净释放的最小 token 数（`0–131072` 整数） |
 | `snipMaxSpansPerRescue` | `4` | 单次 Snip 急救流程最多归档裁剪的连续区间数量上限（`1–20` 整数） |
 
-### 回合间隙后台预生成摘要与过期窗口上下文折叠（默认关闭，Opt-In）
+### 后台摘要预热与过期窗口上下文折叠
 
-以下两项特性均采用**严格默认关闭（`false`）**的 Opt-In 策略：未显式启用时 **0 额外 LLM 调用、0 额外计费**。
-
-- **回合间隙后台预生成摘要（`sessionMemoryEnabled`）**：注意区分上方的“闲置后先压缩（`idleCompactionMinutes`）”——后者**不是后台定时压缩**，而是在您离开超期并回来发下一条消息前现场运行 0-LLM 轻压缩 / 可选闲置摘要；开启本项后，才会在对话回合间隙真正运行后台摘要预热，通过显式 `coveredThroughSeq` 水印追踪已覆盖前缀并保留近期尾部工作区上下文，前台压缩若撞上正在进行且兼容的后台预生成，将先短限时等待复用（默认 `4000 ms`，超时自动取消回退），复用前严格校验校验和、`sourceHash`、`policyFingerprint` 与工具配对完整性；受最小 token、间隔、冷却、12KB 体积上限与跨 `clear()` 持久保留的**单周期计费熔断**（`sessionMemoryMaxCallsPerSession`，仅在成功提交 Weave 压缩检查点或 `bili` 折衷合并提交后归零当前周期 `callsUsed` 并保留单调递增的 `totalCallsUsed`；回滚、还原备份或 0-LLM 局部裁剪绝不重置）约束，避免后台失控扣费。
-- **过期窗口上下文折叠（Context Collapse）**：采用**过期 TTL 缓存安全门控**，**仅**在超过 `idleCompactionMinutes` 闲置恢复窗口、且 Tier 1 **0-LLM 轻压缩（Microcompact）** 执行之后触发（`idleCompactionMinutes` 为 `0` 或热提示词缓存期间**绝不触发**）；按 `contextCollapseMaxSpanTokens` 渐进折叠较早未折叠阶段，同时以 `contextCollapseKeepRecentTokens` 与 `contextCollapseKeepRecentTurns` 的交集（取保护范围更早的一侧，且忽略 `<system-reminder>` 与桥接通道非用户消息、不拆断工具调用/结果配对）严格保留近期工作尾部。触发时可能调用摘要 LLM 并消耗 API 余额。
+- **后台摘要预热（`sessionMemoryMode`，默认 `'jit'`）**：默认启用 **`jit` 临门单次预热**（在 `balanced` 推荐预设下亦为默认开启；可随时改为 `'off'` 或一键选用 `cost-control` 预设关闭以保持 0 额外后台调用）。注意区分上方的“闲置后先压缩（`idleCompactionMinutes`）”——后者只在离开超期并发下一条消息前现场运行 0-LLM 轻压缩 / 闲置摘要；而 `jit` 会在**空闲、`turn-end` 或单回合长循环 `step-end` 间隙**检查**有效容量**是否达到 **`90%` 自动压缩高水位**且一级掩码单独不足以达标，满足时仅以只读投影发起至多 **1 次/周期** 的后台预热，绝不修改会话 `surface` 或争抢前后台写锁，且在对齐 `cacheHealth` 路由健康与 `429` 冷却护栏的前提下复用已校验的 `coveredThroughSeq` 记忆；若切为 `'continuous'` 则按增量间隔连续预热（受下方 `sessionMemoryMaxCallsPerSession` 单周期熔断保护，仅在成功提交压缩检查点或 `bili` 折衷合并提交后归零当前周期 `callsUsed` 并保留单调递增的 `totalCallsUsed`）。
+- **过期窗口上下文折叠（Context Collapse，默认关闭 Opt-In）**：采用**过期 TTL 缓存安全门控**，**仅**在超过 `idleCompactionMinutes` 闲置恢复窗口、且 Tier 1 **0-LLM 轻压缩（Microcompact）** 执行之后触发（`idleCompactionMinutes` 为 `0` 或热提示词缓存期间**绝不触发**）；按 `contextCollapseMaxSpanTokens` 渐进折叠较早未折叠阶段，同时以 `contextCollapseKeepRecentTokens` 与 `contextCollapseKeepRecentTurns` 的交集（取保护范围更早的一侧，且忽略 `<system-reminder>` 与桥接通道非用户消息、不拆断工具调用/结果配对）严格保留近期工作尾部。触发时可能调用摘要 LLM 并消耗 API 余额。
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `sessionMemoryEnabled` | `false` | Opt-In 开关：是否在回合间隙后台预生成摘要供下次压缩复用（默认 `false` 关闭；启用后会运行后台 LLM 调用消耗 API 余额与 Token 额度） |
+| `sessionMemoryMode` | `'jit'` | 后台摘要预热模式（`'off'` \| `'jit'` \| `'continuous'`）。默认 `'jit'`：在空闲、`turn-end` 或 `step-end` 且有效容量 ≥ `90%` 自动阈值、一级掩码不足时每周期最多只读预热 1 次；显式设为 `'off'`（或选 `cost-control` 预设）可完全关闭；优先级高于旧布尔开关 |
+| `sessionMemoryEnabled` | `true` | 向后兼容旧布尔别名（未配置 `sessionMemoryMode` 时：`false → 'off'`、`true → 'continuous'`；两者均未指定时默认 `'jit'`） |
 | `sessionMemoryMinTokens` | `24576` | 触发后台预热所需的最小可压缩上下文 token 数（`4096–1000000` 整数） |
 | `sessionMemoryUpdateIntervalTokens` | `16384` | 已有有效 `coveredThroughSeq` 水印后，触发增量更新所需的新增 token 增量（`2048–500000` 整数） |
 | `sessionMemoryUpdateIntervalTurns` | `4` | 已有有效 `coveredThroughSeq` 水印后，触发增量更新所需的新增真实用户回合数（`1–100` 整数） |

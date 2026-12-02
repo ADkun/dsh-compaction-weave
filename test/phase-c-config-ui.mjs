@@ -70,7 +70,7 @@ const testBaseRoot = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 
 await test('phase-c-12-defaults-and-prior-exports-preserved', () => {
   const expectedDefaults = {
-    sessionMemoryEnabled: false,
+    sessionMemoryEnabled: true,
     sessionMemoryMinTokens: 24576,
     sessionMemoryUpdateIntervalTokens: 16384,
     sessionMemoryUpdateIntervalTurns: 4,
@@ -123,7 +123,7 @@ await test('phase-c-12-defaults-and-prior-exports-preserved', () => {
 
 await test('phase-c-normalizers-strictly-validate-all-12-keys-without-clamping', () => {
   const boolSpecs = [
-    ['sessionMemoryEnabled', normalizeSessionMemoryEnabled, false],
+    ['sessionMemoryEnabled', normalizeSessionMemoryEnabled, true],
     ['contextCollapseEnabled', normalizeContextCollapseEnabled, false],
   ];
   for (const [key, fn, defaultVal] of boolSpecs) {
@@ -640,7 +640,7 @@ for (const language of ['zh', 'en']) {
       const smModeSelect = h.field('weave-session-memory-mode');
       assert.ok(smModeSelect);
       assert.equal(smModeSelect.type, 'select');
-      assert.equal(smModeSelect.props.value, 'off');
+      assert.equal(smModeSelect.props.value, 'jit');
       assert.equal(smModeSelect.props['aria-describedby'], 'weave-session-memory-hint');
       assert.deepEqual(
         smModeSelect.children.map((o) => o.props.value),
@@ -667,11 +667,11 @@ for (const language of ['zh', 'en']) {
       // Explicit warning & disambiguated copy for background pre-warming, billing fuse & expired-TTL cache safety
       const pageText = textOf(h.render());
       if (language === 'zh') {
-        assert.match(pageText, /默认关闭（off）.*jit 模式.*85%.*continuous 模式.*额外消耗 API 用量/);
+        assert.match(pageText, /默认启用 jit 临门单次预热.*90%.*continuous 模式.*额外消耗 API 用量.*cost-control/);
         assert.match(pageText, /每次成功压缩后自动清零重算/);
         assert.match(pageText, /默认关闭.*idleCompactionMinutes 闲置恢复窗口.*Microcompact.*热提示词缓存.*API 余额/);
       } else {
-        assert.match(pageText, /Off by default\..*In jit mode.*85%.*In continuous mode.*consume extra API usage/);
+        assert.match(pageText, /jit is enabled by default.*90%.*continuous refreshes incrementally.*consume extra API usage/);
         assert.match(pageText, /automatically resets after each successful compaction commit/);
         assert.match(pageText, /Opt-in \(disabled by default\).*expired idleCompactionMinutes resume window.*Microcompact.*NEVER runs during a warm prompt cache.*API balance/);
       }
@@ -770,7 +770,7 @@ for (const language of ['zh', 'en']) {
       withCatalogErr.change('weave-session-memory-max-calls', '20');
       withCatalogErr.toggle('weave-context-collapse-enabled', true);
       await withCatalogErr.click('reloadModels');
-      assert.equal(withCatalogErr.field('weave-session-memory-mode').props.value, 'off');
+      assert.equal(withCatalogErr.field('weave-session-memory-mode').props.value, 'jit');
       assert.equal(withCatalogErr.field('weave-session-memory-max-calls').props.value, '8');
       assert.equal(withCatalogErr.field('weave-context-collapse-enabled').props.checked, false);
       await withCatalogErr.click('save');
@@ -820,13 +820,15 @@ await test('docs-document-all-12-phase-c-keys-opt-in-fuse-watermark-and-ttl-gate
     assert.match(enDoc, new RegExp(`\`${key}\``), `docs/en/configuration.md missing ${key}`);
   }
 
-  // Highlight opt-in default false, billing fuse, watermark/tail-preservation, expired-TTL cache-safe gating
-  assert.match(zhDoc, /默认关闭（`false`）/);
+  // Highlight default jit (90%, opt-out via off/cost-control), billing fuse, watermark/tail-preservation, expired-TTL cache-safe gating
+  assert.match(zhDoc, /`sessionMemoryMode`.*'jit'/s);
+  assert.match(zhDoc, /默认启用.*jit.*90%/s);
   assert.match(zhDoc, /计费熔断/);
   assert.match(zhDoc, /coveredThroughSeq.*水印/);
   assert.match(zhDoc, /过期 TTL 缓存安全门控.*idleCompactionMinutes.*Microcompact.*绝不触发/s);
 
-  assert.match(enDoc, /strictly opt-in \(`false` by default\)/);
+  assert.match(enDoc, /`sessionMemoryMode`.*'jit'/s);
+  assert.match(enDoc, /Enabled by default in.*jit.*90%/s);
   assert.match(enDoc, /billing fuse/);
   assert.match(enDoc, /coveredThroughSeq.*watermark/);
   assert.match(enDoc, /expired-TTL cache-safe gating.*idleCompactionMinutes.*Time-Based Microcompact.*NEVER/s);

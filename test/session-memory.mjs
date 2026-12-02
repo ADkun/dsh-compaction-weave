@@ -266,11 +266,11 @@ await test('default-opt-in-disabled-zero-calls-zero-mutations', async () => {
     s.addAssistant('Very long output. '.repeat(2500));
     s.addUser('Tail.');
 
-    assert.equal(manager.isEnabled(), false);
-    assert.equal(manager.isEnabled({ sessionMemoryEnabled: 'true' }), false);
-    assert.equal(manager.isEnabled({ sessionMemoryEnabled: 1 }), false);
+    assert.equal(manager.isEnabled(), true);
+    assert.equal(manager.isEnabled({ sessionMemoryEnabled: false }), false);
+    assert.equal(manager.isEnabled({ sessionMemoryMode: 'off' }), false);
 
-    // Pre-existing valid record on disk must still be ignored by matchForSpan when disabled.
+    // Pre-existing valid record on disk must still be ignored by matchForSpan when explicitly disabled.
     const store = new SessionMemoryStore(join(root, 'session-memory'));
     const candidateSeqs = [1, 2];
     const policy = { sessionMemoryEnabled: false, retainTokens: 100 };
@@ -284,13 +284,14 @@ await test('default-opt-in-disabled-zero-calls-zero-mutations', async () => {
     });
     assert.equal(manager.matchForSpan(s.session, candidateSeqs, policy, { allowPrefixSplit: true }), null);
 
-    // Remove store dir and test maybeSchedule with default-off and non-boolean values
+    // Remove store dir and verify explicit off (`sessionMemoryMode: 'off'` or `sessionMemoryEnabled: false`)
+    // creates zero directories/files and performs zero _measure / LLM calls.
     store.resetAll();
     const memRoot = join(root, 'session-memory-clean');
     fx.engine.sessionMemoryRoot = memRoot;
     const cleanMgr = new SessionMemoryManager(fx.engine);
-    for (const badPolicy of [undefined, {}, { sessionMemoryEnabled: false }, { sessionMemoryEnabled: 'true' }, { sessionMemoryEnabled: 1 }]) {
-      const res = await cleanMgr.maybeSchedule({ session: s.session, policy: badPolicy });
+    for (const offPolicy of [{ sessionMemoryMode: 'off' }, { sessionMemoryEnabled: false }]) {
+      const res = await cleanMgr.maybeSchedule({ session: s.session, policy: offPolicy });
       assert.equal(res.scheduled, false);
       assert.equal(res.skipped, 'disabled');
       assert.equal(res.reason, 'disabled');
@@ -299,7 +300,9 @@ await test('default-opt-in-disabled-zero-calls-zero-mutations', async () => {
     assert.equal(fx.calls.length, 0, 'LLM must never be called when disabled');
     assert.equal(existsSync(memRoot), false, 'store directory must not be created when disabled');
 
-    const st = cleanMgr.status(s.session.id);
+    const offEngineFx = makeFakeEngine(root, { configOverrides: { sessionMemoryMode: 'off' } });
+    const offMgr = new SessionMemoryManager(offEngineFx.engine);
+    const st = offMgr.status(s.session.id);
     assert.equal(st.enabled, false);
     assert.equal(st.ready, false);
     assert.equal(st.coveredThroughSeq, null);

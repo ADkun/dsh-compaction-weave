@@ -71,7 +71,7 @@ await test('config-reinject-defaults-and-v042-exports-preserved', () => {
   assert.equal(config.postCompactReinjectMaxFiles, 5);
   assert.equal(config.postCompactReinjectMaxBytes, 24576);
   assert.equal(config.postCompactReinjectMaxFileBytes, 6144);
-  assert.equal(DEFAULT_CONFIG.sessionMemoryEnabled, false);
+  assert.equal(DEFAULT_CONFIG.sessionMemoryEnabled, true);
   assert.equal(DEFAULT_CONFIG.contextCollapseEnabled, false);
   assert.equal('hooks' in DEFAULT_CONFIG, false);
 });
@@ -606,7 +606,7 @@ for (const language of ['zh', 'en']) {
       assert.ok(reinjectField);
       assert.equal(reinjectField.props.value, 'true');
       assert.deepEqual(reinjectField.children.map(o => o.props.value), ['true', 'false']);
-      assert.equal(h.field('weave-session-memory-mode')?.props?.value, 'off');
+      assert.equal(h.field('weave-session-memory-mode')?.props?.value, 'jit');
 
       const pageText = textOf(h.render());
       assert.match(pageText, language === 'zh' ? /0 次额外摘要模型调用/ : /0 extra summary LLM calls/);

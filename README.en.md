@@ -101,7 +101,7 @@ Once enabled, chat normally. By default, Weave uses the active conversation mode
 
 ## Basic settings
 
-Three hot-savable experience presets (**Balanced** / **Cost Control** / **Fast Long-Horizon**) sit at the top of **Settings → Context Compaction (Weave)** (switching presets never alters your summary model/route or relaxes provenance/requirement audits). **Saving applies immediately to subsequent operations without restarting DSH; an in-flight compaction keeps its original settings.**
+Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at `>= 90%` enabled by default / **Cost Control** disabling background pre-warm / **Fast Long-Horizon**, switching presets never alters your summary model/route or relaxes provenance/requirement audits) sit at the top of **Settings → Context Compaction (Weave)**. **Saving applies immediately to subsequent operations without restarting DSH; an in-flight compaction keeps its original settings.**
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -109,6 +109,7 @@ Three hot-savable experience presets (**Balanced** / **Cost Control** / **Fast L
 | Summary output limit | 8192 tokens | Maximum output length allowed for a single summary response |
 | Summary concurrency | 2 | Bounded 1–6 parallel chunk generation with ordered serial commit; drops to 1 on HTTP 429 |
 | Summary reasoning effort | `auto` | Route-aware by default (Anthropic same-route inherits session thinking for cache reuse; non-Anthropic caps active thinking to `low`; stays off when session thinking is disabled); manual levels also supported |
+| Background summary pre-warm | `jit` | Enabled by default: read-only pre-warm at `>= 90%` effective auto threshold (idle / turn-end / long-loop `step-end`) when Stage-1 masking is insufficient (max 1/cycle); switch to `off` or pick **Cost Control** (`cost-control`) anytime to disable |
 | Archive observation masking | On | Archive-backed 0-LLM folding of older oversized tool results before summarization, skipping LLM calls if target is met |
 | Strict retention audit blocking | On | Retries and blocks summaries dropping active constraints; disabling (`auditBlockOnLoss: false`) relaxes pure coverage losses only, while **polarity reversals, hard value/unit/condition/range conflicts, and untrusted/fake approvals remain blocked** |
 | Pressure breaker policy | `confirm` | Controls automatic compaction after repeated failures: Retry / 2-step Confirm bypass (`confirm`), warn & bypass under request budget (`degrade`), or strictly block (`block`) |
