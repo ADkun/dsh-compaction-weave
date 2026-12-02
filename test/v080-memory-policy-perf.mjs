@@ -8,7 +8,14 @@ import { join } from 'node:path';
 import { resolveConfig } from '../lib/config.js';
 import { WeaveCompactionEngine } from '../lib/engine.js';
 import { CompactionArchive } from '../lib/history.js';
-import { selectMemoryMessages } from '../lib/memory-policy.js';
+import {
+  memoryDecisionsForSource,
+  memorySourceRefs,
+  restoreMemorySource,
+  restoreRetiredDecisions,
+  restoreRetiredDecisionsBatch,
+  selectMemoryMessages,
+} from '../lib/memory-policy.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
 import { commitSnip, planSnip } from '../lib/snip.js';
@@ -425,6 +432,89 @@ await test('writespan-abort-timeout-and-attribution', async () => {
     assert.ok(existsSync(join(root, 'snip-arch')), 'first committed span archive should exist');
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
+});
+
+await test('multi-gen-projected-source-part-coordinates-survive-retired-replay', () => {
+  const buildMiniSession = (seqEntries) => {
+    const events = new Map(
+      seqEntries.map(([seq, text]) => [
+        seq,
+        { seq, type: 'user/message', data: { role: 'user', content: [{ type: 'text', text }], source: { kind: 'user' } } },
+      ]),
+    );
+    return {
+      eventAt: (seq) => events.get(seq),
+      deriveEventMessage: (ev) => ev?.data,
+    };
+  };
+
+  // Case A: Gen-1 duplicate trims leading sentence -> Gen-2 supersedes trailing sentence
+  {
+    const text1 = 'Keep API v1 compatible. Timeout must be 35 seconds.';
+    const text2 = 'Keep API v1 compatible.';
+    const text3 = 'Timeout must be 55 seconds.';
+    const session = buildMiniSession([
+      [1, text1],
+      [2, text2],
+      [3, text3],
+    ]);
+    const orig1 = msg(1, text1);
+    const sel1 = selectMemoryMessages([orig1, msg(2, text2)], { maxMessages: Infinity, maxTokens: Infinity });
+    const refs = memorySourceRefs(sel1.active, session);
+    const ref1 = refs.find((r) => r.seq === 1);
+    assert.ok(ref1, 'Gen-1 trimmed seq 1 must remain in active source refs');
+
+    const restored1 = restoreMemorySource(orig1, ref1);
+    const expectedStart = text1.indexOf(restored1.text);
+    assert.ok(expectedStart > 0, 'Gen-1 trim must shift surviving sentence offset after start of message');
+
+    const sel2 = selectMemoryMessages([restored1, msg(3, text3)], { maxMessages: Infinity, maxTokens: Infinity });
+    const sup = sel2.decisions.find((d) => d.reason === 'superseded' && d.seq === 1 && d.by === 3);
+    assert.ok(sup, 'Gen-2 must emit superseded decision for seq 1');
+    assert.deepEqual(sup.sourcePart, { block: 0, start: expectedStart, end: text1.length });
+
+    const persisted = memoryDecisionsForSource(sel2.decisions, session);
+    const replayedBatch = restoreRetiredDecisionsBatch([{ checkpointSeq: 4, decisions: persisted }], session);
+    const replayedSingle = restoreRetiredDecisions(persisted, session, 4);
+    assert.equal(replayedBatch.length, 1);
+    assert.equal(replayedBatch[0].seq, 1);
+    assert.equal(replayedBatch[0].text, text1.slice(expectedStart));
+    assert.equal(replayedSingle[0].text, text1.slice(expectedStart));
+  }
+
+  // Case B: Gen-1 duplicate trims leading sentence -> Gen-2 cancels trailing sentence
+  {
+    const text1 = '保持接口兼容。生成灰度报告。';
+    const text2 = '保持接口兼容。';
+    const text3 = '取消生成灰度报告。';
+    const session = buildMiniSession([
+      [1, text1],
+      [2, text2],
+      [3, text3],
+    ]);
+    const orig1 = msg(1, text1);
+    const sel1 = selectMemoryMessages([orig1, msg(2, text2)], { maxMessages: Infinity, maxTokens: Infinity });
+    const refs = memorySourceRefs(sel1.active, session);
+    const ref1 = refs.find((r) => r.seq === 1);
+    assert.ok(ref1, 'Gen-1 trimmed seq 1 must remain in active source refs');
+
+    const restored1 = restoreMemorySource(orig1, ref1);
+    const expectedStart = text1.indexOf('生成灰度报告。');
+    assert.ok(expectedStart > 0);
+
+    const sel2 = selectMemoryMessages([restored1, msg(3, text3)], { maxMessages: Infinity, maxTokens: Infinity });
+    const cancelled = sel2.decisions.find((d) => d.reason === 'cancelled' && d.seq === 1 && d.by === 3);
+    assert.ok(cancelled, 'Gen-2 must emit cancelled decision for seq 1');
+    assert.deepEqual(cancelled.sourcePart, { block: 0, start: expectedStart, end: text1.length });
+
+    const persisted = memoryDecisionsForSource(sel2.decisions, session);
+    const replayedBatch = restoreRetiredDecisionsBatch([{ checkpointSeq: 4, decisions: persisted }], session);
+    const replayedSingle = restoreRetiredDecisions(persisted, session, 4);
+    assert.equal(replayedBatch.length, 1);
+    assert.equal(replayedBatch[0].seq, 1);
+    assert.equal(replayedBatch[0].text, '生成灰度报告。');
+    assert.equal(replayedSingle[0].text, '生成灰度报告。');
   }
 });
 
