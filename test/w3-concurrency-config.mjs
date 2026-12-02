@@ -621,19 +621,23 @@ await test('pool-drains-cooperative-cleanup-bounds-uncooperative-workers-and-abo
   await delay(10);
   assert.ok(elapsedMs < 1000, `bounded drain must not hang on uncooperative workers (elapsed=${elapsedMs}ms)`);
 
-  // (c) CompactionArchive.writeSpan returns null immediately on aborted signal with zero disk writes
+  // (c) CompactionArchive.writeSpan propagates abort error immediately on aborted signal with zero disk writes
   const archiveRoot = await mkdtemp(join(tmpdir(), 'weave-w3-abort-archive-'));
   try {
     const archive = new CompactionArchive({ root: archiveRoot });
     const ac = new AbortController();
     ac.abort(Object.assign(new Error('aborted before writeSpan'), { code: 'ABORTED' }));
-    const wrote = await archive.writeSpan({
-      sessionId: 'sess-aborted-write',
-      compactionId: 'weave-aborted-span',
-      entries: [{ seq: 0, type: 'user/message', role: 'user', text: 'hello' }],
-      signal: ac.signal,
-    });
-    assert.equal(wrote, null, 'aborted writeSpan must return null');
+    await assert.rejects(
+      () =>
+        archive.writeSpan({
+          sessionId: 'sess-aborted-write',
+          compactionId: 'weave-aborted-span',
+          entries: [{ seq: 0, type: 'user/message', role: 'user', text: 'hello' }],
+          signal: ac.signal,
+        }),
+      (err) => err?.code === 'ABORTED',
+      'aborted writeSpan must propagate abort error',
+    );
     const rootEntries = await readdir(archiveRoot);
     assert.deepEqual(rootEntries, [], 'aborted writeSpan must not leave span files or index.jsonl on disk');
   } finally {
