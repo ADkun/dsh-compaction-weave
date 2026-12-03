@@ -17,7 +17,7 @@
   - 将适配器正常返回 `{}` 却缺失窗口字段升格为一等状态 `missing-window`（修正旧文案指向 `cordis.patch.yml`），新增同会话+路由有界去重首次回退日志与 `/compact` 仅回退轻附注，修复 `budgetOnly` 缓存漏传 `windowLookupFailure`，并隔离多目标探测时非主备选目标的诊断污染。
 - **单文件自包含 HMR 与双工况 7 臂基准 + 工程测试验证**：
   - 合入 `0.7.2` 单文件 HMR 运行时入口（`bundle-index.mjs` / `bundle-engine.mjs` + `globalThis` 共享状态）与 `160k` 波次封顶；
-  - [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 双工况 `--strict-window` (`high`) 实测全胜：**极限小窗 `full`（15 题库）** 双模型居 **#1 ★ Frontier**，Pooled 保持率 `93.83%`（GPT） / `94.96%`（DeepSeek），较 `v0.7.1` 提升 `+11.2 pp` 且 GPT 压缩耗时 `-53.8%` / 费用 `-28.8%`；**100K 大窗 `long-100k`（12 题库 `70` 长链 / 完整 7 臂含 `billion-context`）** 双模型 **`100.00%` 零失败**，保持率 `98.48%`（GPT） / `99.35%`（DeepSeek Official-Only `99.67%` 全场唯一 ≥70%），端到端快于裸跑 `-4.3% / -15.6%`；
+  - [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 双工况 `--strict-window` (`high`) 实测全胜：**极限小窗 `full`（15 题库）** 双模型居 **#1 ★ Frontier**，Pooled 保持率 `93.83%`（GPT） / `94.96%`（DeepSeek），较 `v0.7.1` 提升 `+11.2 pp` 且 GPT 压缩耗时 `-53.8%` / 费用 `-28.8%`；**100K 大窗 `long-100k`（12 题库 `70` 长链 / 完整 7 臂含 `billion-context`）** 双模型 **`100.00%` 零失败**，保持率 `98.43%`（GPT） / `98.84%`（DeepSeek Official-Only `99.14%` 全场唯一 ≥70%），端到端快于裸跑 `-4.1% / -5.0%`；
   - 通过全量静态拓扑校验（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **122 套离线回归（`1,704` 项）+ 9 套真实 DSH 宿主集成（共 `1,839` 项 100% 通过）**。
 
 ## [0.7.2] - 2026-12-02

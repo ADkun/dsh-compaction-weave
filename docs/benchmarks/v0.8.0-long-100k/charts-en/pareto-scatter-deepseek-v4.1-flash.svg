@@ -42,45 +42,46 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC"
 <line x1="68" y1="348" x2="734" y2="348" stroke="#CBD5E1" stroke-width="1.2"/>
 <text x="401.0" y="384" text-anchor="middle" class="ax-title">Token Savings % (Geo R)</text>
 <text x="18" y="211.0" text-anchor="middle" transform="rotate(-90 18 211.0)" class="ax-title">Pooled Ret. %</text>
-<line x1="579.0" y1="245.0" x2="571.8" y2="265.0" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="2.5 2"/>
-<line x1="480.2" y1="241.7" x2="460.7" y2="241.7" stroke="#DC2626" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="2.5 2"/>
-<line x1="634.8" y1="277.5" x2="634.8" y2="297.0" stroke="#7C3AED" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="2.5 2"/>
-<circle cx="581.5" cy="238.2" r="5.2" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
-<circle cx="581.5" cy="226.5" r="5.2" fill="#FFFFFF" stroke="#059669" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
-<circle cx="487.4" cy="241.7" r="5.2" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
-<circle cx="634.8" cy="270.3" r="5.2" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
-<circle cx="217.7" cy="284.6" r="5.2" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
-<circle cx="517.2" cy="137.2" r="9.5" fill="none" stroke="#D97706" stroke-width="1.5" stroke-opacity="0.32"/>
-<circle cx="517.2" cy="137.2" r="6.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1.8"/>
-<g data-arm="dsh-basic" data-label-box="420.3,266.4,571.3,282.4">
-<rect x="420.3" y="266.4" width="151" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="425.8" cy="274.4" r="3.1" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
-<text x="432.3" y="278.0" text-anchor="start" class="pt-lbl-norm" style="fill:#1c4bb3;">dsh-basic [Sub-Usable]</text>
+<polyline points="517.7,138.4 578.9,223.2" fill="none" stroke="#0F766E" stroke-width="2" stroke-dasharray="5 4" opacity="0.78"/>
+<line x1="572.0" y1="229.5" x2="558.8" y2="223.2" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="2.5 2"/>
+<line x1="626.3" y1="269.4" x2="613.1" y2="275.7" stroke="#7C3AED" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="2.5 2"/>
+<circle cx="578.5" cy="232.6" r="5.2" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<circle cx="487.4" cy="248.5" r="5.2" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<circle cx="632.8" cy="266.3" r="5.2" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<circle cx="200.3" cy="275.9" r="5.2" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<circle cx="517.7" cy="138.4" r="9.5" fill="none" stroke="#D97706" stroke-width="1.5" stroke-opacity="0.32"/>
+<circle cx="517.7" cy="138.4" r="6.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1.8"/>
+<circle cx="578.9" cy="223.2" r="9.5" fill="none" stroke="#059669" stroke-width="1.5" stroke-opacity="0.32"/>
+<circle cx="578.9" cy="223.2" r="6.2" fill="#059669" stroke="#FFFFFF" stroke-width="1.8"/>
+<g data-arm="dsh-basic" data-label-box="406.5,206.6,557.5,222.6">
+<rect x="406.5" y="206.6" width="151" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="412.0" cy="214.6" r="3.1" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="418.5" y="218.2" text-anchor="start" class="pt-lbl-norm" style="fill:#1c4bb3;">dsh-basic [Sub-Usable]</text>
 </g>
-<g data-arm="naive-summary" data-label-box="394.3,202.3,574.3,218.3">
-<rect x="394.3" y="202.3" width="180" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="399.8" cy="210.3" r="3.1" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
-<text x="406.3" y="213.9" text-anchor="start" class="pt-lbl-norm" style="fill:#047250;">naive-summary [Sub-Usable]</text>
+<g data-arm="compaction-weave-v071" data-label-box="250.2,256.7,480.2,272.7">
+<rect x="250.2" y="256.7" width="230" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="255.7" cy="264.7" r="3.1" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="262.2" y="268.3" text-anchor="start" class="pt-lbl-norm" style="fill:#a71d1d;">compaction-weave-v071 [Sub-Usable]</text>
 </g>
-<g data-arm="compaction-weave-v071" data-label-box="229.2,233.7,459.2,249.7">
-<rect x="229.2" y="233.7" width="230" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="234.7" cy="241.7" r="3.1" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
-<text x="241.2" y="245.3" text-anchor="start" class="pt-lbl-norm" style="fill:#a71d1d;">compaction-weave-v071 [Sub-Usable]</text>
+<g data-arm="sliding-window" data-label-box="432.8,276.3,611.8,292.3">
+<rect x="432.8" y="276.3" width="179" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="438.3" cy="284.3" r="3.1" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="444.8" y="287.9" text-anchor="start" class="pt-lbl-norm" style="fill:#5e2cb4;">sliding-window [Sub-Usable]</text>
 </g>
-<g data-arm="sliding-window" data-label-box="545.3,298.5,724.3,314.5">
-<rect x="545.3" y="298.5" width="179" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="550.8" cy="306.5" r="3.1" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
-<text x="557.3" y="310.1" text-anchor="start" class="pt-lbl-norm" style="fill:#5e2cb4;">sliding-window [Sub-Usable]</text>
+<g data-arm="billion-context" data-label-box="207.5,284.1,390.5,300.1">
+<rect x="207.5" y="284.1" width="183" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="213.0" cy="292.1" r="3.1" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="219.5" y="295.7" text-anchor="start" class="pt-lbl-norm" style="fill:#066e87;">billion-context [Sub-Usable]</text>
 </g>
-<g data-arm="billion-context" data-label-box="224.9,260.4,407.9,276.4">
-<rect x="224.9" y="260.4" width="183" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="230.4" cy="268.4" r="3.1" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
-<text x="236.9" y="272.0" text-anchor="start" class="pt-lbl-norm" style="fill:#066e87;">billion-context [Sub-Usable]</text>
+<g data-arm="compaction-weave-v080" data-label-box="525.5,147.6,696.5,163.6">
+<rect x="525.5" y="147.6" width="171" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="531.0" cy="155.6" r="3.1" fill="#D97706" stroke="#D97706" stroke-width="1.5"/>
+<text x="537.5" y="159.2" text-anchor="start" class="pt-lbl" style="fill:#945104;">★ compaction-weave-v080</text>
 </g>
-<g data-arm="compaction-weave-v080" data-label-box="525.1,146.4,696.1,162.4">
-<rect x="525.1" y="146.4" width="171" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="530.6" cy="154.4" r="3.1" fill="#D97706" stroke="#D97706" stroke-width="1.5"/>
-<text x="537.1" y="158.0" text-anchor="start" class="pt-lbl" style="fill:#945104;">★ compaction-weave-v080</text>
+<g data-arm="naive-summary" data-label-box="590.1,215.2,708.1,231.2">
+<rect x="590.1" y="215.2" width="118" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="595.6" cy="223.2" r="3.1" fill="#059669" stroke="#059669" stroke-width="1.5"/>
+<text x="602.1" y="226.8" text-anchor="start" class="pt-lbl" style="fill:#036647;">★ naive-summary</text>
 </g>
 <rect x="24" y="396" width="712" height="28" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
 <circle cx="46" cy="410" r="5.2" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.2"/>

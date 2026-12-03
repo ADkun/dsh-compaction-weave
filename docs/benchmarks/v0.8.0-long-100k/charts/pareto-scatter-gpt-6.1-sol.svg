@@ -46,44 +46,44 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC"
 <line x1="68" y1="348" x2="734" y2="348" stroke="#CBD5E1" stroke-width="1.2"/>
 <text x="401.0" y="384" text-anchor="middle" class="ax-title">Token 节省比例 %（括号为加权几何压缩率 R）</text>
 <text x="18" y="211.0" text-anchor="middle" transform="rotate(-90 18 211.0)" class="ax-title">任务池化保持 %</text>
-<polyline points="473.9,139.5 537.5,219.4" fill="none" stroke="#0F766E" stroke-width="2" stroke-dasharray="5 4" opacity="0.78"/>
-<circle cx="435.4" cy="211.0" r="5.8" fill="#FFFFFF" stroke="#059669" stroke-width="2.2"/>
-<circle cx="486.9" cy="213.1" r="5.8" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.2"/>
-<circle cx="617.3" cy="269.1" r="5.2" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<polyline points="472.3,139.7 535.5,220.4" fill="none" stroke="#0F766E" stroke-width="2" stroke-dasharray="5 4" opacity="0.78"/>
+<circle cx="484.1" cy="214.3" r="5.8" fill="#FFFFFF" stroke="#059669" stroke-width="2.2"/>
+<circle cx="435.4" cy="229.0" r="5.2" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<circle cx="614.3" cy="269.6" r="5.2" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
 <circle cx="215.7" cy="271.3" r="5.2" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
-<circle cx="537.5" cy="219.4" r="9.5" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-opacity="0.32"/>
-<circle cx="537.5" cy="219.4" r="6.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.8"/>
-<circle cx="473.9" cy="139.5" r="9.5" fill="none" stroke="#D97706" stroke-width="1.5" stroke-opacity="0.32"/>
-<circle cx="473.9" cy="139.5" r="6.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1.8"/>
-<g data-arm="compaction-weave-v071" data-label-box="269.6,203.0,424.6,219.0">
-<rect x="269.6" y="203.0" width="155" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="275.1" cy="211.0" r="3.1" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
-<text x="281.6" y="214.6" text-anchor="start" class="pt-lbl-norm" style="fill:#047250;">compaction-weave-v071</text>
+<circle cx="535.5" cy="220.4" r="9.5" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-opacity="0.32"/>
+<circle cx="535.5" cy="220.4" r="6.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.8"/>
+<circle cx="472.3" cy="139.7" r="9.5" fill="none" stroke="#D97706" stroke-width="1.5" stroke-opacity="0.32"/>
+<circle cx="472.3" cy="139.7" r="6.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1.8"/>
+<g data-arm="naive-summary" data-label-box="491.7,189.5,596.7,205.5">
+<rect x="491.7" y="189.5" width="105" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="497.2" cy="197.5" r="3.1" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+<text x="503.7" y="201.1" text-anchor="start" class="pt-lbl-norm" style="fill:#047250;">naive-summary</text>
 </g>
-<g data-arm="naive-summary" data-label-box="494.5,188.3,599.5,204.3">
-<rect x="494.5" y="188.3" width="105" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="500.0" cy="196.3" r="3.1" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
-<text x="506.5" y="199.9" text-anchor="start" class="pt-lbl-norm" style="fill:#a71d1d;">naive-summary</text>
+<g data-arm="compaction-weave-v071" data-label-box="208.2,204.8,428.2,220.8">
+<rect x="208.2" y="204.8" width="220" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="213.7" cy="212.8" r="3.1" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="220.2" y="216.4" text-anchor="start" class="pt-lbl-norm" style="fill:#a71d1d;">compaction-weave-v071 [低于可用线]</text>
 </g>
-<g data-arm="sliding-window" data-label-box="438.1,261.1,607.1,277.1">
-<rect x="438.1" y="261.1" width="169" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="443.6" cy="269.1" r="3.1" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
-<text x="450.1" y="272.7" text-anchor="start" class="pt-lbl-norm" style="fill:#5e2cb4;">sliding-window [低于可用线]</text>
+<g data-arm="sliding-window" data-label-box="435.1,261.6,604.1,277.6">
+<rect x="435.1" y="261.6" width="169" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="440.6" cy="269.6" r="3.1" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="447.1" y="273.2" text-anchor="start" class="pt-lbl-norm" style="fill:#5e2cb4;">sliding-window [低于可用线]</text>
 </g>
 <g data-arm="billion-context" data-label-box="222.9,247.1,395.9,263.1">
 <rect x="222.9" y="247.1" width="173" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
 <circle cx="228.4" cy="255.1" r="3.1" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
 <text x="234.9" y="258.7" text-anchor="start" class="pt-lbl-norm" style="fill:#066e87;">billion-context [低于可用线]</text>
 </g>
-<g data-arm="dsh-basic" data-label-box="548.7,211.4,637.7,227.4">
-<rect x="548.7" y="211.4" width="89" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="554.2" cy="219.4" r="3.1" fill="#2563EB" stroke="#2563EB" stroke-width="1.5"/>
-<text x="560.7" y="223.0" text-anchor="start" class="pt-lbl" style="fill:#1943a0;">★ dsh-basic</text>
+<g data-arm="dsh-basic" data-label-box="546.7,212.4,635.7,228.4">
+<rect x="546.7" y="212.4" width="89" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="552.2" cy="220.4" r="3.1" fill="#2563EB" stroke="#2563EB" stroke-width="1.5"/>
+<text x="558.7" y="224.0" text-anchor="start" class="pt-lbl" style="fill:#1943a0;">★ dsh-basic</text>
 </g>
-<g data-arm="compaction-weave-v080" data-label-box="295.0,114.3,466.0,130.3">
-<rect x="295.0" y="114.3" width="171" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
-<circle cx="300.5" cy="122.3" r="3.1" fill="#D97706" stroke="#D97706" stroke-width="1.5"/>
-<text x="307.0" y="125.9" text-anchor="start" class="pt-lbl" style="fill:#945104;">★ compaction-weave-v080</text>
+<g data-arm="compaction-weave-v080" data-label-box="293.4,114.5,464.4,130.5">
+<rect x="293.4" y="114.5" width="171" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="298.9" cy="122.5" r="3.1" fill="#D97706" stroke="#D97706" stroke-width="1.5"/>
+<text x="305.4" y="126.1" text-anchor="start" class="pt-lbl" style="fill:#945104;">★ compaction-weave-v080</text>
 </g>
 <rect x="24" y="396" width="712" height="28" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
 <circle cx="46" cy="410" r="5.2" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.2"/>

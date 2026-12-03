@@ -36,42 +36,42 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC"
 <circle cx="380.0" cy="224.0" r="2.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="310.0" cy="320.4" r="2.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="265.9" cy="186.9" r="2.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
-<polygon points="380.0,140.1 494.1,186.9 450.5,321.1 315.3,313.0 285.8,193.4" fill="#059669" fill-opacity="0.03" stroke="#059669" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/>
-<circle cx="380.0" cy="140.1" r="2.6" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="494.1" cy="186.9" r="2.6" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="450.5" cy="321.1" r="2.6" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="315.3" cy="313.0" r="2.6" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="285.8" cy="193.4" r="2.6" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
-<polygon points="380.0,146.1 469.4,195.0 448.6,318.4 313.7,315.2 281.3,191.9" fill="#DC2626" fill-opacity="0.03" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/>
-<circle cx="380.0" cy="146.1" r="2.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="469.4" cy="195.0" r="2.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,148.8 469.0,195.1 448.6,318.4 313.7,315.2 281.3,191.9" fill="#DC2626" fill-opacity="0.03" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/>
+<circle cx="380.0" cy="148.8" r="2.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="469.0" cy="195.1" r="2.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="448.6" cy="318.4" r="2.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="313.7" cy="315.2" r="2.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="281.3" cy="191.9" r="2.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
-<polygon points="380.0,157.4 494.1,186.9 450.5,321.1 315.0,313.4 265.9,186.9" fill="#7C3AED" fill-opacity="0.03" stroke="#7C3AED" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/>
-<circle cx="380.0" cy="157.4" r="2.6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,155.8 494.1,186.9 450.5,321.1 314.8,313.7 265.9,186.9" fill="#7C3AED" fill-opacity="0.03" stroke="#7C3AED" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/>
+<circle cx="380.0" cy="155.8" r="2.6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="494.1" cy="186.9" r="2.6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="450.5" cy="321.1" r="2.6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="315.0" cy="313.4" r="2.6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="314.8" cy="313.7" r="2.6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="265.9" cy="186.9" r="2.6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
-<polygon points="380.0,163.0 469.3,195.0 427.2,288.9 317.9,309.5 265.9,186.9" fill="#0891B2" fill-opacity="0.03" stroke="#0891B2" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/>
-<circle cx="380.0" cy="163.0" r="2.6" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,159.6 469.3,195.0 425.8,287.0 317.5,310.0 265.9,186.9" fill="#0891B2" fill-opacity="0.03" stroke="#0891B2" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/>
+<circle cx="380.0" cy="159.6" r="2.6" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="469.3" cy="195.0" r="2.6" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="427.2" cy="288.9" r="2.6" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="317.9" cy="309.5" r="2.6" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="425.8" cy="287.0" r="2.6" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="317.5" cy="310.0" r="2.6" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="265.9" cy="186.9" r="2.6" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
-<polygon points="380.0,144.7 494.1,186.9 450.5,321.1 316.2,311.9 265.9,186.9" fill="#2563EB" fill-opacity="0.12" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round"/>
-<circle cx="380.0" cy="144.7" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,142.5 494.1,186.9 450.5,321.1 315.8,312.3 265.9,186.9" fill="#2563EB" fill-opacity="0.12" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="142.5" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="494.1" cy="186.9" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="450.5" cy="321.1" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="316.2" cy="311.9" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="315.8" cy="312.3" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="265.9" cy="186.9" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
-<polygon points="380.0,104.9 494.1,186.9 450.5,321.1 314.7,313.9 265.9,186.9" fill="#D97706" fill-opacity="0.14" stroke="#D97706" stroke-width="2.2" stroke-linejoin="round"/>
-<circle cx="380.0" cy="104.9" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,105.4 494.1,186.9 450.5,321.1 314.5,314.2 265.9,186.9" fill="#D97706" fill-opacity="0.14" stroke="#D97706" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="105.4" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="494.1" cy="186.9" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="450.5" cy="321.1" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
-<circle cx="314.7" cy="313.9" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="314.5" cy="314.2" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
 <circle cx="265.9" cy="186.9" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,138.8 494.1,186.9 450.5,321.1 315.0,313.4 277.7,190.8" fill="#059669" fill-opacity="0.14" stroke="#059669" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="138.8" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="494.1" cy="186.9" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="450.5" cy="321.1" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="315.0" cy="313.4" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="277.7" cy="190.8" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
 <rect x="20" y="398" width="720" height="184" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
 <line x1="36" y1="418" x2="58" y2="418" stroke="#64748B" stroke-width="3" stroke-dasharray="4 4"/>
 <circle cx="47" cy="418" r="3.2" fill="#64748B"/>
@@ -80,25 +80,25 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC"
 <line x1="396" y1="418" x2="418" y2="418" stroke="#2563EB" stroke-width="3"/>
 <circle cx="407" cy="418" r="3.2" fill="#2563EB"/>
 <text x="426" y="422" class="leg-name">dsh-basic</text>
-<text x="426" y="437" class="leg-val">66.0% Pooled (-26.3 pp) · 100.0% · 7.28× (-86% tok)</text>
+<text x="426" y="437" class="leg-val">67.9% Pooled (-25.1 pp) · 100.0% · 7.14× (-86% tok)</text>
 <line x1="36" y1="460" x2="58" y2="460" stroke="#D97706" stroke-width="3"/>
 <circle cx="47" cy="460" r="3.2" fill="#D97706"/>
 <text x="66" y="464" class="leg-name">compaction-weave-v080</text>
-<text x="66" y="479" class="leg-val">99.2% Pooled (-0.6 pp) · 100.0% · 5.12× (-80% tok)</text>
-<line x1="396" y1="460" x2="418" y2="460" stroke="#059669" stroke-width="3" stroke-dasharray="4 4"/>
+<text x="66" y="479" class="leg-val">98.8% Pooled (-0.9 pp) · 100.0% · 5.13× (-81% tok)</text>
+<line x1="396" y1="460" x2="418" y2="460" stroke="#059669" stroke-width="3"/>
 <circle cx="407" cy="460" r="3.2" fill="#059669"/>
 <text x="426" y="464" class="leg-name">naive-summary</text>
-<text x="426" y="479" class="leg-val">69.9% Pooled (-23.3 pp) · 100.0% · 7.28× (-86% tok)</text>
+<text x="426" y="479" class="leg-val">71.0% Pooled (-22.6 pp) · 100.0% · 7.16× (-86% tok)</text>
 <line x1="36" y1="502" x2="58" y2="502" stroke="#DC2626" stroke-width="3" stroke-dasharray="4 4"/>
 <circle cx="47" cy="502" r="3.2" fill="#DC2626"/>
 <text x="66" y="506" class="leg-name">compaction-weave-v071</text>
-<text x="66" y="521" class="leg-val">64.9% Pooled (-27.3 pp) · 78.3% · 4.50× (-78% tok)</text>
+<text x="66" y="521" class="leg-val">62.7% Pooled (-29.2 pp) · 78.0% · 4.50× (-78% tok)</text>
 <line x1="396" y1="502" x2="418" y2="502" stroke="#7C3AED" stroke-width="3" stroke-dasharray="4 4"/>
 <circle cx="407" cy="502" r="3.2" fill="#7C3AED"/>
 <text x="426" y="506" class="leg-name">sliding-window</text>
-<text x="426" y="521" class="leg-val">55.5% Pooled (-34.5 pp) · 100.0% · 11.19× (-91% tok)</text>
+<text x="426" y="521" class="leg-val">56.8% Pooled (-33.7 pp) · 100.0% · 10.96× (-91% tok)</text>
 <line x1="36" y1="544" x2="58" y2="544" stroke="#0891B2" stroke-width="3" stroke-dasharray="4 4"/>
 <circle cx="47" cy="544" r="3.2" fill="#0891B2"/>
 <text x="66" y="548" class="leg-name">billion-context</text>
-<text x="66" y="563" class="leg-val">50.8% Pooled (-38.1 pp) · 78.2% · 2.15× (-53% tok)</text>
+<text x="66" y="563" class="leg-val">53.7% Pooled (-36.2 pp) · 78.2% · 2.08× (-52% tok)</text>
 </svg>

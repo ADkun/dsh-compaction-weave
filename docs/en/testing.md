@@ -58,9 +58,9 @@ Completed full dual-regime dual-model evaluation on the standalone open-source h
 ### B. 100K Long-Horizon Chained Multi-Task Benchmark (`long-100k-7arm-v080-high`)
 
 - **Run metadata & independent verification**:
-  - Generated at `2026-12-03T20:27:50.120Z` | Pre-report checks: **`[SELF-CHECK PASS]` (304 paired assertions)** | **0 missing baseline tasks**
+  - Generated at `2026-12-03T23:23:52.229Z` | Pre-report checks: **`[SELF-CHECK PASS]` (304 paired assertions)** | **0 missing baseline tasks**
   - Profile: `long-100k` (`window = 100,000` / `thresholdRatio = 0.80` / `retainRatio = 0.10` / `--strict-window` / `reasoningEffort: high` / `concurrency: 64` / **12 suites, 70 multi-task chains**), **all 7 arms** including `billion-context`
-  - Global billing: **`78,373`** requests, **`> 3.0B`** input tokens, **`\$329.80`** total (`gpt-6.1-sol`: `38,614` reqs / `1,420,279,797` input tok / `1,227,449,129` cached **`86.42%`** / `9,268,073` output tok / **`\$300.5438` (`\$300.54`)**; `deepseek-v4.1-flash`: `38,580` reqs / `1,600,487,093` input tok / `1,520,051,183` cached **`94.97%`** / `19,626,800` output tok / **`\$28.4016` (`\$28.40`)**)
+  - Global billing: **`98,709`** requests, **`> 3.9B`** input tokens, **`\$376.35`** total (`gpt-6.1-sol`: `49,470` reqs / `1,866,830,760` input tok / `1,659,975,994` cached **`88.92%`** / `10,330,749` output tok / **`\$341.5077` (`\$341.51`)**; `deepseek-v4.1-flash`: `48,060` reqs / `2,050,482,106` input tok / `1,961,543,023` cached **`95.66%`** / `24,605,151` output tok / **`\$33.9886` (`\$33.99`)**; `judge`: `1,179` reqs / **`\$0.8519`**)
   - Verbatim report & sanitized summary: [Full Verbatim Report `../benchmarks/v0.8.0-long-100k/report.md`](../benchmarks/v0.8.0-long-100k/report.md) · [Sanitized Summary JSON `../benchmarks/v0.8.0-long-100k/summary.json`](../benchmarks/v0.8.0-long-100k/summary.json)
 
 | 5D Engineering Trade-offs (100K · GPT-6.1 Sol) | 2D Pareto Frontier (100K · GPT-6.1 Sol) |
@@ -72,31 +72,31 @@ Completed full dual-regime dual-model evaluation on the standalone open-source h
 
 | Rank | Arm | Pareto Role | Completed % | Pooled Acc % | Pooled Ret. % | Official-Only Ret. % | Macro RoM % | Weighted R (Cum.) | Mean Post Tok | Comp Wall | E2E (s / Δ%) | Total Cost |
 |---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1** | **`compaction-weave-v080`** | **★ Frontier (Quality Leader)** | **100.00%** | **80.20%** | **98.48%** | **98.43%** | **101.01%** | 5.12× (7.65×) | 19.7k | **46.9 s** | **1279.7 s (-4.3%)** | \$37.12 |
-| 2 | `compaction-weave-v071` | — | 83.68% (14 failed) | 61.07% | 74.99% | 74.26% | 74.45% | 4.46× (7.28×) | 18.8k | 85.1 s | 1094.9 s (-18.1%) | \$31.24 |
-| 3 | `naive-summary` | — | 100.00% | 60.51% | 74.31% | 73.57% | 79.96% | 5.39× (8.29×) | 15.1k | 348.2 s | 1647.5 s (+23.3%) | \$31.83 |
-| 4 | `dsh-basic` | ★ Frontier (High Compression) | 100.00% | 58.82% | 72.23% | 71.43% | 80.50% | **6.78×** (10.35×) | 12.1k | 117.2 s | 1364.5 s (+2.1%) | **\$31.22** |
-| 5 | `sliding-window` `[Below Viability]` | — | 100.00% | 45.52% | 55.90% | 56.01% | 61.26% | **11.41×** (17.21×) | 7.3k | 4 ms | 1110.7 s (-16.9%) | \$23.05 |
-| 6 | `billion-context` `[Below Viability]` | — | 75.37% (20 failed) | 44.94% | 55.19% | 53.91% | 64.94% | 2.57× (4.49×) | 30.8k | N/A (inline) | 1337.9 s (+0.1%) | \$34.52 |
+| **1** | **`compaction-weave-v080`** | **★ Frontier (Quality Leader)** | **100.00%** | **80.41%** | **98.43%** | **98.37%** | **100.96%** | 5.09× (7.61×) | 19.6k | **46.1 s** | **1295.4 s (-4.1%)** | \$39.86 |
+| 2 | `naive-summary` | — | 100.00% | 60.39% | 73.93% | 72.98% | 83.45% | 5.33× (8.16×) | 16.1k | 336.5 s | 1577.4 s (+16.8%) | \$33.18 |
+| 3 | `dsh-basic` | ★ Frontier (High Compression) | 100.00% | 58.75% | 71.92% | 70.90% | 81.26% | **6.71×** (10.39×) | 12.5k | 112.9 s | 1361.9 s (+0.8%) | **\$32.96** |
+| 4 | `compaction-weave-v071` `[Below Viability]` | — | 79.51% (18 failed) | 56.44% | 69.08% | 67.96% | 75.59% | 4.46× (6.49×) | 21.5k | 85.1 s | 1091.6 s (-2.0%) | \$30.86 |
+| 5 | `sliding-window` `[Below Viability]` | — | 100.00% | 45.54% | 55.75% | 55.88% | 62.11% | **11.12×** (16.61×) | 8.0k | 9 ms | 1246.0 s (-7.8%) | \$23.24 |
+| 6 | `billion-context` `[Below Viability]` | — | 75.37% (20 failed) | 45.10% | 55.20% | 53.58% | 64.19% | 2.57× (5.39×) | 25.3k | N/A (inline) | 1463.4 s (-19.4%) | \$35.55 |
 
-- **Head-to-Head vs `dsh-basic`**: Bench **`8W-1T-3L`** (Task **`36W-22T-12L`**), **ΔAcc `+21.38 pp`** (Official-Only **`+22.01 pp`**), ΔComp **`-66.2 s`**, E2E **`-84.8 s (-6.2%)`**; trade-off: ΔR `-1.66×`, ΔCache `-2.09 pp`, Total Cost `+18.9%` (steps `+4.4%`).
+- **Head-to-Head vs `dsh-basic`**: Bench **`8W-1T-3L`** (Official-Only **`8W-0T-3L`**, Task **`38W-20T-12L`**), **ΔAcc `+21.66 pp`** (Official-Only **`+22.29 pp`**), ΔComp **`-66.7 s`**, E2E **`-66.4 s (-4.9%)`**; trade-off: ΔR `-1.62×`, ΔCache `-2.11 pp`, Total Cost `+20.9%` (steps `+5.0%`).
 
 #### DeepSeek-V4.1-Flash (`direct`, `high`) — 100K Leaderboard (12 suites, 70 chains; sole arm ≥ 70% on Official-Only)
 
 | Rank | Arm | Pareto Role | Completed % | Pooled Acc % | Pooled Ret. % | Official-Only Ret. % | Macro RoM % | Weighted R (Cum.) | Mean Post Tok | Comp Wall | E2E (s / Δ%) | Total Cost |
 |---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1** | **`compaction-weave-v080`** | **★ Frontier (Quality Leader)** | **100.00%** | **77.26%** | **99.35%** | **99.67%** | **100.59%** | 5.13× (7.70×) | 19.2k | **23.1 s** | **470.8 s (-15.6%)** | \$3.24 |
-| 2 | `naive-summary` | ★ Frontier (High Compression) | 100.00% | 55.20% | 70.98% | 69.87% `[Below Viability]` | 77.77% | **7.31×** (10.75×) | 11.4k | 66.0 s | 638.8 s (+14.5%) | \$3.74 |
-| 3 | `dsh-basic` `[Below Viability]` | — | 100.00% | 52.61% | 67.65% | 66.71% | 77.17% | 7.13× (10.35×) | 11.8k | 30.9 s | 486.3 s (-12.8%) | **\$2.73** |
-| 4 | `compaction-weave-v071` `[Below Viability]` | — | 79.03% (19 failed) | 50.15% | 64.49% | 63.49% | 66.37% | 4.49× (7.49×) | 18.8k | 35.3 s | 479.8 s (-14.0%) | \$2.65 |
-| 5 | `sliding-window` `[Below Viability]` | — | 100.00% | 44.29% | 56.95% | 55.69% | 65.53% | 10.97× (15.66×) | 7.4k | 2 ms | 355.0 s (-36.4%) | \$2.12 |
-| 6 | `billion-context` `[Below Viability]` | — | 78.24% (19 failed) | 41.67% | 53.58% | 52.23% | 61.99% | 2.10× (3.64×) | 38.6k | N/A (inline) | 757.5 s (+35.7%) | \$4.14 |
+| **1** | **`compaction-weave-v080`** | **★ Frontier (Quality Leader)** | **100.00%** | **77.20%** | **98.84%** | **99.14%** | **100.19%** | 5.13× (7.77×) | 19.2k | **25.2 s** | **537.1 s (-5.0%)** | \$3.64 |
+| 2 | `naive-summary` | ★ Frontier (High Compression) | 100.00% | 55.46% | 71.00% | 69.90% `[Below Viability]` | 79.16% | **7.16×** (11.25×) | 12.1k | 67.9 s | 612.5 s (+8.3%) | \$3.91 |
+| 3 | `dsh-basic` `[Below Viability]` | — | 100.00% | 53.04% | 67.91% | 66.69% | 76.60% | 7.14× (11.23×) | 11.7k | 31.1 s | 534.0 s (-5.5%) | **\$3.06** |
+| 4 | `compaction-weave-v071` `[Below Viability]` | — | 77.99% (20 failed) | 48.95% | 62.67% | 61.25% | 70.85% | 4.50× (6.12×) | 22.5k | 35.8 s | 334.0 s (+11.4%) | \$2.82 |
+| 5 | `sliding-window` `[Below Viability]` | — | 100.00% | 44.39% | 56.83% | 57.00% | 60.48% | 10.96× (17.12×) | 7.8k | 17 ms | 543.1 s (-3.9%) | \$2.40 |
+| 6 | `billion-context` `[Below Viability]` | — | 78.24% (19 failed) | 41.94% | 53.69% | 51.93% | 64.10% | 2.08× (5.03×) | 27.1k | N/A (inline) | 730.0 s (-5.0%) | \$4.53 |
 
-- **Head-to-Head vs `dsh-basic`**: Bench **`9W-1T-2L`** (Official-Only **`9W-1T-1L`**, Task **`38W-23T-7L`**), **ΔAcc `+24.65 pp`** (Official-Only **`+25.64 pp`**), ΔComp **`-7.9 s`**, E2E **`-15.5 s (-3.2%)`**, ΔCache **`+1.90 pp`**; trade-off: ΔR `-2.00×`, Total Cost `+18.7%` (steps `+9.2%`).
+- **Head-to-Head vs `dsh-basic`**: Bench **`8W-1T-3L`** (Official-Only **`8W-1T-2L`**, Task **`37W-24T-9L`**), **ΔAcc `+24.16 pp`** (Official-Only **`+25.14 pp`**), ΔComp **`-5.9 s`**, ΔCache **`+1.90 pp`**; trade-off: E2E `+3.1 s (+0.6%)`, ΔR `-2.01×`, Total Cost `+18.7%` (steps `+10.2%`).
 
 > **100K Reliability & Cost Trade-Off Disclosure**:
-> - `compaction-weave-v080` finished **140 / 140 chains (100.00%, 0 failures)** across both models, with `1` completed `B06` GPT `WINDOW_OVERFLOW` warning—versus **`33` failures** on `v0.7.1` (`31` `COMPACTION_CAPACITY_BLOCKED`, `2` `SUMMARY_ALL_FAILED`) and **`39` `CONTEXT_LENGTH_EXCEEDED` failures** on `billion-context`.
-> - **Cost vs. retention trade-off**: Keeping ~`19.2k–19.7k` post-compaction working context (`R ≈ 5.1×`) spends **`+18.7%–18.9%`** more USD than `dsh-basic` (~`12k`, `R ≈ 6.8–7.1×`), buying **`+21.4 to +25.6 pp` quality retention** (`98.5%–99.7%` of uncompressed) and **faster E2E runtime than running uncompressed (`-4.3% / -15.6%`)**.
+> - `compaction-weave-v080` finished **140 / 140 chains (100.00%, 0 failures)** across both models, with `1` completed `B06` GPT `WINDOW_OVERFLOW` warning—versus **`38` failures** on `v0.7.1` (`35` `COMPACTION_CAPACITY_BLOCKED`, `2` `SUMMARY_ALL_FAILED`, `1` `CONSTRAINT_LOST`) and **`39` `CONTEXT_LENGTH_EXCEEDED` failures** on `billion-context`.
+> - **Cost vs. retention trade-off**: Keeping ~`19.2k–19.6k` post-compaction working context (`R ≈ 5.1×`) spends **`+18.7%–20.9%`** more USD than `dsh-basic` (~`12k`, `R ≈ 6.7–7.1×`), buying **`+21.7 to +25.1 pp` quality retention** (`98.4%–99.1%` of uncompressed) and **faster E2E runtime than running uncompressed (`-4.1% / -5.0%`)**.
 
 ---
 
