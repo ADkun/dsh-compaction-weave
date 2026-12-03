@@ -247,9 +247,9 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `windowFallback` | `200000` | 无法从 `windowProviderMap` 或宿主适配器获取模型窗口时的回退窗口大小（tokens）；发生查询失败或缺失 `resolveModelInfo` 时会在诊断 `windowLookupFailure` 及本地容量拒载报错（`CONTEXT_WINDOW_EXCEEDED` / `SUMMARY_GROUP_TOO_LARGE`）中显式透出 |
+| `windowFallback` | `200000` | 未知窗口时的 Fail-Safe 安全回退下限（tokens）；当适配器未返回窗口、查询失败或缺失 `resolveModelInfo` 时，会在诊断 `windowLookupFailure`（`missing-window` / `missing-resolver` / `lookup-error`）及本地容量拒载报错（`CONTEXT_WINDOW_EXCEEDED` / `SUMMARY_GROUP_TOO_LARGE`）中显式透出 |
 | `windowClampMin` | `65536` | 回退窗口的最小钳制下限（仅在命中显式可信小窗口时豁免） |
-| `windowProviderMap` | `{}` | 按 `"provider/model"` 精确覆写主会话或摘要模型上下文窗口（例如 `{ "anthropic/claude": 200000 }`） |
+| `windowProviderMap` | `{}` | 在 `cordis.patch.yml` 中覆写主会话或摘要模型上下文窗口，支持精确键 `"provider/model"` 与显式前缀通配 `"provider/*"`（例如 `{ "anthropic/*": 200000, "anthropic/claude-opus-4": 1000000 }`）。优先级为精确键 > 适配器声明 > `provider/*` > `windowFallback`，同时对已知映射值与适配器值保守取小（`Math.min`）防止高估安全上界 |
 | `maxOverflowRetries` | `1` | 单轮对话命中宿主/上游上下文溢出后的最大自动接续重试次数 |
 | `reactiveStep` | `1` | 响应式上下文缩减的步进系数（用于宿主兼容接口契约对齐） |
 | `debug` | `false` | 开启调试模式，输出更细粒度的压缩与窗口决策日志 |

@@ -247,9 +247,9 @@ These options are intended for host window overrides, overflow retry stepping, o
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `windowFallback` | `200000` | Fallback context window (tokens) used when neither `windowProviderMap` nor host adapter metadata supplies one; lookup failures or missing `resolveModelInfo` record `windowLookupFailure` into diagnostics and local capacity rejection errors (`CONTEXT_WINDOW_EXCEEDED` / `SUMMARY_GROUP_TOO_LARGE`) |
+| `windowFallback` | `200000` | Fail-Safe fallback floor (tokens) when neither `windowProviderMap` nor host adapter metadata supplies a context window; missing window metadata, missing `resolveModelInfo`, or lookup errors record `windowLookupFailure` (`missing-window` / `missing-resolver` / `lookup-error`) into diagnostics and local capacity rejections (`CONTEXT_WINDOW_EXCEEDED` / `SUMMARY_GROUP_TOO_LARGE`) |
 | `windowClampMin` | `65536` | Lower floor applied to fallback windows (trusted explicit smaller windows stay unclamped) |
-| `windowProviderMap` | `{}` | Explicit `"provider/model"` context-window overrides (for example `{ "anthropic/claude": 200000 }`) |
+| `windowProviderMap` | `{}` | Context-window overrides configured in `cordis.patch.yml`, supporting exact `"provider/model"` and explicit `"provider/*"` prefix wildcards (e.g. `{ "anthropic/*": 200000, "anthropic/claude-opus-4": 1000000 }`). Precedence is exact > adapter > `provider/*` > `windowFallback`, while `safetyWindow` conservatively takes `Math.min` of matched override and adapter metadata |
 | `maxOverflowRetries` | `1` | Maximum overflow retry rounds per turn after hitting a host/upstream context-limit error |
 | `reactiveStep` | `1` | Step granularity for reactive context reduction (preserved for host policy compatibility) |
 | `debug` | `false` | Enable verbose internal compaction and window resolution debug logging |
