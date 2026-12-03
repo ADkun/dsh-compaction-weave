@@ -52,6 +52,6 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Install isolated host dependencies
-        run: npm install --prefix .local/dsh-host --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh-session@${{ matrix.dsh }} @deepseek-ai/dsh-session-persistence-jsonl@${{ matrix.dsh }} @deepseek-ai/dsh-tools@${{ matrix.dsh }} @deepseek-ai/dsh-app-boot@${{ matrix.dsh }}
+        run: npm install --prefix .local/dsh-host --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh-session@${{ matrix.dsh }} @deepseek-ai/dsh-session-persistence-jsonl@${{ matrix.dsh }} @deepseek-ai/dsh-tools@${{ matrix.dsh }} @deepseek-ai/dsh-app-boot@${{ matrix.dsh }} @deepseek-ai/dsh-token-meter@${{ matrix.dsh }} @deepseek-ai/dsh-compaction@${{ matrix.dsh }} @deepseek-ai/dsh-llm-deepseek@${{ matrix.dsh }} @deepseek-ai/dsh-agent@${{ matrix.dsh }} @deepseek-ai/dsh-agent-loop@${{ matrix.dsh }}
       - name: Verify host integration and durable transactions
         run: node scripts/test.mjs --host-modules .local/dsh-host/node_modules
