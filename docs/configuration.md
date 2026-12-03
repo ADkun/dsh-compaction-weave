@@ -34,8 +34,8 @@
 | 第一级归档存根掩码 | `observationMaskingEnabled` | `true`（开启） | 开启（默认，0 LLM 优先路径；压力或手动压缩时先折叠较早大工具输出为带 `history_read` 指针的存根，达标则免除摘要模型调用）/ 关闭 |
 | 闲置 0-LLM 轻压缩 | `microcompactEnabled` | `true`（开启） | 开启（0 LLM 调用；**需开启 `idleCompactionMinutes > 0` 才会触发**，闲置超期后先保留最新 4 条热点输出，折叠更早大输出与重复读取）/ 关闭 |
 | 最后兜底 0-LLM 急救裁剪（Snip） | `snipEnabled` | `true`（开启） | 开启（默认，0 LLM；仅在逼近 `messageBudgetTokens` 或 413 兜底时归档旧工具循环并保留 `history_read` 指针，绝不丢弃近期用户消息）/ 关闭 |
-| 后台摘要预热模式（可选） | `sessionMemoryMode` | `'off'`（关闭） | `'off'`（默认，0 额外调用）/ `'jit'`（临门单次预热：空闲或回合结束且达自动线 85% 且一级掩码不足，每周期最多 1 次流派发）/ `'continuous'`（回合间隙连续增量预热） |
-| 回合间隙后台预生成摘要（旧兼容开关） | `sessionMemoryEnabled` | `false`（关闭） | 兼容迁移字段：`false` ↔ `'off'`，`true` ↔ `'continuous'`（默认关闭） |
+| 后台摘要预热模式 | `sessionMemoryMode` | `'jit'`（开启） | `'jit'`（**`0.8.0` 默认**：空闲、`turn-end` 或 `step-end` 且有效容量达 `90%` 高水位并一级掩码不足时，每周期最多 1 次只读预热）/ `'off'`（关闭，0 额外调用）/ `'continuous'`（回合间隙连续增量预热） |
+| 回合间隙后台预生成摘要（旧兼容开关） | `sessionMemoryEnabled` | `true`（开启） | 兼容迁移字段（`sessionMemoryMode` 优先；未配置时 `false → 'off'`、`true → 'continuous'`，均未指定默认 `'jit'`） |
 | 慢压缩一次性提示确认状态 | `slowCompactionNudgeDismissed` | `false`（未关闭） | 布尔开关：用户点击确认「不再提示」后置 `true`，不再弹出超过 12 秒的同步压缩临门预热引导 |
 | 单轮压缩前后台预热上限 | `sessionMemoryMaxCallsPerSession` | `8` | 1–100 整数（两次正式压缩之间的**单周期**计费熔断上限；成功提交 Weave 压缩检查点后归零重算，`totalCallsUsed` 单调累计） |
 | 过期窗口上下文折叠 | `contextCollapseEnabled` | `false`（关闭） | 关闭（默认）/ 开启（Opt-In；仅在超过 `idleCompactionMinutes` 闲置恢复窗口、且 0-LLM 轻压缩之后触发，绝不在热提示词缓存期间修改历史，可能调用摘要 LLM 消耗 API 余额） |
@@ -52,7 +52,7 @@
 
 | 预设档位 | `thresholdRatio` / `minimumReductionRatio` | `summaryConcurrency` / `summaryReasoningEffort` | `idleCompactionMinutes` / `postCompactReinjectEnabled` | `sessionMemoryMode`（`sessionMemoryEnabled`） / `sessionMemoryMaxCallsPerSession` |
 | --- | --- | --- | --- | --- |
-| **均衡推荐**（`balanced`） | `0.8` / `0.2` | `2` / `auto` | `0`（关闭）/ `true` | `'off'`（`false`） / `8` |
+| **均衡推荐**（`balanced`） | `0.8` / `0.2` | `2` / `auto` | `0`（关闭）/ `true` | `'jit'`（`true`） / `8`（按 90% 高水位按需预热） |
 | **严控账单**（`cost-control`） | `0.85` / `0.25` | `1` / `low` | `30` / `false` | `'off'`（`false`） / `4` |
 | **极速长程**（`fast-long`） | `0.75` / `0.2` | `3` / `auto` | `30` / `true` | `'jit'`（`true`） / `8` |
 
@@ -60,7 +60,7 @@
 
 ### 要求保留审计、断点续传、斜杠命令与实时进度卡片
 
-- **`auditBlockOnLoss`（默认开启）与 `auditExhaustionPolicy`（默认 `'fallback'`）**：在摘要或分页接续漏掉有效用户约束时自动重试并阻止提交。插件已自动识别并过滤 `<system-reminder>`、`AGENTS.md` 以及宿主第一方上下文注入（保留同一消息中的真实用户正文），并在重试时先运行确定性局部行重构修复遗漏/极性反转；若当前摘要目标且至少 1 次纠偏重试均已耗尽，且残余阻塞项不超过 3 处、仅属于纯 `coverage`、软 `missing-source` 或由审计器显式标记 `heuristicFallbackEligible: true` 的 B 类模糊冲突（保留显式条件引导词且无硬篡改的条件歧义，或 `sNums.length >= 2` 且源数字全保真无篡改的扩展数值歧义，全部非 `provenance` 项均可精确逐字回溯至纯用户原话、总开销 ≤ 2048 字节且仍严格缩小 token 与字节数），默认 `auditExhaustionPolicy: 'fallback'` 会将经核验的用户原话外挂于 `<pinned-source-rules priority="verbatim-user-override">`（在 `<compacted-summary>` 外前置，二次压缩时自动剥离不滚雪球）并记录在 `auditFallback` 与进度卡片“受控兜底”提示中；A 类确定性硬红线——包括极性反转（`CONSTRAINT_POLARITY_LOST`）、`untrusted-source`/`revoked` 硬来源、单位/区间/方向/例外/作用域冲突、全部 `sNums.length === 1` 单数字规则、同长度/同主语硬数值篡改、无条件化丢前提/`unless`·数值·上下界·时序翻转、未打标裸项、结构/体积校验失败、`PROGRESS_FACT_CONFLICT` 与 `RETIRED_MEMORY_REINTRODUCED`——永久严格拦截，永不兜底放行（如需重试耗尽后直接失败，可设为 `'block'`）。
+- **`auditBlockOnLoss`（默认开启）与 `auditExhaustionPolicy`（默认 `'fallback'`）**：在摘要或分页接续漏掉有效用户约束时自动重试并阻止提交。插件已自动识别并过滤 `<system-reminder>`、`AGENTS.md` 以及宿主第一方上下文注入（保留同一消息中的真实用户正文），自 `0.8.0` 起将审计收敛为 A1 确定性机器级红线（开关、`--flag`、精确标量/单位、硬极性、授权溯源），并在重试阶段按需执行局部行重构；若存在可恢复的纯 `coverage` 或软 `missing-source` 缺口且残余项不超过 3 处、全部可逐字回溯至纯用户原话、总开销 ≤ 2048 字节且仍严格缩小 token 与字节数，默认 `auditExhaustionPolicy: 'fallback'` 会即时将经核验的用户原话外挂于 `<pinned-source-rules priority="verbatim-user-override">`（在 `<compacted-summary>` 外前置，二次压缩时自动剥离不滚雪球）并记录在 `auditFallback` 与进度卡片“受控兜底”提示中；硬极性反转（`CONSTRAINT_POLARITY_LOST`）、`untrusted-source`/`revoked` 硬来源、开关/`--flag`/精确标量硬冲突、结构/体积校验失败、`PROGRESS_FACT_CONFLICT` 与 `RETIRED_MEMORY_REINTRODUCED` 永久严格拦截，永不兜底放行（如需直接阻断可设为 `'block'`）。
 - **单次聚焦压缩与熔断重置命令（`/compact <focus>`、`/compact -- <focus>`、`/compact reset`）**：
   - `/compact <focus>`（如 `/compact 保留 API 鉴权细节和报错行号`）可在手动压缩时传入单次聚焦指令（自动去除控制字符并压缩空白，最长 500 字符），在不漏掉用户约束或虚构事实的前提下优先保留指定上下文；仅精确保留以下 7 个内建子命令：`migrate`、`backups`、`restore [backupId]`、`resume`、`cancel`、`discard`、`reset`，其余任意非空文本均解析为聚焦指令。若聚焦内容恰好以保留关键字开头（如 `-- resume notes` 或 `-- reset`），可使用 `/compact -- <focus>` 强制按聚焦指令解析。无参数的 `/compact` 保持原有默认压缩与断点续传行为不变。
   - `/compact reset` 可安全清零当前会话的熔断状态与连续失败计数（`failures: 0`、`stopped: false`、`breakerBypassed: false`），同时完整保留 `window` 观测值与已有可恢复断点；若此前因手工修改状态文件导致 `STATE_INVALID` 校验失败且确认不存在未完成压缩事务（无运行中锁及未决恢复日志），会自动以新的 SHA-256 校验和原子重建干净状态文件。
@@ -201,8 +201,8 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `preserveRecentMessages` | `32` | 近期用户原话条数上限 |
-| `preserveRecentUserTokens` | `4096` | 近期原话预算 |
+| `preserveRecentMessages` | `4` | 近期用户原话锚点（v2 第 4 节）保留条数上限；默认配合 `6144 B` 总上限与 `2304 B` 单条上限（显式覆盖或 `archiveEnabled: false` 时放宽） |
+| `preserveRecentUserTokens` | `960` | 近期用户原话锚点（v2 第 4 节）估算 token 预算 |
 | `summaryInputRatio` | `0.85` | 摘要输入相对模型可用窗口的 Token 预算比例 |
 | `summaryInputMaxBytes` | `2097152` | 完整摘要请求的独立 UTF-8 字节硬上限（2 MiB） |
 | `summaryCjkTokensPerChar` | `0.75` | 摘要与上下文规划对 CJK/韩文/假名的启发式每字 token 估算权重（`0.5–1.5`，支持在设置页热生效；插件采用轻量化启发式估算，ASCII ≈ `0.25` tok/char、不含外部 BPE 运行表，实际计费仍以模型分词器为准；需兼容较碎分词器时可调至 `1.0`） |
@@ -229,17 +229,18 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 | `auditEnabled` | `true` | 检查要求是否保留；若迁移超大规模历史会话（如 `> 5M tokens`）反复卡在陈旧历史约束，可临时设为 `false` 完成迁移后立即恢复 `true` |
 | `auditCoverageThreshold` | `0.6` | 启发式要求覆盖率审计通过门槛（`0–1`）；仅控制词面覆盖率判定，语义冲突与授权溯源红线不受此阈值放行 |
 | `auditBlockOnLoss` | `true` | 要求丢失或矛盾时重试并阻止不合格摘要提交；显式设为 `false` 仅可放宽纯 `coverage` 覆盖缺失，**绝不放行极性反转（`polarity`）、硬数值冲突与授权溯源（`untrusted-source`/`revoked`）红线** |
-| `auditCoverageScope` | `'recent'` | 控制启发式普通覆盖率（`coverage`）的强制窗口范围（支持设置页热生效）：`'recent'`（默认：同时覆盖 `preserveRecentMessages` / `preserveRecentUserTokens` 近期保留窗口与本跨度新增近期原始用户消息——上限至少取 `32` 条 / `4096` token，即使缩小第 6 节逐字原话预算也不会屏蔽当前跨度新指令的摘要覆盖审计，同时避免多代历史或超大规模迁移死锁；窗外普通覆盖遗漏仅记录告警并计入 `softCoverageCount`，不阻断且不消耗兜底名额；`/compact <focus>` 显式聚焦模式下仅柔化纯 `coverage` 缺口、不放行数值/区间/条件矛盾）、`'span-new'`（仅对本跨度直接新增、非旧检查点携带的原始 `user/message` 强制覆盖率）或 `'all'`（对全跨度所有保留原话强制覆盖率）。所有全局冲突红线（`polarity`、`value`、`unit`、`condition`、`range`、`relation`、`exception`、`reference`、`provenance`）及最近原话第 6 节逐字保存始终全局强制执行 |
+| `auditCoverageScope` | `'recent'` | 控制启发式普通覆盖率（`coverage`）的强制窗口范围（支持设置页热生效）：`'recent'`（默认：同时覆盖 `preserveRecentMessages` / `preserveRecentUserTokens` 近期保留窗口与本跨度新增近期原始用户消息——上限至少取 `32` 条 / `4096` token，即使收紧第 4 节逐字原话预算也不会屏蔽当前跨度新指令的摘要覆盖审计，同时避免多代历史或超大规模迁移死锁；窗外普通覆盖遗漏仅记录告警并计入 `softCoverageCount`，不阻断且不消耗兜底名额；`/compact <focus>` 显式聚焦模式下仅柔化纯 `coverage` 缺口、不放行数值/开关/极性矛盾）、`'span-new'`（仅对本跨度直接新增、非旧检查点携带的原始 `user/message` 强制覆盖率）或 `'all'`（对全跨度所有保留原话强制覆盖率）。所有确定性冲突红线（开关、`--flag`、精确标量/单位、`polarity`、`provenance`）及第 4 节近期原话逐字保存始终全局强制执行 |
 | `auditProvenanceBlock` | `true` | 授权/指令来源未匹配用户原文（`provenance`）时阻断提交；设为 `false` 时仅对无依据归纳改为告警放行，但对 `untrusted-source`（外部/注入来源）与 `revoked`（已撤回授权）仍保持强拦截 |
-| `auditSemanticVerifier` | `true` | 启用严格 Fail-Closed Stage-B 轻量冲突微裁判（可在设置页热生效）：仅在 `reconstruct` 未产出合格摘要后，对 `1–3` 条纯 `condition` / `value` 冲突（不含任何数值量级差异的硬篡改）发起隔离 `<audit-items-json>` 语义等价复核（每次尝试至多 `1` 次、单次压缩至多 `2` 次）；`hard_provenance`、极性翻转、覆盖率缺口、硬数值篡改、区间/关系/例外、进度事实与结构/缩减校验**永不进入微裁判**，任何非严格全 `equivalent` JSON、超时或异常一律退回原有重试与兜底链路 |
-| `auditExhaustionPolicy` | `'fallback'` | 当前摘要目标与至少 1 次纠偏重试全部耗尽且残余项 `<= 3` 时（可在设置页热生效）：`'fallback'`（默认，A/B 分层 Fail-Closed：仅对纯 `coverage`、软 `missing-source` 或审计器显式标为 `heuristicFallbackEligible: true` 的 B 类模糊 `condition`/`value` 冲突外挂经核验纯用户原话至 `<pinned-source-rules priority="verbatim-user-override">`、`≤ 2048` 字节并严守缩小与所有强红线后受控放行）或 `'block'`（严格拦截并失败）；`CONSTRAINT_POLARITY_LOST`（极性反转）、任意 `unit`/`range`/`relation`/`exception`/`scope` 冲突、**全部 `sNums.length === 1` 单数字规则**、同长度/同主语硬数值篡改、无条件化丢前提/`unless`·数值·上下界·时序翻转、未打标裸项、`summaryRetryCount === 0` 或结构/体积/进度/`RETIRED_MEMORY_REINTRODUCED`/`untrusted-source`/`revoked` 失败**永不走自动兜底** |
+| `auditExhaustionPolicy` | `'fallback'` | 遇到可恢复覆盖或软来源缺口且残余项 `<= 3` 时（可在设置页热生效）：`'fallback'`（默认：触发受控瞬时原话固定兜底，将经核验纯用户原话外挂于 `<pinned-source-rules priority="verbatim-user-override">`、`≤ 2048` 字节并严守缩小与所有强红线后提交）或 `'block'`（严格拦截并失败）；`CONSTRAINT_POLARITY_LOST`（极性反转）、精确标量/单位/开关/`--flag` 硬冲突、`summaryRetryCount === 0` 或结构/体积/进度/`RETIRED_MEMORY_REINTRODUCED`/`untrusted-source`/`revoked` 失败**永不走自动兜底** |
 | `extraReferenceSourceKinds` | `[]` | 额外视为非用户参考通道的 `source.kind` 字符串数组（最多 64 项，严禁包含 `'user'` 或 `'compact-checkpoint'`）；内置已自动隔离 `wechat`、`qq`、`wechat-bridge`、`qq-bridge`、`im-bridge` 等桥接通道 |
-| `extraReferencePrefixes` | `[]` | 额外视为非用户注入块的裸文本前缀数组（修剪后 2–200 字符、最多 64 项）；内置已自动隔离多行记忆注入头（如 `===== 长期记忆 =====`、`【记忆导引】` 后带正文），不污染 Section 6 原话或要求审计 |
+| `extraReferencePrefixes` | `[]` | 额外视为非用户注入块的裸文本前缀数组（修剪后 2–200 字符、最多 64 项）；内置已自动隔离多行记忆注入头（如 `===== 长期记忆 =====`、`【记忆导引】` 后带正文），不污染第 4 节原话或要求审计 |
 | `diskLivenessCheck` | `true` | 压缩时在工作区目录内只读检查历史提及文件路径是否缺失或于近期改动（不调模型，非本地路径自动跳过） |
 | `failureThreshold` | `3` | 连续失败后的自动压缩熔断阈值 |
 | `pressureBreakerAction` | `'confirm'` | 自动压缩熔断后的处理策略（可在设置页热生效修改）：`'confirm'`（默认：阻断自动发送并在输入框卡片提供重试压缩与两步确认放行）、`'degrade'`（在请求硬预算内发出告警并暂跳过自动压缩）、`'block'`（严格阻断，仅允许重试压缩或还原备份）；`RECOVERY_REQUIRED`、待续传与超出 `messageBudgetTokens` 永不放行 |
 | `strictHostFingerprints` | `false` | 宿主持久化私有方法随 DSH 小版本改动时，确认无未恢复 `.rollback`/`.tail` 日志后发出一次提示并降级使用公开 `Session.append(replace)` + `sessions.flush`；设为 `true` 时严格拦截未审核指纹 |
 | `language` | `auto` | 摘要语言：`auto`、`zh` 或 `en` |
+
+> **迁移说明**：早先 `0.7.x` 曾使用的 Stage-B LLM 二审开关 `auditSemanticVerifier` 已在 `0.8.0` 物理移除；若旧配置文件或预设中仍保留该字段，插件会自动作为未知键安全忽略而不影响启动。
 
 ### 底层窗口与调试参数
 
@@ -249,7 +250,7 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 | --- | --- | --- |
 | `windowFallback` | `200000` | 未知窗口时的 Fail-Safe 安全回退下限（tokens）；当适配器未返回窗口、查询失败或缺失 `resolveModelInfo` 时，会在诊断 `windowLookupFailure`（`missing-window` / `missing-resolver` / `lookup-error`）及本地容量拒载报错（`CONTEXT_WINDOW_EXCEEDED` / `SUMMARY_GROUP_TOO_LARGE`）中显式透出 |
 | `windowClampMin` | `65536` | 回退窗口的最小钳制下限（仅在命中显式可信小窗口时豁免） |
-| `windowProviderMap` | `{}` | 在 `cordis.patch.yml` 中覆写主会话或摘要模型上下文窗口，支持精确键 `"provider/model"` 与显式前缀通配 `"provider/*"`（例如 `{ "anthropic/*": 200000, "anthropic/claude-opus-4": 1000000 }`）。优先级为精确键 > 适配器声明 > `provider/*` > `windowFallback`，同时对已知映射值与适配器值保守取小（`Math.min`）防止高估安全上界 |
+| `windowProviderMap` | `{}` | 在 `cordis.patch.yml` 中覆写主会话或摘要模型上下文窗口，仅支持精确键 `"provider/model"` 与显式前缀通配 `"provider/*"`（如 `{ "anthropic/*": 200000, "anthropic/claude-opus-4": 1000000 }`），**严格拒绝** `"*"`、`"*/*"`、`anthropic/claude-*` 局部 glob 或裸 `"provider"` 键。优先级为精确键 > 适配器声明 > `provider/*` > `windowFallback`，同时对已知映射值与适配器值保守取小（`Math.min`）防止高估安全上界 |
 | `maxOverflowRetries` | `1` | 单轮对话命中宿主/上游上下文溢出后的最大自动接续重试次数 |
 | `reactiveStep` | `1` | 响应式上下文缩减的步进系数（用于宿主兼容接口契约对齐） |
 | `debug` | `false` | 开启调试模式，输出更细粒度的压缩与窗口决策日志 |

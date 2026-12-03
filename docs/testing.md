@@ -1,27 +1,153 @@
 [简体中文](testing.md) · [English](en/testing.md)
 
-# DSH Compaction Weave 测试记录（0.7.1）
+# DSH Compaction Weave 测试记录（0.8.0）
 
-## 0.7.1 全量 4 臂双模型开放基准评测（2026-12-01，agent-compaction-bench）
+## 0.8.0 双工况 7 臂双模型开放基准评测（2026-12-03，agent-compaction-bench）
+
+基于独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 完成 **`v0.8.0` 双工况全谱系（极限小窗 `full` + 100K 大窗长程串联 `long-100k`）** 双模型实测，所有报告均由评测台开启 `--strict-window` 与 Metrics v2 校验生成，全样本同分母计算（失败计 0、缺题基线严格对齐分母、总费用计入全部真实消耗）：
+
+![v0.8.0 双工况基准总览（极限小窗 15 题库 × 100K 长程串联 12 题库）](benchmarks/v0.8.0-full-small-window/charts/hero-benchmark-zh.svg)
+
+---
+
+### A. 极限小窗高压基准（`full-7arm-v080-high`）
+
+- **运行配置与一致性校验**：
+  - 生成时间：`2026-12-02T23:58:45.383Z` | 前置自检：**`[SELF-CHECK PASS]`（328 项配对断言全部通过）**
+  - 档位：`full`（**15 个题库 `P0 + B01–B14`** / `--strict-window` / `high` 推理 / 并发 `64` / 任务数加权），**6 个有效臂**（已过滤未声明的历史残臂 `billion-context`）
+  - 全局用量与费用：共 **`17,325`** 次请求，总计 **`\$109.43`（`\$109.4333`）**（`gpt-6.1-sol`: `8,125` 次请求 / 输入 `103,059,482` tok / 缓存命中 `52,920,473` tok **`51.35%`** / 输出 `8,603,637` tok / **`\$95.8033` (`\$95.80`)**；`deepseek-v4.1-flash`: `8,552` 次请求 / 输入 `117,236,105` tok / 缓存命中 `77,111,109` tok **`65.77%`** / 输出 `11,878,074` tok / **`\$13.3769` (`\$13.38`)**；Judge `648` 次请求 / **`\$0.2530`**）
+  - 完整原样报告与脱敏产物：[完整逐表报告 `benchmarks/v0.8.0-full-small-window/report.md`](benchmarks/v0.8.0-full-small-window/report.md) · [精简脱敏汇总 JSON `benchmarks/v0.8.0-full-small-window/summary.json`](benchmarks/v0.8.0-full-small-window/summary.json)
+
+| 能力维度画像（GPT-6.1 Sol） | 2D 帕累托前沿（GPT-6.1 Sol） |
+| :---: | :---: |
+| ![能力维度画像 — GPT-6.1 Sol (high)](benchmarks/v0.8.0-full-small-window/charts/capability-radar-gpt-6.1-sol.svg) | ![2D 帕累托前沿散点图 — GPT-6.1 Sol (high)](benchmarks/v0.8.0-full-small-window/charts/pareto-scatter-gpt-6.1-sol.svg) |
+| ![能力维度画像 — DeepSeek-V4.1-Flash (high)](benchmarks/v0.8.0-full-small-window/charts/capability-radar-deepseek-v4.1-flash.svg) | ![2D 帕累托前沿散点图 — DeepSeek-V4.1-Flash (high)](benchmarks/v0.8.0-full-small-window/charts/pareto-scatter-deepseek-v4.1-flash.svg) |
+
+#### GPT-6.1 Sol (`shep`, `high`) — All-Signal 有效信号总榜（14 题库，110 题）
+
+| 排名 | 压缩方案 | 帕累托 | 完成率 % | 池化均分 % | 池化保持 % | Official-Only 保持 % | Macro RoM % | 加权几何 R (累计) | 压后均值 | 压缩耗时 | E2E (s) | 总费用 (USD) |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1** | **`compaction-weave-v080`** | **★ Frontier (质量领先)** | **99.05%** | **75.12%** | **93.83%** | **93.68%** | **96.80%** | 2.36× (5.06×) | 9.0k | **96.6 s** | **222.8 s** | **\$13.11** |
+| 2 | `compaction-weave-v071` | — | 92.89% | 66.23% | 82.62% | 82.22% | 81.02% | 2.23× (4.91×) | 9.0k | 209.4 s | 327.2 s | \$18.42 |
+| 3 | `naive-summary` | ★ Frontier (高压缩) | 100.00% | 40.09% | 49.60% | 48.36% | 65.84% | 2.63× (6.05×) | 7.1k | 222.2 s | 323.2 s | \$15.00 |
+| 4 | `dsh-basic` | — | 90.00% | 36.47% | 45.49% | 44.14% | 62.30% | 2.50× (5.39×) | 7.5k | 197.2 s | 316.0 s | \$20.38 |
+| 5 | `sliding-window` `[低于可用线]` | — | 100.00% | 18.97% | 24.08% | 23.82% | 30.90% | **5.40×** (11.86×) | 3.8k | 7 ms | 71.4 s | \$2.26 |
+
+- **Head-to-Head vs `dsh-basic`**：题库 **`8W-6T-0L`**（单题 **`54W-51T-5L`**），**ΔAcc `+38.65 pp`**（Official-Only **`+39.37 pp`**），ΔComp **`-85.6 s`**，E2E **`-66.6 s (-22.3%)`**，ΔCache **`+5.41 pp`**，总费用 **`-11.3%`**（权衡项：步数 `+44.9%`，ΔR `-0.12×`）。
+- **对比 `v0.7.1`**：保持率 **`+11.21 pp`**、压缩耗时 **`-53.8%`（快 2.17×）**、总费用 **`-28.8%`**。
+
+#### DeepSeek-V4.1-Flash (`direct`, `high`) — All-Signal 有效信号总榜（12 有效题库；`B05`/`B06` 为无信号地板单独列示）
+
+| 排名 | 压缩方案 | 帕累托 | 完成率 % | 池化均分 % | 池化保持 % | Official-Only 保持 % | Macro RoM % | 加权几何 R (累计) | 压后均值 | 压缩耗时 | E2E (s) | 总费用 (USD) |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1** | **`compaction-weave-v080`** | **★ Frontier (质量领先)** | **99.05%** | **72.54%** | **94.96%** | **94.84%** | **105.46%** | 2.79× (5.73×) | 8.1k | **62.8 s** | **105.6 s** | **\$2.37** |
+| 2 | `compaction-weave-v071` | — | 89.79% | 63.98% | 83.76% | 83.33% | 91.29% | 2.52× (5.53×) | 7.9k | 89.0 s | 127.0 s | \$2.56 |
+| 3 | `dsh-basic` | — | 94.28% | 46.24% | 60.54% | 59.54% | 75.56% | 3.24× (6.91×) | 5.9k | 75.9 s | 101.7 s | \$1.99 |
+| 4 | `naive-summary` | ★ Frontier (高压缩) | 100.00% | 46.14% | 60.40% | 59.39% | 72.16% | 4.05× (9.08×) | 4.9k | 140.8 s | 173.4 s | \$3.08 |
+| 5 | `sliding-window` `[低于可用线]` | — | 100.00% | 19.35% | 25.33% | 24.48% | 32.02% | **10.52×** (21.52×) | 2.1k | 3 ms | 29.1 s | \$0.44 |
+
+- **Head-to-Head vs `dsh-basic`**：题库 **`6W-6T-2L`**（单题 **`39W-58T-13L`**），**ΔAcc `+26.29 pp`**（Official-Only **`+26.78 pp`**），ΔComp **`-13.6 s`**，E2E **`-10.1 s (-10.1%)`**，ΔCache **`+3.55 pp`**，总费用 `+13.0%`（步数 `+39.9%`，ΔR `-0.51×`）。
+- **对比 `v0.7.1`**：保持率 **`+11.20 pp`**、完成率 **`+9.26 pp`**、压缩耗时 **`-29.5%`**、总费用 **`-7.4%`**。
+
+> **极限小窗异常与基线披露（零隐瞒）**：
+> - `uncompressed` 在 GPT `B03` 仅完成 `3/5`（`⚠️ BASELINE_INCOMPLETE`），评测台已严格将 `Pooled Ret. %` 与 `Macro RoM %` 分母对齐至基线已完成任务集，绝不用残缺基线虚抬保持率。
+> - `compaction-weave-v080` 在极限小窗下仍存在 **`4` 次失败**（均位于 `B12` 极端压缩压线：`3` 次 `CONTEXT_LENGTH_EXCEEDED` 与 `1` 次 `CONTINUATION_TOO_LARGE`）及 `2` 次已完成态 `WINDOW_OVERFLOW`（DeepSeek `B05`）；对比 `v0.7.1` 的 **`21` 次失败**（`17` 次 `COMPACTION_CAPACITY_BLOCKED` + `4` 次 `CONTINUATION_TOO_LARGE`）与 `dsh-basic` 的 **`23` 次失败**（`22` 次 `ERROR` + `1` 次 `ABORTED`），稳定性已明显收口但未遮掩残余问题。
+
+---
+
+### B. 100K 大窗长程多任务串联基准（`long-100k-7arm-v080-high`）
+
+- **运行配置与一致性校验**：
+  - 生成时间：`2026-12-03T20:27:50.120Z` | 前置自检：**`[SELF-CHECK PASS]`（304 项配对断言全部通过）** | **0 基线缺题**
+  - 档位：`long-100k`（`window = 100,000` / `thresholdRatio = 0.80` / `retainRatio = 0.10` / `--strict-window` / `high` 推理 / 并发 `64` / **12 个题库 70 条多任务串联长链**），**完整 7 臂**（含 `billion-context`）
+  - 全局用量与费用：共 **`78,373`** 次请求、输入 **`> 3.0B` tokens**，总计 **`\$329.80`**（`gpt-6.1-sol`: `38,614` 次请求 / 输入 `1,420,279,797` tok / 缓存命中 `1,227,449,129` tok **`86.42%`** / 输出 `9,268,073` tok / **`\$300.5438` (`\$300.54`)**；`deepseek-v4.1-flash`: `38,580` 次请求 / 输入 `1,600,487,093` tok / 缓存命中 `1,520,051,183` tok **`94.97%`** / 输出 `19,626,800` tok / **`\$28.4016` (`\$28.40`)**）
+  - 完整原样报告与脱敏产物：[完整逐表报告 `benchmarks/v0.8.0-long-100k/report.md`](benchmarks/v0.8.0-long-100k/report.md) · [精简脱敏汇总 JSON `benchmarks/v0.8.0-long-100k/summary.json`](benchmarks/v0.8.0-long-100k/summary.json)
+
+| 五维工程权衡雷达（100K · GPT-6.1 Sol） | 2D 帕累托前沿（100K · GPT-6.1 Sol） |
+| :---: | :---: |
+| ![五维工程权衡雷达 — 100K GPT-6.1 Sol (high)](benchmarks/v0.8.0-long-100k/charts/engineering-radar-gpt-6.1-sol.svg) | ![2D 帕累托前沿散点图 — 100K GPT-6.1 Sol (high)](benchmarks/v0.8.0-long-100k/charts/pareto-scatter-gpt-6.1-sol.svg) |
+| ![五维工程权衡雷达 — 100K DeepSeek-V4.1-Flash (high)](benchmarks/v0.8.0-long-100k/charts/engineering-radar-deepseek-v4.1-flash.svg) | ![2D 帕累托前沿散点图 — 100K DeepSeek-V4.1-Flash (high)](benchmarks/v0.8.0-long-100k/charts/pareto-scatter-deepseek-v4.1-flash.svg) |
+
+#### GPT-6.1 Sol (`shep`, `high`) — 100K 总榜（12 题库，70 串联长链，基线与 5 臂均为 0 失败）
+
+| 排名 | 压缩方案 | 帕累托 | 完成率 % | 池化均分 % | 池化保持 % | Official-Only 保持 % | Macro RoM % | 加权几何 R (累计) | 压后均值 | 压缩耗时 | E2E (s / Δ%) | 总费用 (USD) |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1** | **`compaction-weave-v080`** | **★ Frontier (质量领先)** | **100.00%** | **80.20%** | **98.48%** | **98.43%** | **101.01%** | 5.12× (7.65×) | 19.7k | **46.9 s** | **1279.7 s (-4.3%)** | \$37.12 |
+| 2 | `compaction-weave-v071` | — | 83.68% (14 败) | 61.07% | 74.99% | 74.26% | 74.45% | 4.46× (7.28×) | 18.8k | 85.1 s | 1094.9 s (-18.1%) | \$31.24 |
+| 3 | `naive-summary` | — | 100.00% | 60.51% | 74.31% | 73.57% | 79.96% | 5.39× (8.29×) | 15.1k | 348.2 s | 1647.5 s (+23.3%) | \$31.83 |
+| 4 | `dsh-basic` | ★ Frontier (高压缩) | 100.00% | 58.82% | 72.23% | 71.43% | 80.50% | **6.78×** (10.35×) | 12.1k | 117.2 s | 1364.5 s (+2.1%) | **\$31.22** |
+| 5 | `sliding-window` `[低于可用线]` | — | 100.00% | 45.52% | 55.90% | 56.01% | 61.26% | **11.41×** (17.21×) | 7.3k | 4 ms | 1110.7 s (-16.9%) | \$23.05 |
+| 6 | `billion-context` `[低于可用线]` | — | 75.37% (20 败) | 44.94% | 55.19% | 53.91% | 64.94% | 2.57× (4.49×) | 30.8k | N/A (inline) | 1337.9 s (+0.1%) | \$34.52 |
+
+- **Head-to-Head vs `dsh-basic`**：题库 **`8W-1T-3L`**（单题 **`36W-22T-12L`**），**ΔAcc `+21.38 pp`**（Official-Only **`+22.01 pp`**），ΔComp **`-66.2 s`**，E2E **`-84.8 s (-6.2%)`**；权衡项：ΔR `-1.66×`、ΔCache `-2.09 pp`、总费用 `+18.9%`（步数 `+4.4%`）。
+
+#### DeepSeek-V4.1-Flash (`direct`, `high`) — 100K 总榜（12 题库，70 串联长链，Official-Only 全场唯一 ≥ 70%）
+
+| 排名 | 压缩方案 | 帕累托 | 完成率 % | 池化均分 % | 池化保持 % | Official-Only 保持 % | Macro RoM % | 加权几何 R (累计) | 压后均值 | 压缩耗时 | E2E (s / Δ%) | 总费用 (USD) |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1** | **`compaction-weave-v080`** | **★ Frontier (质量领先)** | **100.00%** | **77.26%** | **99.35%** | **99.67%** | **100.59%** | 5.13× (7.70×) | 19.2k | **23.1 s** | **470.8 s (-15.6%)** | \$3.24 |
+| 2 | `naive-summary` | ★ Frontier (高压缩) | 100.00% | 55.20% | 70.98% | 69.87% `[低于可用线]` | 77.77% | **7.31×** (10.75×) | 11.4k | 66.0 s | 638.8 s (+14.5%) | \$3.74 |
+| 3 | `dsh-basic` `[低于可用线]` | — | 100.00% | 52.61% | 67.65% | 66.71% | 77.17% | 7.13× (10.35×) | 11.8k | 30.9 s | 486.3 s (-12.8%) | **\$2.73** |
+| 4 | `compaction-weave-v071` `[低于可用线]` | — | 79.03% (19 败) | 50.15% | 64.49% | 63.49% | 66.37% | 4.49× (7.49×) | 18.8k | 35.3 s | 479.8 s (-14.0%) | \$2.65 |
+| 5 | `sliding-window` `[低于可用线]` | — | 100.00% | 44.29% | 56.95% | 55.69% | 65.53% | 10.97× (15.66×) | 7.4k | 2 ms | 355.0 s (-36.4%) | \$2.12 |
+| 6 | `billion-context` `[低于可用线]` | — | 78.24% (19 败) | 41.67% | 53.58% | 52.23% | 61.99% | 2.10× (3.64×) | 38.6k | N/A (inline) | 757.5 s (+35.7%) | \$4.14 |
+
+- **Head-to-Head vs `dsh-basic`**：题库 **`9W-1T-2L`**（Official-Only **`9W-1T-1L`**，单题 **`38W-23T-7L`**），**ΔAcc `+24.65 pp`**（Official-Only **`+25.64 pp`**），ΔComp **`-7.9 s`**，E2E **`-15.5 s (-3.2%)`**，ΔCache **`+1.90 pp`**；权衡项：ΔR `-2.00×`、总费用 `+18.7%`（步数 `+9.2%`）。
+
+> **100K 稳定性与费用权衡披露**：
+> - `compaction-weave-v080` 在两模型合计 **140 条长链 100.00% 完成（0 失败）**，仅 `B06` GPT 出现 `1` 条已完成态 `WINDOW_OVERFLOW` 告警；对比 `v0.7.1` **`33` 次失败**（`31` 次 `COMPACTION_CAPACITY_BLOCKED` + `2` 次 `SUMMARY_ALL_FAILED`）与 `billion-context` **`39` 次 `CONTEXT_LENGTH_EXCEEDED`**。
+> - **费用/压缩率权衡**：`v0.8.0` 在 100K 窗口保留了约 `19.2k–19.7k` 压后工作上下文（`R ≈ 5.1×`），因此比压到 `~12k` 的 `dsh-basic`（`R ≈ 6.8–7.1×`）多付出 **`+18.7%–18.9%`** 费用，换取 **`+21.4 ~ +25.6 pp` 的断层式质量保持**（逼近无压缩基线 `98.5%–99.7%`）与 **比裸跑更快的端到端速度（`-4.3% / -15.6%`）**。
+
+---
+
+### C. `v080-jit-ab-gate` 默认转正定向真机 A/B 门禁（辅证，HEAD `f299391`）
+
+在把 `sessionMemoryMode` 默认从 `'off'` 切换为 `'jit'` 之前，于严格 `--strict-window` 与 `high` 推理下完成 `B03`（GPT，5 题）与 `B05`（DeepSeek，3 题）同 batch 配对实测（合计 16/16 完成，0 阻断、0 协议错、实付 `$3.1548`）：
+
+- **GPT `B03`（5 题）**：`jit` 准确率 **`68.75%` vs `53.75%`**（**`+15.00 pp`**，彻底扭转 `0.7.1` 的 `-12.50 pp` 回撤），总步数 **`53` vs `58`（`-5`）**，总费用 **`\$1.2878` vs `\$1.3702`（`-6.01%`）**，`R2-R6` 缓存 `+19.79 pp`；
+- **DeepSeek `B05`（3 题）**：`jit` 同步压缩墙钟 **`90.25 s` vs `114.46 s`（`-21.15%`）**，压缩倍率 **`5.69×` vs `3.22×`**，审计拒绝/延期次数降为 `3/0` vs `5/2`；
+- **双榜合计（8 题）**：同步压缩墙钟 **`-8.88%`**、总费用 **`-4.86%`**（`-0.0786 USD`）；
+- **诚实局限性披露**：在该 16K/28K 窄窗口门禁中 `smReused = 0`（5 次后台预热中 `DeepSeek B05/bun-sourcemap-leak` 曾因 `4096` 输出上限触发思考模型 `EMPTY_SUMMARY`），`v0.8.0` 随即将 `DEFAULT_BG_MAX_TOKENS` 由 `4096` 提升至 `8192` 并保持失败静默不消耗前台阻塞名额。
+
+---
+
+## 0.8.0 工程测试基线（2026-12-04）
+
+在 Windows / Node.js `v24.19.0` 环境下（对应最新 `v0.8.0` 架构收口 + Issue `#36` + 文档与图表同步）：
+
+| 验证维度 | 范围与条件 | 结果 | 数据记录 |
+| --- | --- | --- | --- |
+| **静态与拓扑校验 (`npm run check`)** | `361` 个发布源文件、`package.json`、Markdown 相对链接/图片、个人路径检查、单文件 bundle SHA-256 同步 | **93 个非客户端 ESM 模块 `0` 环 DAG 全部通过** | [../scripts/check.mjs](../scripts/check.mjs) |
+| **全量离线单元测试 (`npm test`)** | 独立进程 + 隔离临时 `DSH_HOME`（旧散文正则测试已归档至 [`test/archived-regex/`](../test/archived-regex/README.md)） | **122 套、1,704 项用例全部通过，0 失败** | [test-results.json](test-results.json)、[../test/v080-issue36-window-fallback.mjs](../test/v080-issue36-window-fallback.mjs) |
+| **真实 DSH 宿主集成测试 (`npm run test:host`)** | `--host-modules` 实测 DSH 宿主运行时（`0.2.2-rc.1`，含 `host/v080-b2-host-probe.mjs` 探针） | **9 套宿主集成套件连同离线合计 1,839 项用例全绿，0 失败** | [test-results.json](test-results.json)、[../.github/workflows/ci.yml](../.github/workflows/ci.yml) |
+
+---
+
+## 历史版本对照（0.7.1 / 0.7.0）
+
+<details>
+<summary>展开查看 <code>0.7.1</code> 全量 4 臂评测记录（12 题库，2026-12-01）</summary>
+
+### 0.7.1 全量 4 臂双模型开放基准评测（2026-12-01，agent-compaction-bench）
 
 基于独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 完成 `compaction-weave v0.7.1` vs `dsh-basic` vs `billion-context 0.1.218` vs `uncompressed` 全量 4 臂双模型基准评测：
 
 - **评测元信息与一致性校验**：
   - 生成时间：`2026-12-01T18:46:40.059Z` | 前置自检：**`[SELF-CHECK PASS]`（168 项配对断言全部通过）** | 独立只读 `replay-verify` 与主汇总 **7 项核心聚合字段 100% 一致**；
   - 运行参数：档位 `full`（`12` 题库 `P0 + B01–B11` / `48` 道 `curated` 任务）、推理强度 `high`、并发 `1`、计分权重 `任务数加权（默认）`（`Pooled Ret. %` 与 `Macro RoM %` 均基于 `allSamples` 全样本统一分母）；
-  - 全局用量与费用：共 **`5,240`** 次请求，总计 **`$33.0013`（`$33.00`）**（`gpt-6.1-sol`: `2,378` 次请求 / 输入 `39,925,612` tok / 缓存命中 `22,511,625` tok **`56.38%`** / 输出 `1,295,981` tok / **`$29.3664` (`$29.37`)**；`deepseek-v4.1-flash`: `2,702` 次请求 / 输入 `53,980,917` tok / 缓存命中 `42,612,314` tok **`78.94%`** / 输出 `2,723,431` tok / **`$3.4672` (`$3.47`)**）；
+  - 全局用量与费用：共 **`5,240`** 次请求，总计 **`\$33.0013`（`\$33.00`）**（`gpt-6.1-sol`: `2,378` 次请求 / 输入 `39,925,612` tok / 缓存命中 `22,511,625` tok **`56.38%`** / 输出 `1,295,981` tok / **`\$29.3664` (`\$29.37`)**；`deepseek-v4.1-flash`: `2,702` 次请求 / 输入 `53,980,917` tok / 缓存命中 `42,612,314` tok **`78.94%`** / 输出 `2,723,431` tok / **`\$3.4672` (`\$3.47`)**）；
   - 完整原样报告与机器产物：[完整逐表报告 `benchmarks/v0.7.1-full-4arm/report.md`](benchmarks/v0.7.1-full-4arm/report.md) · [精简脱敏汇总 JSON `benchmarks/v0.7.1-full-4arm/summary.json`](benchmarks/v0.7.1-full-4arm/summary.json) · [独立开源评测库](https://github.com/NightFrost42/agent-compaction-bench)。
 
-### 1. 能力维度画像与五维工程权衡雷达图
+#### 1. 能力维度画像与五维工程权衡雷达图
 
 | 能力维度画像（Capability Radar） | 五维工程权衡（Engineering Trade-off Radar） |
 | :---: | :---: |
 | ![能力维度画像 — GPT-6.1 Sol (high)](benchmarks/v0.7.1-full-4arm/charts/capability-radar-gpt-6.1-sol.svg) | ![五维工程权衡雷达 — GPT-6.1 Sol (high)](benchmarks/v0.7.1-full-4arm/charts/engineering-radar-gpt-6.1-sol.svg) |
 | ![能力维度画像 — DeepSeek-V4.1-Flash (high)](benchmarks/v0.7.1-full-4arm/charts/capability-radar-deepseek-v4.1-flash.svg) | ![五维工程权衡雷达 — DeepSeek-V4.1-Flash (high)](benchmarks/v0.7.1-full-4arm/charts/engineering-radar-deepseek-v4.1-flash.svg) |
 
-### 2. 双模型主榜（All-Signal & Official-Only）
+#### 2. 双模型主榜（All-Signal & Official-Only）
 
-#### GPT-6.1 Sol (`high`)
+##### GPT-6.1 Sol (`high`)
 
 - **All-Signal（有效题库 10 项，不含 `P0` / Floor `B05`）**：
 
@@ -39,7 +165,7 @@
 | 2 | `billion-context` | — | 100.00% | 66.53% | 94.85% | 93.05% | -4.89 pp | 2.41× | N/A (inline) | 349.8 s | +49.7% | \$8.78 | +109.6% | +9.8% |
 | 3 | `dsh-basic` | ★ Frontier (高压缩) | 98.33% | 66.25% | 94.45% | 97.77% | +0.29 pp | **3.20×** | 56646 ms | 268.5 s | +13.6% | **\$3.82** | -8.8% | +10.8% |
 
-#### DeepSeek-V4.1-Flash (`high`)
+##### DeepSeek-V4.1-Flash (`high`)
 
 - **All-Signal（有效题库 9 项，不含 `P0` / Floor `B05`, `B06`）**：
 
@@ -134,32 +260,37 @@
 | **真实 DSH 宿主集成测试 (`npm run test:host`)** | 本机 `--host-modules` 实测双版本 DSH 运行时（`0.2.2-rc.3` 与 `0.2.3-alpha.2`） | **8 套宿主集成测试（132 项用例）在 `0.2.2-rc.3` 与 `0.2.3-alpha.2` 上均全绿通过** | [../.github/workflows/ci.yml](../.github/workflows/ci.yml) |
 | **独立发布打包与源码解包验收 (`npm run pack:release`)** | `0.7.0` 归档包、`dsh-compaction-weave.tgz`、源码归档、`SHA256SUMS.txt` 与独立临时目录解包复跑 | **白名单与解包全量 `check` + `test` 均通过（0 泄漏）** | [../scripts/release.mjs](../scripts/release.mjs) |
 
+</details>
+
 ---
 
 ## 公开复现评测框架与权威基准数据集来源（[agent-compaction-bench](https://github.com/NightFrost42/agent-compaction-bench)）
 
-为让社区和第三方开发者独立复核 Weave 在真实多轮对话、复杂指令遵循、多文件工程修复、多工具长程调用及提示词注入防线上的表现，完整模型无关评测框架（含 `P0 + B01–B11` 适配器、全量 `summary.json` / 交互式 `report.html` 生成与 SVG 图表管线）已作为独立仓库开源于 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（本仓库内保留的早期 `benchmarks/` 副本同样不随 `npm run pack:release` 分发，完整 4 臂双模型复现以独立评测库为准）。
+为让社区和第三方开发者独立复核 Weave 在真实多轮对话、复杂指令遵循、多文件工程修复、多工具长程调用、长程记忆冲突消解与提示词注入防线上的表现，完整模型无关评测框架（含 `P0 + B01–B14` 适配器、全量 `summary.json` / 交互式 `report.html` 生成与 SVG 图表管线）已开源于 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（本仓库内保留的早期 `benchmarks/` 副本同样不随 `npm run pack:release` 分发，完整 7 臂双模型及 `long-100k` 复现以独立评测库为准）。
 
-> **实测交付状态**：`v0.7.1` 全谱系 4 臂双模型实盘评测已完成并经独立只读 `replay-verify` 校验一致，完整结果见本文顶部与 [`benchmarks/v0.7.1-full-4arm/report.md`](benchmarks/v0.7.1-full-4arm/report.md)。
+> **实测交付状态**：`v0.8.0` 双工况全谱系（极限小窗 `15` 题库 `full` + `100K` 大窗 `12` 题库 `long-100k`）实盘评测均已完成并通过 `[SELF-CHECK PASS]` 一致性校验，完整结果见本文顶部与 [`benchmarks/v0.8.0-full-small-window/report.md`](benchmarks/v0.8.0-full-small-window/report.md)、[`benchmarks/v0.8.0-long-100k/report.md`](benchmarks/v0.8.0-long-100k/report.md)。
 
-### 1. 权威上游数据集清单与开源许可（`P0` + `B01–B11`）
+### 1. 权威上游数据集清单与开源许可（`P0` + `B01–B14`）
 
-除 `P0` 与 `B04` 使用随仓库公开源码生成的自包含校准器外，其余全部 10 项外部基准均直接由 `node benchmarks/cli.mjs prepare` 在运行时从官方 HuggingFace 或 GitHub 上游原样拉取至 gitignore 忽略目录 `benchmarks/.cache/`，不人工改写题面、不打包私改副本。题集索引与精选/随机抽样配置固定定义于 `benchmarks/manifests/curated.json`：
+除 `P0` 与 `B04` 使用自包含校准器外，其余全部 13 项外部基准均由 `agent-compaction-bench` 在运行时从官方 HuggingFace 或 GitHub 上游原样拉取，不人工改写题面、不打包私改副本：
 
 | 编号 | 基准名称 | 层级 / 运行环境 | 上游官方数据集来源（原样拉取） | 协议 | 评测维度与计分方式 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `P0` | **Smoke Calibration** | Tier 0（无 Docker） | 仓库自包含协议与规则覆盖生成器（`curated: ["smoke-04"]`） | MIT | 参数覆写、括号否定防溢出与退役规则收敛（连续） |
+| `P0` | **Smoke Calibration** | Tier 0（无 Docker） | 自包含协议与规则覆盖生成器（`curated: ["smoke-04"]`） | MIT | 参数覆写、括号否定防溢出与退役规则收敛（连续） |
 | `B01` | **LongMemEval** | Tier 1（无 Docker） | HuggingFace: [`xiaowu0162/longmemeval-cleaned`](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned)（`longmemeval_s_cleaned.json`） | MIT | 跨长跨度对话事实记忆检索与保留（二值） |
 | `B02` | **ComplexIF / Multi-IF** | Tier 1（无 Docker） | HuggingFace: [`Tongyi-CCAI/Complex-IF`](https://huggingface.co/datasets/Tongyi-CCAI/Complex-IF)（`EIFBench/data/sorted_dialogue450.json`） | Apache-2.0 | 多轮多约束嵌套指令遵循（连续） |
 | `B03` | **Compact-Bench** | Tier 1（无 Docker） | HuggingFace: [`caijanfeng/compact-bench`](https://huggingface.co/datasets/caijanfeng/compact-bench)（`e2/sessions.jsonl`） | Apache-2.0 | 面向上下文压缩的保真度专项评测（连续） |
-| `B04` | **CompactionBench (Workspace Multi-Stage)** | Tier 1（无 Docker） | 仓库内置多阶段工作区代码与日志审计生成器 | MIT | 带行号代码/日志混合多代压缩容量与规则保持（连续） |
+| `B04` | **CompactionBench (Workspace Multi-Stage)** | Tier 1（无 Docker） | 内置多阶段工作区代码与日志审计生成器 | MIT | 带行号代码/日志混合多代压缩容量与规则保持（连续） |
 | `B05` | **Terminal-Bench** | Tier 2（Docker） | GitHub: [`harbor-framework/terminal-bench`](https://github.com/harbor-framework/terminal-bench) | Apache-2.0 | 容器内真实终端排障、WAL 修复与构建测试（二值 + 子测试 Partial Credit） |
 | `B06` | **SWE-bench Verified** | Tier 2（Docker） | HuggingFace: [`princeton-nlp/SWE-bench_Verified`](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified) | MIT | 人工核验真实开源仓库 Issue 修复（二值 + Partial Credit） |
 | `B07` | **Multi-SWE-bench (Mini)** | Tier 2（Docker） | HuggingFace: [`ByteDance-Seed/Multi-SWE-bench_mini`](https://huggingface.co/datasets/ByteDance-Seed/Multi-SWE-bench_mini) | Apache-2.0 | 多语言仓库（Rust / TypeScript / Go 等）工程修复（二值 + Partial Credit） |
 | `B08` | **SWE-bench Pro** | Tier 2（Docker） | HuggingFace: [`ScaleAI/SWE-bench_Pro`](https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro) | Apache-2.0 | 高难度多文件长上下文软件工程修复（二值 + Partial Credit） |
 | `B09` | **AppWorld** | Tier 3（Python venv） | GitHub: [`stonybrooknlp/appworld`](https://github.com/stonybrooknlp/appworld) | Apache-2.0 | 多应用有状态 API 长程工具编排（二值 + Partial Credit） |
 | `B10` | **tau2-bench** | Tier 3（Python venv） | GitHub: [`sierra-research/tau2-bench`](https://github.com/sierra-research/tau2-bench) | MIT | 双控制对话策略一致性与政策拒绝红线（`kTrials = 2`，二值） |
-| `B11` | **BrowseComp-Plus** | Tier 3（无 Docker） | HuggingFace: [`Tevatron/browsecomp-plus`](https://huggingface.co/datasets/Tevatron/browsecomp-plus) | MIT | 长上下文网页检索与非可信正文提示词注入隔离（二值） |
+| `B11` | **LoCoMo** | Tier 1（无 Docker） | GitHub: [`snap-research/locomo`](https://github.com/snap-research/locomo)（`data/locomo10.json`；早期 `v0.7.1` 归档中的 `B11` 对应 `BrowseComp-Plus`） | CC-BY-NC-4.0 | 超长跨会话对话记忆与对抗项辨析（二值） |
+| `B12` | **Ornn8 Companion Memory** | Tier 1（无 Docker） | GitHub: [`Ornn8/chat-memory-benchmark`](https://github.com/Ornn8/chat-memory-benchmark)（公开 `natural-timegrid` 开发集） | MIT | 高后缀填充陪伴/角色记忆时间线保真（连续） |
+| `B13` | **OpenAI MRCR** | Tier 1（无 Docker） | HuggingFace: [`openai/mrcr`](https://huggingface.co/datasets/openai/mrcr)（`2/4/8-needle` 确定性评测） | MIT | 多针埋点精确前缀与 `SequenceMatcher` 一致性（连续） |
+| `B14` | **MemoryAgentBench** | Tier 1（无 Docker） | HuggingFace: [`ai-hyz/MemoryAgentBench`](https://huggingface.co/datasets/ai-hyz/MemoryAgentBench) | Apache-2.0 | 多轮信息冲突消解（Conflict Resolution）与准确检索（连续） |
 
 ### 2. 三档抽样透明性与 **Metrics v2** 反失真不变量
 
@@ -296,11 +427,11 @@ node scripts/test.mjs --host-modules /path/to/dsh/node_modules
 
 与压缩流水线、缓存策略、审计、脱敏和诊断对应的核心模块如下：
 
-- 压缩主流水线与结果状态汇总：[../lib/engine.js](../lib/engine.js)、[../lib/engine/span-commit.js](../lib/engine/span-commit.js)
-- 缓存前缀保留策略、选区计算与日期锚定：[../lib/cache-policy.js](../lib/cache-policy.js)、[../lib/region.js](../lib/region.js)、[../lib/date-grounding.js](../lib/date-grounding.js)
-- 6 层无环要求/极性/来源审计、否定范围与进度事实核对：[../lib/audit.js](../lib/audit.js)、[../lib/audit/compaction.js](../lib/audit/compaction.js)、[../lib/constraint-scope.js](../lib/constraint-scope.js)、[../lib/progress-facts.js](../lib/progress-facts.js)
-- 确定性要求行重建、用户要求生命周期与受控兜底：[../lib/reconstruct.js](../lib/reconstruct.js)、[../lib/memory-policy.js](../lib/memory-policy.js)、[../lib/audit-fallback.js](../lib/audit-fallback.js)
+- 压缩主流水线、统一检查点编译与结果状态汇总：[../lib/engine.js](../lib/engine.js)、[../lib/checkpoint-compile.js](../lib/checkpoint-compile.js)、[../lib/engine/span-commit.js](../lib/engine/span-commit.js)
+- 路由锁窗、缓存健康度、前缀保留策略与选区计算：[../lib/window.js](../lib/window.js)、[../lib/cache-health.js](../lib/cache-health.js)、[../lib/cache-policy.js](../lib/cache-policy.js)、[../lib/region.js](../lib/region.js)、[../lib/date-grounding.js](../lib/date-grounding.js)
+- 确定性机器级要求/极性/来源审计、否定范围与进度事实核对：[../lib/audit.js](../lib/audit.js)、[../lib/audit/compaction.js](../lib/audit/compaction.js)、[../lib/constraint-scope.js](../lib/constraint-scope.js)、[../lib/progress-facts.js](../lib/progress-facts.js)
+- 确定性要求行重建、$O(1)$ 用户要求生命周期与瞬时 Pin 兜底：[../lib/reconstruct.js](../lib/reconstruct.js)、[../lib/memory-policy.js](../lib/memory-policy.js)、[../lib/audit-fallback.js](../lib/audit-fallback.js)
 - 线性凭据脱敏、工作区文件重注入与 Tier-4 工具预览：[../lib/redact.js](../lib/redact.js)、[../lib/file-reinject.js](../lib/file-reinject.js)、[../lib/tool-preview.js](../lib/tool-preview.js)
 - 后台分页接续、调用预算、进度账本与阶段归因追踪：[../lib/continuation.js](../lib/continuation.js)、[../lib/continuation-budget.js](../lib/continuation-budget.js)、[../lib/continuation-progress.js](../lib/continuation-progress.js)、[../lib/stage-trace.js](../lib/stage-trace.js)
-- 本地 `zstd` 归档、BM25F 检索、附件存储、工具执行与事务提交：[../lib/history.js](../lib/history.js)、[../lib/history-search.js](../lib/history-search.js)、[../lib/attachments.js](../lib/attachments.js)、[../lib/tools.js](../lib/tools.js)、[../lib/transaction.js](../lib/transaction.js)
+- 本地 `zstd` 归档、BM25F 批查、附件存储、工具执行与事务提交：[../lib/history.js](../lib/history.js)、[../lib/history-search.js](../lib/history-search.js)、[../lib/attachments.js](../lib/attachments.js)、[../lib/tools.js](../lib/tools.js)、[../lib/transaction.js](../lib/transaction.js)
 - 失败诊断元数据白名单与审计拒绝样本记录：[../lib/failure-diagnostics.js](../lib/failure-diagnostics.js)、[../lib/audit-reject.js](../lib/audit-reject.js)

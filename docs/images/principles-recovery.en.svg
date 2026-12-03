@@ -1,46 +1,152 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="780" viewBox="0 0 1440 780" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-  <title>Failure recovery: candidates, pages, partial commits, durable success</title>
-  <desc>Shows recovery behavior across four failure positions: A. Uncommitted candidate or pre-decision failure restores intact span; B. Paused backend continuation saves accepted pages and ledger while main history stays unchanged; C. Multi-chunk partial commit keeps earlier committed chunks; D. Post-decision live publication failure quarantines writer and requires cold reopen.</desc>
-  <rect x="0" y="0" width="1440" height="780" fill="#F8FAFC" />
-  <text x="720" y="52" text-anchor="middle" font-size="30" font-weight="bold" fill="#0F172A">Failure recovery: candidates, pages, partial commits, durable success</text>
-  <rect x="45" y="100" width="655" height="305" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5" />
-  <rect x="45" y="100" width="655" height="52" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="2" />
-  <text x="70" y="134" font-size="22" font-weight="bold" fill="#0C4A6E">A. Current span has not reached durable success</text>
-  <text x="70" y="186" font-size="20" fill="#1E293B">
-    <tspan x="70" dy="0">• Timeout, rejected candidate, archive error,</tspan>
-    <tspan x="70" dy="32">  or failure before the durable success decision.</tspan>
-    <tspan x="70" dy="32">• Discard candidate, or attempt verified backup restore.</tspan>
-    <tspan x="70" dy="32">  If restore fails, quarantine and retain recovery data.</tspan>
-    <tspan x="70" dy="32" font-weight="bold" fill="#0369A1">• Report known attempts; missing usage stays unknown.</tspan>
-  </text>
-  <rect x="740" y="100" width="655" height="305" rx="12" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5" />
-  <rect x="740" y="100" width="655" height="52" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
-  <text x="765" y="134" font-size="22" font-weight="bold" fill="#92400E">B. Continuation interrupted or budget exhausted</text>
-  <text x="765" y="186" font-size="20" fill="#1E293B">
-    <tspan x="765" dy="0">• A page fails or the finite call budget is exhausted.</tspan>
-    <tspan x="765" dy="32">• Accepted pages saved ≠ main history replaced.</tspan>
-    <tspan x="765" dy="32">• Preserve source identity, accepted pages, and usage.</tspan>
-    <tspan x="765" dy="32">  New /compact can renew an exhausted finite allowance.</tspan>
-    <tspan x="765" dy="32" font-weight="bold" fill="#B45309">• Source edits may require redo; earlier chunks can remain.</tspan>
-  </text>
-  <rect x="45" y="435" width="655" height="305" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2.5" />
-  <rect x="45" y="435" width="655" height="52" rx="12" fill="#E0E7FF" stroke="#4F46E5" stroke-width="2" />
-  <text x="70" y="469" font-size="22" font-weight="bold" fill="#312E81">C. Later chunk fails after earlier commits</text>
-  <text x="70" y="521" font-size="20" fill="#1E293B">
-    <tspan x="70" dy="0">• Earlier chunks commit; a later chunk fails.</tspan>
-    <tspan x="70" dy="32">• Each accepted chunk is committed independently.</tspan>
-    <tspan x="70" dy="32">  Preserve the successfully committed checkpoints.</tspan>
-    <tspan x="70" dy="32">• Only uncommitted spans keep original visible messages.</tspan>
-    <tspan x="70" dy="32" font-weight="bold" fill="#4338CA">• Missing request usage remains unknown.</tspan>
-  </text>
-  <rect x="740" y="435" width="655" height="305" rx="12" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.5" />
-  <rect x="740" y="435" width="655" height="52" rx="12" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
-  <text x="765" y="469" font-size="22" font-weight="bold" fill="#991B1B">D. Publication failure after durable success</text>
-  <text x="765" y="521" font-size="20" fill="#1E293B">
-    <tspan x="765" dy="0">• Replacement and success decision are durable,</tspan>
-    <tspan x="765" dy="32">  then publication to the live in-memory session fails.</tspan>
-    <tspan x="765" dy="32">• Quarantine the writer; preserve committed disk history.</tspan>
-    <tspan x="765" dy="32">  Reopen the session from its durable log.</tspan>
-    <tspan x="765" dy="32" font-weight="bold" fill="#B91C1C">• Recovery must verify evidence before allowing work.</tspan>
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 560" width="1160" height="560" role="img" aria-label="Transaction Safety Timeline: Why No Failure Ever Corrupts Your Chat">
+<defs>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.85" fill="#CBD5E1" opacity="0.45"/>
+  </pattern>
+  <filter id="card-shadow" x="-4%" y="-6%" width="108%" height="116%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+  </marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1D4ED8"/>
+  </marker>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0F172A; }
+    .h1 { font-size: 17px; font-weight: 750; fill: #0F172A; }
+    .sub { font-size: 11.5px; fill: #475569; }
+    .step-h { font-size: 12px; font-weight: 700; fill: #0F172A; }
+    .step-sub { font-size: 10.2px; fill: #64748B; }
+    .line-tag { font-size: 10.5px; font-weight: 750; fill: #FFFFFF; }
+    .line-sub { font-size: 10px; font-weight: 600; fill: #1D4ED8; }
+    .badge-green { font-size: 10px; font-weight: 700; fill: #047857; }
+    .badge-amber { font-size: 10px; font-weight: 700; fill: #B45309; }
+    .badge-blue { font-size: 10px; font-weight: 700; fill: #1D4ED8; }
+    .badge-rose { font-size: 10px; font-weight: 700; fill: #BE123C; }
+    .card-h { font-size: 13px; font-weight: 750; fill: #0F172A; }
+    .row-lbl { font-size: 10px; font-weight: 700; fill: #64748B; letter-spacing: 0.3px; }
+    .row-txt { font-size: 11px; fill: #1E293B; }
+    .footer { font-size: 10.5px; fill: #64748B; }
+  </style>
+</defs>
+
+<rect x="0.5" y="0.5" width="1159" height="559" rx="14" fill="#FAFBFD" stroke="#E2E8F0"/>
+<rect x="1" y="1" width="1158" height="558" rx="14" fill="url(#dots)"/>
+
+<text x="36" y="34" class="h1">Transaction Safety Timeline: One Boundary Explains Why Failures Never Lose History</text>
+<text x="36" y="54" class="sub">Left of the boundary, failures leave your live chat untouched; once committed to disk on the right, new history is never rolled back</text>
+
+<!-- TOP TIMELINE -->
+<g filter="url(#card-shadow)">
+  <rect x="36" y="74" width="248" height="56" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="300" y="74" width="248" height="56" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="564" y="74" width="248" height="56" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <rect x="876" y="74" width="248" height="56" rx="10" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.2"/>
+</g>
+
+<text x="160" y="98" text-anchor="middle" class="step-h">1. Draft &amp; Audit</text>
+<text x="160" y="116" text-anchor="middle" class="step-sub">Generate summary · machine check</text>
+<line x1="284" y1="102" x2="296" y2="102" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+<text x="424" y="98" text-anchor="middle" class="step-h">2. Pages &amp; Chunks</text>
+<text x="424" y="116" text-anchor="middle" class="step-sub">Persist accepted pages &amp; verify</text>
+<line x1="548" y1="102" x2="560" y2="102" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+<text x="688" y="98" text-anchor="middle" class="step-h" style="fill:#1D4ED8">3. Archive &amp; Lock Commit</text>
+<text x="688" y="116" text-anchor="middle" class="step-sub">Write zstd disk · commit durable</text>
+<line x1="812" y1="102" x2="871" y2="102" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+<text x="1000" y="98" text-anchor="middle" class="step-h">4. Sync Live Memory</text>
+<text x="1000" y="116" text-anchor="middle" class="step-sub">Publish view · resume conversation</text>
+
+<!-- SAFETY BOUNDARY LINE -->
+<line x1="844" y1="68" x2="844" y2="522" stroke="#1D4ED8" stroke-width="2.2" stroke-dasharray="6 4"/>
+<rect x="738" y="142" width="212" height="24" rx="12" fill="#1D4ED8"/>
+<text x="844" y="158" text-anchor="middle" class="line-tag">Safety Line: Committed on Disk</text>
+
+<text x="424" y="160" text-anchor="middle" class="line-sub">← Left side: live chat history stays safe</text>
+<text x="1028" y="160" text-anchor="middle" class="line-sub" style="fill:#BE123C">Right: never roll back →</text>
+
+<line x1="160" y1="130" x2="160" y2="188" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="424" y1="130" x2="424" y2="188" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="688" y1="130" x2="688" y2="188" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="1000" y1="130" x2="1000" y2="188" stroke="#FDA4AF" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+<g filter="url(#card-shadow)">
+  <rect x="36" y="188" width="248" height="318" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="300" y="188" width="248" height="318" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="564" y="188" width="248" height="318" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <rect x="876" y="188" width="248" height="318" rx="12" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.3"/>
+</g>
+
+<!-- Scenario A -->
+<rect x="52" y="204" width="128" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="116" y="218.5" text-anchor="middle" class="badge-green">Chat Untouched</text>
+<text x="52" y="252" class="card-h">A. Draft or Audit Rejected</text>
+
+<text x="52" y="284" class="row-lbl">WHAT HAPPENED</text>
+<text x="52" y="303" class="row-txt">Timeout, abort, disk write error,</text>
+<text x="52" y="321" class="row-txt">or audit caught a flip / tampering.</text>
+
+<text x="52" y="355" class="row-lbl">CHAT HISTORY</text>
+<text x="52" y="374" class="row-txt">Draft discarded or restored from</text>
+<text x="52" y="392" class="row-txt">verified backup; chat unchanged.</text>
+
+<text x="52" y="426" class="row-lbl">RECOVERY</text>
+<text x="52" y="445" class="row-txt" style="fill:#047857;font-weight:600">Minor gaps pin verbatim quotes;</text>
+<text x="52" y="463" class="row-txt" style="fill:#047857;font-weight:600">otherwise keep originals safely.</text>
+
+<!-- Scenario B -->
+<rect x="316" y="204" width="144" height="22" rx="11" fill="#FFFBEB" stroke="#FDE68A"/>
+<text x="388" y="218.5" text-anchor="middle" class="badge-amber">Saved · Resumable</text>
+<text x="316" y="252" class="card-h">B. Paging Paused or Capped</text>
+
+<text x="316" y="284" class="row-lbl">WHAT HAPPENED</text>
+<text x="316" y="303" class="row-txt">Multi-page pass hit an error or</text>
+<text x="316" y="321" class="row-txt">exhausted its extra call budget.</text>
+
+<text x="316" y="355" class="row-lbl">CHAT HISTORY</text>
+<text x="316" y="374" class="row-txt">Accepted pages are saved on disk,</text>
+<text x="316" y="392" class="row-txt">while the live chat is NOT replaced.</text>
+
+<text x="316" y="426" class="row-lbl">RECOVERY</text>
+<text x="316" y="445" class="row-txt" style="fill:#B45309;font-weight:600">Next turn or /compact resumes</text>
+<text x="316" y="463" class="row-txt" style="fill:#B45309;font-weight:600">from breakpoint with zero rework.</text>
+
+<!-- Scenario C -->
+<rect x="580" y="204" width="134" height="22" rx="11" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="647" y="218.5" text-anchor="middle" class="badge-blue">Earlier Chunks Kept</text>
+<text x="580" y="252" class="card-h">C. Later Chunk Failed</text>
+
+<text x="580" y="284" class="row-lbl">WHAT HAPPENED</text>
+<text x="580" y="303" class="row-txt">Large span split into chunks;</text>
+<text x="580" y="321" class="row-txt">earlier chunks passed, later failed.</text>
+
+<text x="580" y="355" class="row-lbl">CHAT HISTORY</text>
+<text x="580" y="374" class="row-txt">Each finished chunk commits on</text>
+<text x="580" y="392" class="row-txt">its own and stays permanently.</text>
+
+<text x="580" y="426" class="row-lbl">RECOVERY</text>
+<text x="580" y="445" class="row-txt" style="fill:#1D4ED8;font-weight:600">Only uncommitted tail spans keep</text>
+<text x="580" y="463" class="row-txt" style="fill:#1D4ED8;font-weight:600">raw messages for next pass.</text>
+
+<!-- Scenario D -->
+<rect x="892" y="204" width="164" height="22" rx="11" fill="#FFF1F2" stroke="#FECDD3"/>
+<text x="974" y="218.5" text-anchor="middle" class="badge-rose">Lock · Cold Reopen</text>
+<text x="892" y="252" class="card-h">D. Disk OK, Memory Sync Failed</text>
+
+<text x="892" y="284" class="row-lbl">WHAT HAPPENED</text>
+<text x="892" y="303" class="row-txt">New checkpoint is durable on disk,</text>
+<text x="892" y="321" class="row-txt">then in-memory view publish failed.</text>
+
+<text x="892" y="355" class="row-lbl">CHAT HISTORY</text>
+<text x="892" y="374" class="row-txt">Disk history is single source of</text>
+<text x="892" y="392" class="row-txt">truth and is NEVER rolled back.</text>
+
+<text x="892" y="426" class="row-lbl">RECOVERY</text>
+<text x="892" y="445" class="row-txt" style="fill:#BE123C;font-weight:600">Writer locks out stale memory;</text>
+<text x="892" y="463" class="row-txt" style="fill:#BE123C;font-weight:600">cold reopen verifies and recovers.</text>
+
+<text x="580" y="538" text-anchor="middle" class="footer">Live-reload safe: shared session lock prevents version races across plugin upgrades; unfinished call usage stays honestly unknown</text>
 </svg>

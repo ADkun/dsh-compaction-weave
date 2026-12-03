@@ -4,17 +4,20 @@
 
 ## Environment
 
-Use Node.js 24.9+ and npm. The plugin declares DSH compatibility as `>=0.2.2-rc.1 <1.0.0-0` (`0.2.x–0.x`); host integration uses runtime dependencies from a verified DSH host release (`0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, or `0.2.3-alpha.2`). The plugin uses JavaScript ES modules directly, with no compilation step or additional runtime dependencies.
+Use Node.js 24.9+ and npm. The plugin declares DSH compatibility as `>=0.2.2-rc.1 <1.0.0-0` (`0.2.x–0.x`); host integration uses runtime dependencies from a verified DSH host release (`0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, or `0.2.3-alpha.2`). The plugin uses JavaScript ES modules (`94` source files, zero external runtime dependencies), and builds self-contained single-file HMR entry bundles (`lib/bundle-index.mjs`, `lib/bundle-engine.mjs`) via `scripts/build-bundles.mjs` to eliminate in-place Plugin Manager reload races.
 
 ```bash
+npm run build:bundles
 npm test
 npm run check
 npm run pack:release
 ```
 
-`npm test` discovers suites in `test/` and runs them in separate processes with temporary `DSH_HOME` directories. Each suite has a timeout. Logs and summaries are saved under `.local/test-results/`.
+`npm run build:bundles` bundles internal modules into self-contained single-file entry artifacts (re-run and commit after editing any `lib/*.js` file).
 
-`npm run check` validates syntax, JSON, package exports, documentation links, versioned installation examples, sensitive-content patterns in release sources, and the **0-cycle ESM DAG** across all non-client `lib/` modules (`93` modules).
+`npm test` discovers suites in `test/` and runs them in separate processes with temporary `DSH_HOME` directories (retired prose-regex specs live in `test/archived-regex/` outside default runs). Each suite has a timeout. Logs and summaries are saved under `.local/test-results/`.
+
+`npm run check` validates syntax, JSON, package exports, documentation links, versioned installation examples, sensitive-content patterns in release sources, **SHA-256 parity between `lib/bundle-*.mjs` and `lib/*.js` sources**, and the **0-cycle ESM DAG** across all non-client `lib/` modules (`93` modules).
 
 ## Host integration
 
@@ -36,23 +39,21 @@ This runs all offline suites (counts depend on the current version) plus host se
 ## Layout
 
 ```text
-lib/                  Runtime modules
-locale/               Chinese and English plugin descriptions
-test/                 Active regression suites and fixtures
-  integration/        DSH host integration
-  helpers/            Isolation setup
-  archived-regex/     Archived legacy regex & domain-wordlist suites
-benchmarks/           Legacy in-repo benchmark harness (excluded from release tarballs; standalone 4-arm harness maintained in agent-compaction-bench)
-  manifests/          Upstream dataset registry and sampling manifest (curated.json)
-  workers/            P0, B01–B11, and AppWorld / tau2-bench bridge workers
-scripts/              Test, validation, and packaging tools
-docs/                 Chinese guides and test records
-  en/                 English guides
-.github/workflows/    Windows and Linux CI and automated release workflows
-cordis.patch.yml      DSH plugin bundle entry
+lib/                     Runtime modules + self-contained HMR bundles (bundle-index.mjs / bundle-engine.mjs)
+locale/                  Chinese and English plugin descriptions
+test/                    Active regression suites and fixtures
+  integration/           DSH host integration
+  helpers/               Isolation setup
+  archived-regex/        Archived legacy prose regex & domain-wordlist suites (retired in v0.8.0 A1 cleanup)
+benchmarks/              Legacy in-repo benchmark harness (excluded from release tarballs; standalone harness maintained in agent-compaction-bench)
+scripts/                 Tests, static/bundle SHA-256 checks (check.mjs), bundle builder (build-bundles.mjs), and release packaging
+docs/                    Bilingual guides & benchmark archives (v0.8.0 dual-regime + v0.7.1 historical comparison)
+  en/                    English guides
+.github/workflows/       Windows and Linux CI and automated release workflows
+cordis.patch.yml         DSH plugin bundle entry
 ```
 
-`.local/`, `dist/`, and `benchmarks/.cache/` (runtime-downloaded upstream datasets) are ignored by Git, and `benchmarks/` is excluded from `npm run pack:release` archives. See the standalone open-source benchmark repository [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) and [Testing](testing.md) for full `v0.7.1` 4-arm results, upstream dataset sources, licenses, and Metrics v2 invariants.
+`.local/`, `dist/`, and `benchmarks/.cache/` (runtime-downloaded upstream datasets) are ignored by Git, and `benchmarks/` is excluded from `npm run pack:release` archives. See the standalone open-source benchmark repository [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) and [Testing](testing.md) for full **`v0.8.0` dual-regime (`full` 15-suite + `long-100k` 12-suite 7-arm)** results, upstream dataset sources, licenses, and Metrics v2 invariants.
 
 The CI workflow runs offline tests, source checks, packaging, and an isolated host matrix against DSH `0.2.2-rc.1` and `0.2.2-rc.3` on Windows and Linux using Node.js 24 (and maintainers verify both `0.2.2-rc.3` and `0.2.3-alpha.2` locally via `--host-modules`), and pushing a matching `v<version>` tag triggers the automated npm + GitHub Release workflow.
 
@@ -70,13 +71,17 @@ The CI workflow runs offline tests, source checks, packaging, and an isolated ho
 
 The runtime package follows `package.json.files`; the source archive uses the explicit allowlist in [scripts/files.mjs](../../scripts/files.mjs) (excluding `scripts/phase2-v070-experiments.mjs`, `scripts/acon-prompt-eval.mjs`, `.local/`, `dist/`, and local scratch artifacts). Local reports, raw sessions, previous deliveries, and local configuration are kept out of both artifacts.
 
-## `v0.8.0` Observation Pool (Deferred from `v0.7.0`)
+## `v0.8.0` Landed Architecture & `v0.8.1` Roadmap
 
-The following items are intentionally excluded from `v0.7.0` defaults and deferred to the `v0.8.0` backlog:
+Final dispositions from the `v0.7.0` observation pool into `v0.8.0`:
 
-1. **Lowering pure-flood `persisted-output` default threshold to `24576` chars**: While GPT re-testing after the `tools.js` strict-schema fix restored `6/6` accuracy and saved `-64.04%` USD, retrieval cases triggered 1–3 extra round trips that drove observed p95 latency to `14,326 ms` (`+355.23%` vs `3,147 ms` control), failing the `<= +5%` latency gate; `v0.7.0` keeps all categories conservatively at `32768`.
-2. **Host `reasoning` omission metering alignment & structured `exitCode` receipts**: Deferred until host contracts settle, without modifying `lib/meter.js` estimation or trusting `[exit code: 0]` text in `v0.7.0`.
-3. **`file-reinject.js` 6–64 KiB skeleton re-injection, large-window soft Stage-1, standalone `artifact-ledger.js`, and $O(N^2)$ optimization for `auditCompaction`**: Scheduled for `v0.8.0` design and evaluation.
+1. **Landed in `v0.8.0`**:
+   - $O(1)$ inverted index and real `sourcePartCoordinates` restoration in `lib/memory-policy.js` (eliminating $O(P^2)$ long-session stalls);
+   - **A1 deterministic audit trimming** (physically removing prose NLP regexes and `lib/audit-verifier.js`, archiving legacy regex specs to `test/archived-regex/`), **v2 four-section compact checkpoints** (via unified `lib/checkpoint-compile.js` with bidirectional v1 compat), and promoting `sessionMemoryMode` default to **`'jit'`** (`DEFAULT_BG_MAX_TOKENS = 8192`);
+   - **Hysteretic Stage-1 cleanup**, `microcompact.js` canonical `cwd` dedup, unsigned `reasoning` projection in standalone compact summaries, dual-view metering, `cache-health.js` calibration, and Issue `#36` `windowProviderMap` `provider/*` / `missing-window` observability;
+   - **Self-contained HMR single-file bundles** (`build-bundles.mjs`, `bundle-index.mjs`, `bundle-engine.mjs` + `globalThis` reload-safe shared state).
+2. **Confirmed NO-GO items**: `persisted-output` remains conservatively at `32768` chars, and DSH host probing confirmed **`B2-3` live `assistant/message` surface mutation is NO-GO**.
+3. **Deferred to `v0.8.1`**: Issue `#36` **Tier 3 Settings GUI forms** for editing `windowProviderMap` / `windowFallback` directly in Settings.
 
 ## Release process
 
@@ -87,7 +92,7 @@ The following items are intentionally excluded from `v0.7.0` defaults and deferr
 5. If publishing to npm manually from a local machine, publish the verified tarball (keep the leading `./` on npm 11+ so relative tarball paths are not parsed as GitHub `owner/repo` shorthand):
 
 ```bash
-npm publish ./dist/dsh-compaction-weave-0.7.2.tgz --tag latest --access public
+npm publish ./dist/dsh-compaction-weave-0.8.0.tgz --tag latest --access public
 ```
 
 Stable releases publish under the `latest` npm tag (prereleases honor `publishConfig.tag` such as `next` or `hotfix`).

@@ -1,77 +1,141 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-  <title>Context Surface Before &amp; After: 4-Layer Compaction &amp; BM25F Archive Lookup</title>
-  <desc>Compares the visible context surface before and after Weave v0.6.0 compaction across its 4 layered mechanisms (Persisted-Output, idle Microcompact/Collapse, Observation Masking + checkpoint summary/Session Memory, Snip emergency rescue, and dual-watermark image/offload), 36 built-in reference source channels, and lossless zstd archive with BM25F lookup.</desc>
-  <defs>
-    <marker id="arrow-dark-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M 0 1 L 8 5 L 0 9 z" fill="#334155" />
-    </marker>
-    <marker id="arrow-blue-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M 0 1 L 8 5 L 0 9 z" fill="#0369A1" />
-    </marker>
-  </defs>
-  <rect x="0" y="0" width="1400" height="760" fill="#F8FAFC" />
-  <text x="700" y="50" text-anchor="middle" font-size="30" font-weight="bold" fill="#0F172A">Context Surface: 4-Layer Compaction, Tail &amp; BM25F Archive Lookup</text>
-  <text x="60" y="92" font-size="22" font-weight="bold" fill="#334155">Before Compaction: Visible Conversation Surface</text>
-  <rect x="60" y="108" width="380" height="155" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="2.5" />
-  <text x="84" y="145" font-size="21" font-weight="bold" fill="#0F172A">1. Preserved Prefix</text>
-  <text x="84" y="182" font-size="18" fill="#334155">
-    <tspan x="84" dy="0">System framing, instructions,</tspan>
-    <tspan x="84" dy="30">and prior accepted checkpoints</tspan>
-    <tspan x="84" dy="30">Incremental after latest one</tspan>
-  </text>
-  <rect x="470" y="108" width="460" height="155" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5" stroke-dasharray="8 5" />
-  <text x="494" y="145" font-size="21" font-weight="bold" fill="#92400E">2. Layered Compaction &amp; Image Offload</text>
-  <text x="494" y="182" font-size="17" fill="#78350F">
-    <tspan x="494" dy="0">Warm Persisted-Output / Idle Microcompact</tspan>
-    <tspan x="494" dy="29">Observation Masking (Tier-4) -&gt; Summary</tspan>
-    <tspan x="494" dy="29">Snip rescue; image/offload keeps 6 newest</tspan>
-  </text>
-  <rect x="960" y="108" width="380" height="155" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="2.5" />
-  <text x="984" y="145" font-size="21" font-weight="bold" fill="#0F172A">3. Preserved Recent Tail</text>
-  <text x="984" y="182" font-size="18" fill="#334155">
-    <tspan x="984" dy="0">Auto default: 16% of budget</tspan>
-    <tspan x="984" dy="30">(e.g., 30,689t when M=191,808)</tspan>
-    <tspan x="984" dy="30">0-LLM spill on unsent &gt;=32k outputs</tspan>
-  </text>
-  <line x1="250" y1="320" x2="250" y2="332" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow-dark-en)" />
-  <line x1="700" y1="320" x2="700" y2="332" stroke="#0369A1" stroke-width="3" marker-end="url(#arrow-blue-en)" />
-  <line x1="1150" y1="320" x2="1150" y2="332" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow-dark-en)" />
-  <text x="60" y="322" font-size="22" font-weight="bold" fill="#334155">After Commit: Visible Request Messages Read by the Model</text>
-  <rect x="60" y="338" width="380" height="172" rx="12" fill="#F1F5F9" stroke="#475569" stroke-width="2.5" />
-  <text x="84" y="375" font-size="21" font-weight="bold" fill="#0F172A">1. Preserved Prefix (Exact)</text>
-  <text x="84" y="412" font-size="18" fill="#334155">
-    <tspan x="84" dy="0">Kept byte-for-byte on surface;</tspan>
-    <tspan x="84" dy="30">try verbatim KV prefix same-route</tspan>
-    <tspan x="84" dy="30">(Context Collapse: idle TTL only)</tspan>
-  </text>
-  <rect x="470" y="338" width="460" height="172" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="3" />
-  <text x="494" y="375" font-size="21" font-weight="bold" fill="#0C4A6E">2. Checkpoint or 0-LLM Stubs</text>
-  <text x="494" y="412" font-size="17" fill="#0369A1">
-    <tspan x="494" dy="0">9-sec summary (or Session Memory) + k:v</tspan>
-    <tspan x="494" dy="29">+ History archive pointer, files &amp; dates</tspan>
-    <tspan x="494" dy="29">Strictly smaller in tokens &amp; UTF-8 bytes</tspan>
-  </text>
-  <rect x="960" y="338" width="380" height="172" rx="12" fill="#F1F5F9" stroke="#475569" stroke-width="2.5" />
-  <text x="984" y="375" font-size="21" font-weight="bold" fill="#0F172A">3. Tail + Redacted Re-Inject</text>
-  <text x="984" y="412" font-size="18" fill="#334155">
-    <tspan x="984" dy="0">Model reads ONLY this visible list;</tspan>
-    <tspan x="984" dy="30">recent workspace files (&lt;=24 KB)</tspan>
-    <tspan x="984" dy="30">Older spans queried via BM25F tools</tspan>
-  </text>
-  <line x1="1120" y1="568" x2="1120" y2="515" stroke="#0369A1" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrow-blue-en)" />
-  <rect x="60" y="572" width="460" height="155" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2.5" />
-  <text x="84" y="609" font-size="21" font-weight="bold" fill="#0F172A">Quotes, 36 Channels &amp; 6-Layer Audit</text>
-  <text x="84" y="646" font-size="17" fill="#334155">
-    <tspan x="84" dy="0">Sec. 6 quotes (&lt;=32 / 4096t) + recent scope</tspan>
-    <tspan x="84" dy="29">DSH V4 + IM bridge channels + XML tags</tspan>
-    <tspan x="84" dy="29">Global redlines: polarity, vals, [seq N]</tspan>
-  </text>
-  <path d="M 918 250 L 946 250 L 946 553 L 946 568" fill="none" stroke="#0369A1" stroke-width="2.5" marker-end="url(#arrow-blue-en)" />
-  <rect x="550" y="572" width="790" height="155" rx="12" fill="#F0FDF4" stroke="#15803D" stroke-width="2.5" />
-  <text x="574" y="609" font-size="21" font-weight="bold" fill="#14532D">Lossless zstd Archive (Written Before Any Mask, Prune, or Commit)</text>
-  <text x="574" y="646" font-size="17" fill="#166534">
-    <tspan x="574" dy="0">0o700/0o600 originals &amp; offloaded images with SHA-256 verification</tspan>
-    <tspan x="574" dy="29">Queried ON DEMAND via history_list / BM25F history_search (2-hop) / history_read</tspan>
-    <tspan x="574" dy="29">External files may change later; distinguish archived snapshot from live disk</tspan>
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-label="Context Layout Before and After Compaction">
+<defs>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.85" fill="#CBD5E1" opacity="0.45"/>
+  </pattern>
+  <pattern id="hatch-amber" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#F59E0B" stroke-width="1.5" opacity="0.22"/>
+  </pattern>
+  <filter id="card-shadow" x="-4%" y="-6%" width="108%" height="116%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+  </marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#047857"/>
+  </marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1D4ED8"/>
+  </marker>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0F172A; }
+    .h1 { font-size: 17px; font-weight: 750; fill: #0F172A; }
+    .sub { font-size: 11.5px; fill: #475569; }
+    .band-label { font-size: 13px; font-weight: 700; fill: #1E293B; }
+    .band-sub { font-size: 11px; fill: #64748B; }
+    .seg-title-blue { font-size: 12.5px; font-weight: 700; fill: #1D4ED8; }
+    .seg-title-amber { font-size: 13px; font-weight: 700; fill: #B45309; }
+    .seg-title-slate { font-size: 12.5px; font-weight: 700; fill: #334155; }
+    .seg-title-green { font-size: 14px; font-weight: 750; fill: #047857; }
+    .seg-desc { font-size: 10.8px; fill: #475569; }
+    .box-title { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+    .box-desc { font-size: 10.8px; fill: #475569; }
+    .sec-item { font-size: 10.5px; font-weight: 600; fill: #1E293B; }
+    .guide-txt { font-size: 10.2px; font-weight: 700; fill: #1D4ED8; }
+    .footer { font-size: 10.5px; fill: #64748B; }
+  </style>
+</defs>
+
+<rect x="0.5" y="0.5" width="1119" height="619" rx="14" fill="#FAFBFD" stroke="#E2E8F0"/>
+<rect x="1" y="1" width="1118" height="618" rx="14" fill="url(#dots)"/>
+
+<text x="36" y="34" class="h1">Context Before &amp; After Compaction: Archive the Bloat, Reclaim 70%+ Headroom</text>
+<text x="36" y="54" class="sub">Drawn to proportional scale: the stable KV prefix stays byte-aligned while stale history is archived and condensed into 4 sections</text>
+
+<!-- TOP BAND -->
+<text x="36" y="84" class="band-label">Before: Approaching Window Ceiling (~80%–90% Full)</text>
+<text x="1084" y="84" text-anchor="end" class="band-sub">Continuing risks overflow or dropped constraints</text>
+
+<g filter="url(#card-shadow)">
+  <rect x="36" y="94" width="1048" height="84" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+</g>
+
+<rect x="42" y="100" width="226" height="72" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+<text x="155" y="128" text-anchor="middle" class="seg-title-blue">System + Prior Checkpoint</text>
+<text x="155" y="148" text-anchor="middle" class="seg-desc">KV cache prefix (untouched)</text>
+
+<rect x="274" y="100" width="618" height="72" rx="8" fill="#FFFBEB"/>
+<rect x="274" y="100" width="618" height="72" rx="8" fill="url(#hatch-amber)" stroke="#D97706" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="583" y="127" text-anchor="middle" class="seg-title-amber">Bloated Older History (~60%+ of Context, Ready to Archive)</text>
+<text x="583" y="149" text-anchor="middle" class="seg-desc" style="fill:#92400E">Verbose terminal logs · stale file dumps · offloaded images · superseded trial-and-error</text>
+
+<rect x="898" y="100" width="180" height="72" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="988" y="128" text-anchor="middle" class="seg-title-slate">Recent Active Tail</text>
+<text x="988" y="148" text-anchor="middle" class="seg-desc">Latest turns (kept live)</text>
+
+<line x1="42" y1="176" x2="42" y2="394" stroke="#93C5FD" stroke-width="1.4" stroke-dasharray="4 4"/>
+<line x1="268" y1="176" x2="268" y2="394" stroke="#93C5FD" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="52" y="200" width="206" height="24" rx="12" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="155" y="216" text-anchor="middle" class="guide-txt">Byte-exact prefix → keeps KV cache</text>
+
+<!-- MIDDLE -->
+<path d="M 420 176 C 420 218, 250 208, 220 242" fill="none" stroke="#047857" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#arr-green)"/>
+
+<g filter="url(#card-shadow)">
+  <rect x="64" y="246" width="336" height="92" rx="11" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.3"/>
+</g>
+<rect x="80" y="264" width="34" height="34" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+<svg x="87" y="271" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="12" cy="5" rx="9" ry="3"/>
+  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+</svg>
+<text x="126" y="278" class="box-title">Lossless Disk Archive First</text>
+<text x="126" y="297" class="box-desc">Originals &amp; images saved cleanly (zstd)</text>
+<text x="126" y="315" class="box-desc">Model retrieves exact details on demand</text>
+
+<path d="M 572 176 L 572 242" fill="none" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+<g filter="url(#card-shadow)">
+  <rect x="414" y="246" width="332" height="92" rx="11" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+</g>
+<rect x="430" y="264" width="34" height="34" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+<svg x="437" y="271" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+  <path d="m9 12 2 2 4-4"/>
+</svg>
+<text x="476" y="278" class="box-title">4-Section Compile + Safety Audit</text>
+<text x="476" y="297" class="box-desc">4 compact sections; engine fills quotes</text>
+<text x="476" y="315" class="box-desc">Verifies values, flags &amp; provenance</text>
+
+<path d="M 572 338 C 572 362, 412 358, 412 388" fill="none" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+<path d="M 988 176 C 988 300, 880 356, 622 388" fill="none" stroke="#64748B" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#arr-slate)"/>
+
+<!-- BOTTOM BAND -->
+<text x="36" y="378" class="band-label">After: Slim Live Session (~25%–30% of Window)</text>
+<text x="1084" y="378" text-anchor="end" class="band-sub">Visible messages sent to model · generous headroom</text>
+
+<g filter="url(#card-shadow)">
+  <rect x="36" y="392" width="1048" height="174" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+</g>
+
+<rect x="42" y="400" width="226" height="158" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+<text x="155" y="466" text-anchor="middle" class="seg-title-blue">Preserved Prefix (Exact)</text>
+<text x="155" y="488" text-anchor="middle" class="seg-desc">Byte-aligned with pre-compact</text>
+<text x="155" y="506" text-anchor="middle" class="seg-desc">Continues same-route KV cache</text>
+
+<rect x="274" y="400" width="260" height="158" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8"/>
+<text x="290" y="422" class="seg-title-blue">Compact 4-Section Checkpoint</text>
+<rect x="288" y="432" width="232" height="24" rx="5" fill="#EFF6FF"/>
+<text x="298" y="448" class="sec-item">1. Active Constraints &amp; Params</text>
+<rect x="288" y="461" width="232" height="24" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="298" y="477" class="sec-item">2. Verified State &amp; Archive ID</text>
+<rect x="288" y="490" width="232" height="24" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="298" y="506" class="sec-item">3. Decisions &amp; Next Steps</text>
+<rect x="288" y="519" width="232" height="28" rx="5" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="298" y="537" class="sec-item" style="fill:#047857">4. Recent Quotes (Engine-Filled)</text>
+
+<rect x="540" y="400" width="164" height="158" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="622" y="454" text-anchor="middle" class="seg-title-slate">Tail + Active Files</text>
+<text x="622" y="476" text-anchor="middle" class="seg-desc">Latest verbatim turns</text>
+<text x="622" y="496" text-anchor="middle" class="seg-desc">+ Redacted recent files</text>
+<text x="622" y="514" text-anchor="middle" class="seg-desc">from active workspace</text>
+
+<rect x="712" y="400" width="366" height="158" rx="9" fill="#ECFDF5" stroke="#059669" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="895" y="464" text-anchor="middle" class="seg-title-green">70%+ Fresh Context Space Freed</text>
+<text x="895" y="489" text-anchor="middle" class="seg-desc" style="fill:#047857">Room for coding, test runs &amp; deep reasoning</text>
+<text x="895" y="509" text-anchor="middle" class="seg-desc" style="fill:#047857">Full history stays queryable on disk anytime</text>
+
+<text x="560" y="596" text-anchor="middle" class="footer">Note: Legacy 9-section checkpoints are migrated seamlessly; fetched web pages &amp; logs stay strictly isolated from user instructions</text>
 </svg>

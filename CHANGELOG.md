@@ -1,5 +1,25 @@
 # 更新记录
 
+## [0.8.0] - 2026-12-04
+
+- **v2 紧凑四节检查点与统一编译基座（`A0`/`C`，[checkpoint-compile.js](lib/checkpoint-compile.js)、[prompt.js](lib/prompt.js)、[config.js](lib/config.js)）**：
+  - 新增统一检查点编译管线 [checkpoint-compile.js](lib/checkpoint-compile.js) 汇聚全部四条摘要路径，将默认检查点模板由旧 9 节收敛为 **4 节结构化契约**（中文 `## 1. 活跃约束与参数` / `## 2. 已核实状态与产物` / `## 3. 关键决策与下一步` / `## 4. 近期关键原话锚点 [由引擎填充]`；英文对应 `## 1. Active Constraints and Parameters` / `## 2. Verified State and Artifacts` / `## 3. Decisions, Open Issues and Next` / `## 4. Verbatim User Anchors [filled by engine]`），并双向无缝读取/迁移存量 v1 9 节历史检查点；
+  - 收紧默认第 4 节近期原话锚点预算（`preserveRecentMessages`: `32 → 4`，`preserveRecentUserTokens`: `4096 → 960`），新增字节硬顶 `DEFAULT_PRESERVE_RECENT_MAX_BYTES = 6144` 与 `DEFAULT_MAX_SINGLE_QUOTE_BYTES = 2304`，显著提升压缩后可用净空（同时兼容显式用户覆盖与 `archiveEnabled: false` 放宽规则）。
+- **A1 审计内核瘦身（`-72%+`）、零散文误杀与瞬时原话固定兜底（[audit/](lib/audit/)、[audit.js](lib/audit.js)、[audit-fallback.js](lib/audit-fallback.js)、[memory-policy.js](lib/memory-policy.js)、[tools.js](lib/tools.js)）**：
+  - **彻底移除** `lib/audit-verifier.js` 与配置项 `auditSemanticVerifier`（告别多余 LLM 语义二审延迟与费用；旧配置保留兼容静默忽略），同时将自由散文正则启发式大瘦身并归档至 `test/archived-regex/`，仅保留高信噪比确定性机器红线（布尔 `key=val`、CLI `--flag`、精确标量/单位、简短硬禁止项极性、防虚假授权 `[seq N]` 溯源）；同步彻底消除 **Issue #37** 反馈的历史叙述与文件体积快照误报；
+  - 引入可控瞬时 `<pinned-source-rules priority="verbatim-user-override">` 兜底直接通过首轮合格覆盖拦截、避免无意义重试，同时严守硬极性反转与未信任/已撤销来源零放行；
+  - `history_search` 新增 `queries[]` 批量并行检索支持，配合连续回查防空转尾注；[memory-policy.js](lib/memory-policy.js) 恢复 $O(1)$ 倒排索引与 `./source-refs.js` 的 `sourcePartCoordinates` 真导入，[history.js](lib/history.js) / [snip.js](lib/snip.js) `writeSpan` 正确透传中止与超时异常。
+- **`sessionMemoryMode` 默认转正 `'jit'`、滞回 Stage-1 与缓存/计量校准（[session-memory.js](lib/session-memory.js)、[settings-schema.js](lib/settings-schema.js)、[cache-health.js](lib/cache-health.js)、[meter.js](lib/meter.js)、[fallback-guards.js](lib/engine/fallback-guards.js)、[summary-budget.js](lib/summary-budget.js)）**：
+  - 全局默认与 `balanced` 体验预设同步启用 `sessionMemoryMode: 'jit'`（`sessionMemoryEnabled: true`），采用 **90% 高水位 + 步末只读预热** 并放宽 `DEFAULT_BG_MAX_TOKENS = 8192`（防 DeepSeek 思考吃满吐空）；经 `v080-jit-ab-gate` 配对门禁验证（GPT `B03` `+15.00 pp` / 费用 `-6.01%`、DeepSeek `B05` 同步压缩 `-21.15%`）；
+  - Stage-1 升级为滞回清扫策略，支持 `microcompact` cwd 路径去重与独立摘要无签名推理投影；补齐双视图计量与缓存健康校准、`cacheDynamicFallback` 正确解包 `SUMMARY_ALL_FAILED`、`resolveWaveMaxChunkUserMessages` 精准限定 `48` 条用户消息封顶仅触发于 `thresholdTokens > 160000` 大窗迁移场景，并保留 `cache-policy.js` `+400` token 窄选区安全裕度；基于真实 DSH 宿主探针正式裁定 `B2-3`（live `assistant/message` surface 改写）NO-GO。
+- **修复 Issue #36：未知窗口 `missing-window` 可观测性、`provider/*` 通配与主目标隔离（[config.js](lib/config.js)、[window.js](lib/window.js)、[summary-budget.js](lib/summary-budget.js)、[routing-budget.js](lib/engine/routing-budget.js)、[failure-diagnostics.js](lib/failure-diagnostics.js)、[command-compact.js](lib/command-compact.js)）**：
+  - `windowFallback = 200000` 保持 Fail-Safe 下限不变，`windowProviderMap` 新增严格校验的 **`provider/*` 显式前缀通配**（拒绝 `*`、`*/*`、局部 glob、裸 `provider`），抽出唯一共享 [`lookupProviderWindow`](lib/window.js) 按 **`provider/model` 精确键 > 适配器声明 > `provider/*` > `windowFallback`** 锁定并坚持 `Math.min` 保守安全取小；
+  - 将适配器正常返回 `{}` 却缺失窗口字段升格为一等状态 `missing-window`（修正旧文案指向 `cordis.patch.yml`），新增同会话+路由有界去重首次回退日志与 `/compact` 仅回退轻附注，修复 `budgetOnly` 缓存漏传 `windowLookupFailure`，并隔离多目标探测时非主备选目标的诊断污染。
+- **单文件自包含 HMR 与双工况 7 臂基准 + 工程测试验证**：
+  - 合入 `0.7.2` 单文件 HMR 运行时入口（`bundle-index.mjs` / `bundle-engine.mjs` + `globalThis` 共享状态）与 `160k` 波次封顶；
+  - [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 双工况 `--strict-window` (`high`) 实测全胜：**极限小窗 `full`（15 题库）** 双模型居 **#1 ★ Frontier**，Pooled 保持率 `93.83%`（GPT） / `94.96%`（DeepSeek），较 `v0.7.1` 提升 `+11.2 pp` 且 GPT 压缩耗时 `-53.8%` / 费用 `-28.8%`；**100K 大窗 `long-100k`（12 题库 `70` 长链 / 完整 7 臂含 `billion-context`）** 双模型 **`100.00%` 零失败**，保持率 `98.48%`（GPT） / `99.35%`（DeepSeek Official-Only `99.67%` 全场唯一 ≥70%），端到端快于裸跑 `-4.3% / -15.6%`；
+  - 通过全量静态拓扑校验（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **122 套离线回归（`1,704` 项）+ 9 套真实 DSH 宿主集成（共 `1,839` 项 100% 通过）**。
+
 ## [0.7.2] - 2026-12-02
 
 - **根治 Issue #35：单文件自包含运行时入口与跨重载共享态（[shared.js](lib/engine/shared.js)、[build-bundles.mjs](scripts/build-bundles.mjs)、[package.json](package.json)、[check.mjs](scripts/check.mjs)、[release.mjs](scripts/release.mjs)）**：

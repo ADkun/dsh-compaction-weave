@@ -1,93 +1,164 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="780" viewBox="0 0 1440 780" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-  <title>4-Layer Compaction Pipeline: 0-LLM Filters, Concurrent Generation, Ordered Commit &amp; BM25F</title>
-  <desc>Two-row pipeline diagram showing Weave v0.6.0 layered compaction: warm Persisted-Output / idle Microcompact / Observation Masking (Tier-4) / Snip and image/offload, Session Memory or verbatim prefix reuse, 36-channel isolation and UTF-8 byte budget, single-target route-aware effort and 2-worker parallel generation with resumable breakpoints, 6-layer validation and controlled fallback, backend continuation, zstd archiving with strictHostFingerprints:false compatible commit, and BM25F lookup.</desc>
-  <defs>
-    <marker id="p-arrow-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M 0 1 L 8 5 L 0 9 z" fill="#334155" />
-    </marker>
-    <marker id="p-arrow-amber-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M 0 1 L 8 5 L 0 9 z" fill="#B45309" />
-    </marker>
-    <marker id="p-arrow-green-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M 0 1 L 8 5 L 0 9 z" fill="#15803D" />
-    </marker>
-  </defs>
-  <rect x="0" y="0" width="1440" height="780" fill="#F8FAFC" />
-  <text x="720" y="52" text-anchor="middle" font-size="28" font-weight="bold" fill="#0F172A">Layered Pipeline: 0-LLM Filters, Concurrent Gen, Ordered Commit &amp; BM25F</text>
-  <rect x="45" y="105" width="305" height="215" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2.5" />
-  <text x="65" y="142" font-size="20" font-weight="bold" fill="#0F172A">1. Layers &amp; 0-LLM Filters</text>
-  <text x="65" y="178" font-size="16" fill="#334155">
-    <tspan x="65" dy="0">Warm Spill / Idle Microcompact</tspan>
-    <tspan x="65" dy="30">Mask &gt;4k (Tier-4) + image/offload</tspan>
-    <tspan x="65" dy="30">Re-measure; stop if target met</tspan>
-    <tspan x="65" dy="30">Hard wall / 413 -&gt; Snip rescue</tspan>
-  </text>
-  <line x1="350" y1="212" x2="390" y2="212" stroke="#334155" stroke-width="2.5" marker-end="url(#p-arrow-en)" />
-  <rect x="395" y="105" width="305" height="215" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2.5" />
-  <text x="415" y="142" font-size="20" font-weight="bold" fill="#0F172A">2. Span &amp; Prefix / Memory</text>
-  <text x="415" y="178" font-size="16" fill="#334155">
-    <tspan x="415" dy="0">Select tool-balanced span;</tspan>
-    <tspan x="415" dy="30">reuse verified Session Memory</tspan>
-    <tspan x="415" dy="30">Exact KV prefix if same-route</tspan>
-    <tspan x="415" dy="30">Merge on idle / 4-cap / revision</tspan>
-  </text>
-  <line x1="700" y1="212" x2="740" y2="212" stroke="#334155" stroke-width="2.5" marker-end="url(#p-arrow-en)" />
-  <rect x="745" y="105" width="305" height="215" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2.5" />
-  <text x="765" y="142" font-size="20" font-weight="bold" fill="#0F172A">3. Channels &amp; Dual Budget</text>
-  <text x="765" y="178" font-size="16" fill="#334155">
-    <tspan x="765" dy="0">36 host kinds + XML isolate refs</tspan>
-    <tspan x="765" dy="30">Extract reqs, k:v &amp; date anchors</tspan>
-    <tspan x="765" dy="30">Project reads if off-route</tspan>
-    <tspan x="765" dy="30">Token + UTF-8 dual budget caps</tspan>
-  </text>
-  <line x1="1050" y1="212" x2="1090" y2="212" stroke="#334155" stroke-width="2.5" marker-end="url(#p-arrow-en)" />
-  <rect x="1095" y="105" width="300" height="215" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5" />
-  <text x="1115" y="142" font-size="20" font-weight="bold" fill="#0C4A6E">4. Concurrent Gen &amp; Resume</text>
-  <text x="1115" y="178" font-size="16" fill="#0369A1">
-    <tspan x="1115" dy="0">singleTarget + effort:auto route</tspan>
-    <tspan x="1115" dy="30">concurrency=2 probe+parallel gen</tspan>
-    <tspan x="1115" dy="30">429 drops concurrency to 1</tspan>
-    <tspan x="1115" dy="30">Pause/crash keeps breakpoint</tspan>
-  </text>
-  <line x1="1210" y1="320" x2="1210" y2="430" stroke="#334155" stroke-width="2.5" marker-end="url(#p-arrow-en)" />
-  <line x1="1290" y1="435" x2="1290" y2="325" stroke="#B45309" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#p-arrow-amber-en)" />
-  <text x="1250" y="382" text-anchor="middle" font-size="18" font-weight="bold" fill="#B45309">6-layer audit / repair</text>
-  <rect x="1095" y="435" width="300" height="225" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5" />
-  <text x="1115" y="472" font-size="20" font-weight="bold" fill="#92400E">5. 6-Layer Audit &amp; Fallback</text>
-  <text x="1115" y="508" font-size="16" fill="#78350F">
-    <tspan x="1115" dy="0">9 secs + Sec. 6 + shrink checks</tspan>
-    <tspan x="1115" dy="30">recent scope + global redlines</tspan>
-    <tspan x="1115" dy="30">Split [seq N] grants &amp; k:v facts</tspan>
-    <tspan x="1115" dy="30">&lt;=3 pure coverage pin fallback</tspan>
-  </text>
-  <line x1="895" y1="320" x2="895" y2="430" stroke="#B45309" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#p-arrow-amber-en)" />
-  <line x1="1095" y1="525" x2="1055" y2="525" stroke="#B45309" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#p-arrow-amber-en)" />
-  <line x1="1055" y1="575" x2="1090" y2="575" stroke="#334155" stroke-width="2.5" marker-end="url(#p-arrow-en)" />
-  <rect x="745" y="435" width="305" height="225" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5" />
-  <text x="765" y="472" font-size="20" font-weight="bold" fill="#92400E">6. Backend Continuation</text>
-  <text x="765" y="508" font-size="16" fill="#78350F">
-    <tspan x="765" dy="0">Capacity / not-smaller errors;</tspan>
-    <tspan x="765" dy="30">4-section notes (12 KiB) +</tspan>
-    <tspan x="765" dy="30">Exact active requirements</tspan>
-    <tspan x="765" dy="30">Persist pages and usage ledger</tspan>
-  </text>
-  <path d="M 1245 660 L 1245 725 L 547 725 L 547 665" fill="none" stroke="#15803D" stroke-width="3" marker-end="url(#p-arrow-green-en)" />
-  <text x="895" y="712" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803D">Drain ordered inFlightCommits -&gt; archive -&gt; commit; then redacted file re-injection</text>
-  <rect x="395" y="435" width="305" height="225" rx="12" fill="#F0FDF4" stroke="#15803D" stroke-width="2.5" />
-  <text x="415" y="472" font-size="20" font-weight="bold" fill="#14532D">7. Ordered zstd Archive</text>
-  <text x="415" y="508" font-size="16" fill="#166534">
-    <tspan x="415" dy="0">Lossless zstd span &amp; attachments</tspan>
-    <tspan x="415" dy="30">Verify counts and sequences</tspan>
-    <tspan x="415" dy="30">Abort on archive failure;</tspan>
-    <tspan x="415" dy="30">Checkpoint notes archive ID</tspan>
-  </text>
-  <line x1="395" y1="548" x2="355" y2="548" stroke="#15803D" stroke-width="3" marker-end="url(#p-arrow-green-en)" />
-  <rect x="45" y="435" width="305" height="225" rx="12" fill="#F0FDF4" stroke="#15803D" stroke-width="3" />
-  <text x="65" y="472" font-size="20" font-weight="bold" fill="#14532D">8. Commit &amp; BM25F Lookup</text>
-  <text x="65" y="508" font-size="16" fill="#166534">
-    <tspan x="65" dy="0">Check .rollback log &amp; host digests</tspan>
-    <tspan x="65" dy="30">strictHostFingerprints:false</tspan>
-    <tspan x="65" dy="30">falls back to Session.append</tspan>
-    <tspan x="65" dy="30">BM25F search + redacted reinject</tspan>
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 640" width="1160" height="640" role="img" aria-label="Progressive 4-Tier Compaction Decision Ladder">
+<defs>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.85" fill="#CBD5E1" opacity="0.45"/>
+  </pattern>
+  <filter id="card-shadow" x="-4%" y="-6%" width="108%" height="116%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+  </marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#047857"/>
+  </marker>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0F172A; }
+    .h1 { font-size: 17px; font-weight: 750; fill: #0F172A; }
+    .sub { font-size: 11.5px; fill: #475569; }
+    .tier-num-green { font-size: 12px; font-weight: 750; fill: #047857; }
+    .tier-num-blue { font-size: 12px; font-weight: 750; fill: #1D4ED8; }
+    .tier-cost { font-size: 10.5px; font-weight: 600; fill: #475569; }
+    .card-h { font-size: 13.5px; font-weight: 750; fill: #0F172A; }
+    .subcard-h { font-size: 11.5px; font-weight: 700; fill: #1E293B; }
+    .subcard-p { font-size: 10.3px; fill: #475569; }
+    .exit-h { font-size: 13.5px; font-weight: 750; fill: #047857; }
+    .exit-p { font-size: 10.5px; fill: #065F46; }
+    .step-badge-g { font-size: 10px; font-weight: 700; fill: #047857; }
+    .footer { font-size: 10.5px; fill: #64748B; }
+  </style>
+</defs>
+
+<rect x="0.5" y="0.5" width="1159" height="639" rx="14" fill="#FAFBFD" stroke="#E2E8F0"/>
+<rect x="1" y="1" width="1158" height="638" rx="14" fill="url(#dots)"/>
+
+<text x="32" y="34" class="h1">Progressive Compaction Ladder: Solve Cheaply First, Call Summary Model Only When Needed</text>
+<text x="32" y="54" class="sub">Cost &amp; effort scale step by step: free trimming first, quiet background pre-warm next, strict 4-section audit &amp; atomic disk commit last</text>
+
+<line x1="102" y1="184" x2="102" y2="200" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+<line x1="102" y1="314" x2="102" y2="330" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+<line x1="102" y1="444" x2="102" y2="460" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+<!-- TIER 1 -->
+<g filter="url(#card-shadow)">
+  <rect x="32" y="72" width="140" height="112" rx="11" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.3"/>
+  <rect x="190" y="72" width="600" height="112" rx="11" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.3"/>
+  <rect x="836" y="72" width="292" height="112" rx="11" fill="#ECFDF5" stroke="#059669" stroke-width="1.6"/>
+</g>
+<text x="102" y="114" text-anchor="middle" class="tier-num-green">Tier 1 · Free</text>
+<text x="102" y="135" text-anchor="middle" class="tier-cost">0 LLM Calls</text>
+<text x="102" y="153" text-anchor="middle" class="tier-cost">Cache-Preserving</text>
+
+<rect x="208" y="88" width="28" height="28" rx="7" fill="#ECFDF5" stroke="#A7F3D0"/>
+<svg x="212" y="92" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+</svg>
+<text x="246" y="107" class="card-h">Zero-Cost Light Trim (Hysteretic Sweep)</text>
+
+<rect x="208" y="124" width="180" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="220" y="143" class="subcard-h">Spill Large Outputs</text>
+<text x="220" y="160" class="subcard-p">Swap logs for disk pointers</text>
+
+<rect x="400" y="124" width="180" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="412" y="143" class="subcard-h">Dedup Repeat Reads</text>
+<text x="412" y="160" class="subcard-p">Merge identical read-only runs</text>
+
+<rect x="592" y="124" width="180" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="604" y="143" class="subcard-h">Mask &amp; Emergency Snip</text>
+<text x="604" y="160" class="subcard-p">Fold old results or quick rescue</text>
+
+<line x1="790" y1="128" x2="830" y2="128" stroke="#047857" stroke-width="2" marker-end="url(#arr-green)"/>
+<text x="982" y="104" text-anchor="middle" class="step-badge-g">FAST EXIT · TARGET MET</text>
+<text x="982" y="129" text-anchor="middle" class="exit-h">Enough room? Skip LLM!</text>
+<text x="982" y="152" text-anchor="middle" class="exit-p">$0 summary spend · zero wait time</text>
+
+<!-- TIER 2 -->
+<g filter="url(#card-shadow)">
+  <rect x="32" y="202" width="140" height="112" rx="11" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.3"/>
+  <rect x="190" y="202" width="938" height="112" rx="11" fill="#FFFFFF" stroke="#E2E8F0"/>
+</g>
+<text x="102" y="244" text-anchor="middle" class="tier-num-blue">Tier 2 · Quiet</text>
+<text x="102" y="265" text-anchor="middle" class="tier-cost">Default Pre-Warm</text>
+<text x="102" y="283" text-anchor="middle" class="tier-cost">No Foreground Wait</text>
+
+<rect x="208" y="218" width="28" height="28" rx="7" fill="#EFF6FF" stroke="#BFDBFE"/>
+<svg x="212" y="222" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+</svg>
+<text x="246" y="237" class="card-h">Smart Span Selection &amp; High-Water Pre-Warm (Only if Still Over Limit)</text>
+
+<rect x="208" y="254" width="290" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="220" y="273" class="subcard-h">1. Keep Tool Pairs Intact</text>
+<text x="220" y="290" class="subcard-p">Never split a tool call from its result</text>
+
+<rect x="514" y="254" width="290" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="526" y="273" class="subcard-h">2. Protect KV Cache Prefix</text>
+<text x="526" y="290" class="subcard-p">Compact mid-span when same-route cache fits</text>
+
+<rect x="820" y="254" width="290" height="46" rx="7" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="832" y="273" class="subcard-h" style="fill:#1D4ED8">3. Default JIT Pre-Warm @ 90%</text>
+<text x="832" y="290" class="subcard-p">Quiet step-end draft ready for instant reuse</text>
+
+<!-- TIER 3 -->
+<g filter="url(#card-shadow)">
+  <rect x="32" y="332" width="140" height="112" rx="11" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.3"/>
+  <rect x="190" y="332" width="938" height="112" rx="11" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+</g>
+<text x="102" y="374" text-anchor="middle" class="tier-num-blue">Tier 3 · Guard</text>
+<text x="102" y="395" text-anchor="middle" class="tier-cost">On-Demand LLM</text>
+<text x="102" y="413" text-anchor="middle" class="tier-cost">Strict Audit Gate</text>
+
+<rect x="208" y="348" width="28" height="28" rx="7" fill="#EFF6FF" stroke="#BFDBFE"/>
+<svg x="212" y="352" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+  <path d="m9 12 2 2 4-4"/>
+</svg>
+<text x="246" y="367" class="card-h">Compact 4-Section Summary &amp; Deterministic Safety Audit</text>
+
+<rect x="208" y="384" width="218" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="220" y="403" class="subcard-h">Route-Safe Window Lock</text>
+<text x="220" y="420" class="subcard-p">Wildcard map &amp; min safety cap</text>
+
+<rect x="438" y="384" width="218" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="450" y="403" class="subcard-h">4-Section Generation</text>
+<text x="450" y="420" class="subcard-p">Engine fills recent quotes directly</text>
+
+<rect x="668" y="384" width="218" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="680" y="403" class="subcard-h">Machine-Level Redlines</text>
+<text x="680" y="420" class="subcard-p">Verifies flags, numbers &amp; flips</text>
+
+<rect x="898" y="384" width="212" height="46" rx="7" fill="#FFFBEB" stroke="#FDE68A"/>
+<text x="910" y="403" class="subcard-h" style="fill:#B45309">Smart Verbatim Pin</text>
+<text x="910" y="420" class="subcard-p">Pins minor gaps · blocks flips</text>
+
+<!-- TIER 4 -->
+<g filter="url(#card-shadow)">
+  <rect x="32" y="462" width="140" height="112" rx="11" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.3"/>
+  <rect x="190" y="462" width="938" height="112" rx="11" fill="#FFFFFF" stroke="#E2E8F0"/>
+</g>
+<text x="102" y="504" text-anchor="middle" class="tier-num-green">Tier 4 · Persist</text>
+<text x="102" y="525" text-anchor="middle" class="tier-cost">Write First</text>
+<text x="102" y="543" text-anchor="middle" class="tier-cost">Exact Lookup</text>
+
+<rect x="208" y="478" width="28" height="28" rx="7" fill="#ECFDF5" stroke="#A7F3D0"/>
+<svg x="212" y="482" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="12" cy="5" rx="9" ry="3"/>
+  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+</svg>
+<text x="246" y="497" class="card-h">Lossless Archive Write &amp; Atomic Commit (After Passing Shrink Gates)</text>
+
+<rect x="208" y="514" width="290" height="46" rx="7" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="220" y="533" class="subcard-h" style="fill:#047857">1. Write &amp; Verify Archive First</text>
+<text x="220" y="550" class="subcard-p">Aborts safely on disk error; chat untouched</text>
+
+<rect x="514" y="514" width="290" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="526" y="533" class="subcard-h">2. Atomic Visible History Swap</text>
+<text x="526" y="550" class="subcard-p">Supports resumable chunks &amp; live reloads</text>
+
+<rect x="820" y="514" width="290" height="46" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="832" y="533" class="subcard-h">3. Batch Recall &amp; File Re-Inject</text>
+<text x="832" y="550" class="subcard-p">Archive ID pointer + redacted recent files</text>
+
+<text x="580" y="610" text-anchor="middle" class="footer">Design principle: most routine sessions resolve in Tiers 1–2; Tier 3 runs only when heavy shrinking is required, backed by Tier 4</text>
 </svg>

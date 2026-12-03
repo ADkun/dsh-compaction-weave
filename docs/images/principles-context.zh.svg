@@ -1,77 +1,153 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-  <title>上下文结构对照：四层整理、前后保留与 BM25F 按需回查</title>
-  <desc>展示 DSH Compaction Weave 四层上下文整理（热缓存 Persisted-Output、闲置 Microcompact/Collapse、压力 Observation Masking 与结构化检查点+可选 Session Memory、极限 Snip 与双水位 image/offload）以及可见上下文三段结构、36 项来源隔离与 zstd 归档按需 BM25F 回查。</desc>
-  <defs>
-    <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M 0 1 L 8 5 L 0 9 z" fill="#334155" />
-    </marker>
-    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M 0 1 L 8 5 L 0 9 z" fill="#0369A1" />
-    </marker>
-  </defs>
-  <rect x="0" y="0" width="1400" height="760" fill="#F8FAFC" />
-  <text x="700" y="50" text-anchor="middle" font-size="30" font-weight="bold" fill="#0F172A">上下文结构对照：四层整理、前后保留与 BM25F 按需回查</text>
-  <text x="60" y="92" font-size="22" font-weight="bold" fill="#334155">压缩前：当前可见消息表面（Visible Context Surface）</text>
-  <rect x="60" y="108" width="380" height="155" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="2.5" />
-  <text x="84" y="145" font-size="21" font-weight="bold" fill="#0F172A">1. 保留前缀（Prefix）</text>
-  <text x="84" y="182" font-size="18" fill="#334155">
-    <tspan x="84" dy="0">系统提示词与指令框架</tspan>
-    <tspan x="84" dy="30">及已接受的旧检查点</tspan>
-    <tspan x="84" dy="30">优先在最新检查点后增量选区</tspan>
-  </text>
-  <rect x="470" y="108" width="460" height="155" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5" stroke-dasharray="8 5" />
-  <text x="494" y="145" font-size="21" font-weight="bold" fill="#92400E">2. 分层整理区间（4 层 + 图片卸载）</text>
-  <text x="494" y="182" font-size="17" fill="#78350F">
-    <tspan x="494" dy="0">热尾 Persisted-Output / 闲置 Microcompact</tspan>
-    <tspan x="494" dy="29">压力 Observation Masking (Tier-4) → 摘要</tspan>
-    <tspan x="494" dy="29">红线 Snip 急救；超水位 image/offload 保留6张</tspan>
-  </text>
-  <rect x="960" y="108" width="380" height="155" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="2.5" />
-  <text x="984" y="145" font-size="21" font-weight="bold" fill="#0F172A">3. 近期尾部（Recent Tail）</text>
-  <text x="984" y="182" font-size="18" fill="#334155">
-    <tspan x="984" dy="0">自动路径默认保留预算的 16%</tspan>
-    <tspan x="984" dy="30">（例：M=191808 时为 30689t）</tspan>
-    <tspan x="984" dy="30">未发尾部大输出 0-LLM 溢出归档</tspan>
-  </text>
-  <line x1="250" y1="320" x2="250" y2="332" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow-dark)" />
-  <line x1="700" y1="320" x2="700" y2="332" stroke="#0369A1" stroke-width="3" marker-end="url(#arrow-blue)" />
-  <line x1="1150" y1="320" x2="1150" y2="332" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow-dark)" />
-  <text x="60" y="322" font-size="22" font-weight="bold" fill="#334155">压缩后：主模型实际读取的当前请求消息列表</text>
-  <rect x="60" y="338" width="380" height="172" rx="12" fill="#F1F5F9" stroke="#475569" stroke-width="2.5" />
-  <text x="84" y="375" font-size="21" font-weight="bold" fill="#0F172A">1. 保留前缀（逐字节不变）</text>
-  <text x="84" y="412" font-size="18" fill="#334155">
-    <tspan x="84" dy="0">未触发合并时原样保留</tspan>
-    <tspan x="84" dy="30">同路由摘要亦尽量复用 KV 前缀</tspan>
-    <tspan x="84" dy="30">（过期 Collapse 仅限闲置窗口）</tspan>
-  </text>
-  <rect x="470" y="338" width="460" height="172" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="3" />
-  <text x="494" y="375" font-size="21" font-weight="bold" fill="#0C4A6E">2. 检查点或零调用存根预览</text>
-  <text x="494" y="412" font-size="17" fill="#0369A1">
-    <tspan x="494" dy="0">九节摘要(可复用 Session Memory)+原话+k:v</tspan>
-    <tspan x="494" dy="29">附 History archive 指针与涉及文件 + 日期锚点</tspan>
-    <tspan x="494" dy="29">Tokens 与规范化 UTF-8 字节均严格小于源跨度</tspan>
-  </text>
-  <rect x="960" y="338" width="380" height="172" rx="12" fill="#F1F5F9" stroke="#475569" stroke-width="2.5" />
-  <text x="984" y="375" font-size="21" font-weight="bold" fill="#0F172A">3. 近期尾部 + 重注入工作文件</text>
-  <text x="984" y="412" font-size="18" fill="#334155">
-    <tspan x="984" dy="0">模型仅读取当前可见消息列表</tspan>
-    <tspan x="984" dy="30">近期工作区文件脱敏重注入(≤24KB)</tspan>
-    <tspan x="984" dy="30">其余原文通过 BM25F 按需工具回查</tspan>
-  </text>
-  <line x1="1120" y1="568" x2="1120" y2="515" stroke="#0369A1" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrow-blue)" />
-  <rect x="60" y="572" width="460" height="155" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2.5" />
-  <text x="84" y="609" font-size="21" font-weight="bold" fill="#0F172A">原话预算、36 项通道隔离与 6 层审计</text>
-  <text x="84" y="646" font-size="17" fill="#334155">
-    <tspan x="84" dy="0">第6节填近期原话(≤32条 / 4096t) + 近期覆盖率</tspan>
-    <tspan x="84" dy="29">V4 一方注入 + IM 桥接与 XML 标签隔离外部参考</tspan>
-    <tspan x="84" dy="29">全局红线: 极性/数值/条件/作用域/授权[seq N]</tspan>
-  </text>
-  <path d="M 918 250 L 946 250 L 946 553 L 946 568" fill="none" stroke="#0369A1" stroke-width="2.5" marker-end="url(#arrow-blue)" />
-  <rect x="550" y="572" width="790" height="155" rx="12" fill="#F0FDF4" stroke="#15803D" stroke-width="2.5" />
-  <text x="574" y="609" font-size="21" font-weight="bold" fill="#14532D">本地无损 zstd 归档（任何折叠、裁剪或替换前写入）</text>
-  <text x="574" y="646" font-size="17" fill="#166534">
-    <tspan x="574" dy="0">0o700/0o600 写入事件与图片附件（含 SHA-256 校验，绝不自动删原件）</tspan>
-    <tspan x="574" dy="29">history_list / 纯 JS BM25F history_search (2-hop) / history_read 按需回查</tspan>
-    <tspan x="574" dy="29">外部文件后续可能改变，需区分归档历史快照与当前磁盘文件</tspan>
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-label="上下文结构对照：整理前后的真实空间比例变化">
+<defs>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.85" fill="#CBD5E1" opacity="0.45"/>
+  </pattern>
+  <pattern id="hatch-amber" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#F59E0B" stroke-width="1.5" opacity="0.22"/>
+  </pattern>
+  <filter id="card-shadow" x="-4%" y="-6%" width="108%" height="116%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+  </marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#047857"/>
+  </marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1D4ED8"/>
+  </marker>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #0F172A; }
+    .h1 { font-size: 17px; font-weight: 750; fill: #0F172A; }
+    .sub { font-size: 11.5px; fill: #475569; }
+    .band-label { font-size: 13px; font-weight: 700; fill: #1E293B; }
+    .band-sub { font-size: 11px; fill: #64748B; }
+    .seg-title-blue { font-size: 12.5px; font-weight: 700; fill: #1D4ED8; }
+    .seg-title-amber { font-size: 13px; font-weight: 700; fill: #B45309; }
+    .seg-title-slate { font-size: 12.5px; font-weight: 700; fill: #334155; }
+    .seg-title-green { font-size: 14px; font-weight: 750; fill: #047857; }
+    .seg-desc { font-size: 11px; fill: #475569; }
+    .box-title { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+    .box-desc { font-size: 11px; fill: #475569; }
+    .sec-item { font-size: 10.5px; font-weight: 600; fill: #1E293B; }
+    .guide-txt { font-size: 10.5px; font-weight: 700; fill: #1D4ED8; }
+    .footer { font-size: 10.5px; fill: #64748B; }
+  </style>
+</defs>
+
+<rect x="0.5" y="0.5" width="1119" height="619" rx="14" fill="#FAFBFD" stroke="#E2E8F0"/>
+<rect x="1" y="1" width="1118" height="618" rx="14" fill="url(#dots)"/>
+
+<text x="36" y="34" class="h1">上下文整理前后对比：把臃肿历史压缩入档，为当前对话腾出 70%+ 空间</text>
+<text x="36" y="54" class="sub">按真实占比缩放的视觉比例尺：稳定前缀原样对齐保留，中段老历史进本地归档并浓缩为四节检查点</text>
+
+<!-- TOP BAND: BEFORE COMPACTION -->
+<text x="36" y="84" class="band-label">整理前：逼近窗口上限（约 80%–90% 满载）</text>
+<text x="1084" y="84" text-anchor="end" class="band-sub">再继续对话极易触发报错或忘事</text>
+
+<g filter="url(#card-shadow)">
+  <rect x="36" y="94" width="1048" height="84" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+</g>
+
+<!-- Before Left: Protected Prefix (x=42..268, w=226) -->
+<rect x="42" y="100" width="226" height="72" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+<text x="155" y="128" text-anchor="middle" class="seg-title-blue">系统指令 + 既有检查点</text>
+<text x="155" y="148" text-anchor="middle" class="seg-desc">提示词缓存保护区（保持不动）</text>
+
+<!-- Before Middle: Bloated History (x=274..892, w=618, ~60%) -->
+<rect x="274" y="100" width="618" height="72" rx="8" fill="#FFFBEB"/>
+<rect x="274" y="100" width="618" height="72" rx="8" fill="url(#hatch-amber)" stroke="#D97706" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="583" y="127" text-anchor="middle" class="seg-title-amber">臃肿的老历史区（占约 60%+ 篇幅，即将被整理）</text>
+<text x="583" y="149" text-anchor="middle" class="seg-desc" style="fill:#92400E">密密麻麻的旧工具输出 · 超长报错日志 · 历史大图 · 反复尝试与作废讨论</text>
+
+<!-- Before Right: Recent Tail (x=898..1078, w=180) -->
+<rect x="898" y="100" width="180" height="72" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="988" y="128" text-anchor="middle" class="seg-title-slate">近期新鲜对话</text>
+<text x="988" y="148" text-anchor="middle" class="seg-desc">最近几轮（直接留用）</text>
+
+<!-- Vertical alignment dashed rails proving exact 1:1 prefix preservation -->
+<line x1="42" y1="176" x2="42" y2="394" stroke="#93C5FD" stroke-width="1.4" stroke-dasharray="4 4"/>
+<line x1="268" y1="176" x2="268" y2="394" stroke="#93C5FD" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="58" y="200" width="194" height="24" rx="12" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="155" y="216" text-anchor="middle" class="guide-txt">前缀逐字不动 → 延续 KV 缓存</text>
+
+<!-- MIDDLE LAYER: VAULT BRANCH & 4-SECTION COMPILER -->
+<!-- Branch dashed arrow to Archive Vault -->
+<path d="M 420 176 C 420 218, 250 208, 220 242" fill="none" stroke="#047857" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#arr-green)"/>
+
+<g filter="url(#card-shadow)">
+  <rect x="64" y="246" width="336" height="92" rx="11" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.3"/>
+</g>
+<rect x="80" y="264" width="34" height="34" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+<svg x="87" y="271" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="12" cy="5" rx="9" ry="3"/>
+  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+</svg>
+<text x="126" y="278" class="box-title">先写入本地无损归档库</text>
+<text x="126" y="297" class="box-desc">完整存好被撤下的原文与图片（zstd）</text>
+<text x="126" y="315" class="box-desc">后续模型需要细节时，随时精准回查</text>
+
+<!-- Main Funnel arrow through 4-sec compile + deterministic check -->
+<path d="M 572 176 L 572 242" fill="none" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+<g filter="url(#card-shadow)">
+  <rect x="414" y="246" width="332" height="92" rx="11" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+</g>
+<rect x="430" y="264" width="34" height="34" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+<svg x="437" y="271" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+  <path d="m9 12 2 2 4-4"/>
+</svg>
+<text x="476" y="278" class="box-title">四节浓缩整理 + 机器级安检</text>
+<text x="476" y="297" class="box-desc">只留四节关键账本，近期原话直填</text>
+<text x="476" y="315" class="box-desc">严查参数、开关与极性，绝不编造</text>
+
+<!-- Funnel down to Bottom Checkpoint -->
+<path d="M 572 338 C 572 362, 412 358, 412 388" fill="none" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+<!-- Tail slide down on clear right corridor -->
+<path d="M 988 176 C 988 300, 880 356, 622 388" fill="none" stroke="#64748B" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#arr-slate)"/>
+
+<!-- BOTTOM BAND: AFTER COMPACTION -->
+<text x="36" y="378" class="band-label">整理后：主对话瞬间瘦身（仅占约 25%–30% 容量）</text>
+<text x="1084" y="378" text-anchor="end" class="band-sub">模型实际可见消息列表 · 留出海量工作余量</text>
+
+<g filter="url(#card-shadow)">
+  <rect x="36" y="392" width="1048" height="174" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+</g>
+
+<!-- After Left: Identical width & alignment (x=42..268, w=226) -->
+<rect x="42" y="400" width="226" height="158" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+<text x="155" y="466" text-anchor="middle" class="seg-title-blue">保留前缀（逐字不变）</text>
+<text x="155" y="488" text-anchor="middle" class="seg-desc">与整理前完全等宽对齐</text>
+<text x="155" y="506" text-anchor="middle" class="seg-desc">同路由继续命中提示词缓存</text>
+
+<!-- After Middle: Compact v2 4-Section Checkpoint Card (x=274..534, w=260) -->
+<rect x="274" y="400" width="260" height="158" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8"/>
+<text x="290" y="422" class="seg-title-blue">紧凑四节检查点（v2）</text>
+<rect x="288" y="432" width="232" height="24" rx="5" fill="#EFF6FF"/>
+<text x="298" y="448" class="sec-item">① 活跃约束与参数（必须遵守的规则）</text>
+<rect x="288" y="461" width="232" height="24" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="298" y="477" class="sec-item">② 已核实状态与产物（附归档检索号）</text>
+<rect x="288" y="490" width="232" height="24" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="298" y="506" class="sec-item">③ 关键决策与下一步（不含已废方案）</text>
+<rect x="288" y="519" width="232" height="28" rx="5" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="298" y="537" class="sec-item" style="fill:#047857">④ 近期用户原话（默认 4 条 · 引擎直填）</text>
+
+<!-- After Tail + Redacted File Reinject (x=540..704, w=164) -->
+<rect x="540" y="400" width="164" height="158" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="622" y="454" text-anchor="middle" class="seg-title-slate">近期对话尾部</text>
+<text x="622" y="476" text-anchor="middle" class="seg-desc">保留最近几轮原文</text>
+<text x="622" y="496" text-anchor="middle" class="seg-desc">+ 近期工作区活跃文件</text>
+<text x="622" y="514" text-anchor="middle" class="seg-desc">自动脱敏后的简明重注入</text>
+
+<!-- After Freed Space (x=712..1078, w=366) -->
+<rect x="712" y="400" width="366" height="158" rx="9" fill="#ECFDF5" stroke="#059669" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="895" y="464" text-anchor="middle" class="seg-title-green">释放出 70%+ 崭新上下文空间</text>
+<text x="895" y="489" text-anchor="middle" class="seg-desc" style="fill:#047857">可从容继续读代码、跑测试、推进多轮复杂任务</text>
+<text x="895" y="509" text-anchor="middle" class="seg-desc" style="fill:#047857">老旧日志与代码片段可随时从本地归档库按需召回</text>
+
+<text x="560" y="596" text-anchor="middle" class="footer">注：同时支持双向兼容读取早期的九节历史检查点；遇到外部网页或工具返回的参考文本，严格隔离，绝不当作用户指令执行</text>
 </svg>

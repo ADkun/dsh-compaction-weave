@@ -1,46 +1,154 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="780" viewBox="0 0 1440 780" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-  <title>故障与恢复：候选、分页、部分提交与持久成功</title>
-  <desc>展示四种不同故障阶段的恢复边界：A. 候选未提交或持久成功决定前失败可恢复原状；B. 后台容量分页接续保存已接受页与费用账本但主历史未替换；C. 常规多块压缩前块保留、后块未提交（partial）；D. 持久成功决定后发布失败必须隔离写入器并冷重开。</desc>
-  <rect x="0" y="0" width="1440" height="780" fill="#F8FAFC" />
-  <text x="720" y="52" text-anchor="middle" font-size="30" font-weight="bold" fill="#0F172A">故障与恢复：候选、分页、部分提交与持久成功</text>
-  <rect x="45" y="100" width="655" height="305" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5" />
-  <rect x="45" y="100" width="655" height="52" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="2" />
-  <text x="70" y="134" font-size="22" font-weight="bold" fill="#0C4A6E">A. 当前选区尚未持久成功</text>
-  <text x="70" y="186" font-size="20" fill="#1E293B">
-    <tspan x="70" dy="0">• 位置：模型超时、结构/要求/进度校验被拒、未严格缩小、</tspan>
-    <tspan x="70" dy="32">  归档写入或回读失败，或事务写入 decided=true 前发生异常</tspan>
-    <tspan x="70" dy="32">• 恢复：未进事务则直接丢弃候选；已进事务则校验并从</tspan>
-    <tspan x="70" dy="32">  .rollback 原子恢复原文件（若备份恢复本身失败则隔离）</tspan>
-    <tspan x="70" dy="32" font-weight="bold" fill="#0369A1">• 状态：替换未成功；恢复失败时隔离，缺失用量仍未知</tspan>
-  </text>
-  <rect x="740" y="100" width="655" height="305" rx="12" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5" />
-  <rect x="740" y="100" width="655" height="52" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
-  <text x="765" y="134" font-size="22" font-weight="bold" fill="#92400E">B. 后台分页中断或预算耗尽</text>
-  <text x="765" y="186" font-size="20" fill="#1E293B">
-    <tspan x="765" dy="0">• 位置：分页处理中途报错，或额外调用额度（默认 4 次）耗尽</tspan>
-    <tspan x="765" dy="32">• 关键边界：已接受页保存在磁盘 ≠ 主对话表面（surface）已替换</tspan>
-    <tspan x="765" dy="32">• 恢复：磁盘持久化已接受页（含源 SHA-256）与累计调用账本；</tspan>
-    <tspan x="765" dy="32">  用户显式执行 /compact 可续批有限额度并从首个未完成页继续</tspan>
-    <tspan x="765" dy="32" font-weight="bold" fill="#B45309">• 选区尚未替换；旧成功块可保留，来源变化可能需重算</tspan>
-  </text>
-  <rect x="45" y="435" width="655" height="305" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2.5" />
-  <rect x="45" y="435" width="655" height="52" rx="12" fill="#E0E7FF" stroke="#4F46E5" stroke-width="2" />
-  <text x="70" y="469" font-size="22" font-weight="bold" fill="#312E81">C. 多块处理：后续块失败</text>
-  <text x="70" y="521" font-size="20" fill="#1E293B">
-    <tspan x="70" dy="0">• 位置：长跨度分块推进（上限 32 块），前序分块已完成归档</tspan>
-    <tspan x="70" dy="32">  与事务提交，后续某块在生成、校验或容量检查时失败</tspan>
-    <tspan x="70" dy="32">• 恢复：每一成功分块独立持久化提交，绝不回滚已提交的前序分块</tspan>
-    <tspan x="70" dy="32">• 诊断记录已采集的尝试；缺失用量仍为未知</tspan>
-    <tspan x="70" dy="32" font-weight="bold" fill="#4338CA">• 状态：前序分块保留为检查点，仅剩余未提交跨度保留原始消息</tspan>
-  </text>
-  <rect x="740" y="435" width="655" height="305" rx="12" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.5" />
-  <rect x="740" y="435" width="655" height="52" rx="12" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
-  <text x="765" y="469" font-size="22" font-weight="bold" fill="#991B1B">D. 持久成功后发布故障</text>
-  <text x="765" y="521" font-size="20" fill="#1E293B">
-    <tspan x="765" dy="0">• 位置：替换事件已追加写入会话 JSONL 并完成 fsync，且事务</tspan>
-    <tspan x="765" dy="32">  日志已同步记录 phase: committed，随后内存事件路由发布异常</tspan>
-    <tspan x="765" dy="32">• 恢复：严禁回滚磁盘上已提交的新历史！立即隔离（quarantine）</tspan>
-    <tspan x="765" dy="32">  当前写入器，阻断陈旧内存继续写入，要求冷重开（cold reopen）</tspan>
-    <tspan x="765" dy="32" font-weight="bold" fill="#B91C1C">• 状态：从持久日志重开，核验恢复结果后继续工作</tspan>
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 560" width="1160" height="560" role="img" aria-label="故障安全时间轴：为什么任何故障都不丢聊天记录">
+<defs>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.85" fill="#CBD5E1" opacity="0.45"/>
+  </pattern>
+  <filter id="card-shadow" x="-4%" y="-6%" width="108%" height="116%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+  </marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1D4ED8"/>
+  </marker>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #0F172A; }
+    .h1 { font-size: 17px; font-weight: 750; fill: #0F172A; }
+    .sub { font-size: 11.5px; fill: #475569; }
+    .step-h { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+    .step-sub { font-size: 10.5px; fill: #64748B; }
+    .line-tag { font-size: 11px; font-weight: 750; fill: #FFFFFF; }
+    .line-sub { font-size: 10px; font-weight: 600; fill: #1D4ED8; }
+    .badge-green { font-size: 10.5px; font-weight: 700; fill: #047857; }
+    .badge-amber { font-size: 10.5px; font-weight: 700; fill: #B45309; }
+    .badge-blue { font-size: 10.5px; font-weight: 700; fill: #1D4ED8; }
+    .badge-rose { font-size: 10.5px; font-weight: 700; fill: #BE123C; }
+    .card-h { font-size: 13.5px; font-weight: 750; fill: #0F172A; }
+    .row-lbl { font-size: 10.5px; font-weight: 700; fill: #64748B; }
+    .row-txt { font-size: 11.5px; fill: #1E293B; }
+    .footer { font-size: 10.5px; fill: #64748B; }
+  </style>
+</defs>
+
+<rect x="0.5" y="0.5" width="1159" height="559" rx="14" fill="#FAFBFD" stroke="#E2E8F0"/>
+<rect x="1" y="1" width="1158" height="558" rx="14" fill="url(#dots)"/>
+
+<text x="36" y="34" class="h1">事务安全时间轴：一条分界线讲透为什么任何阶段出故障都不丢聊天记录</text>
+<text x="36" y="54" class="sub">分界线左侧一切失败都不伤及当前对话；一旦跨过“磁盘落盘确认”分界线，新历史成为唯一真相，严禁回滚抹除</text>
+
+<!-- TOP TIMELINE (y=74, h=58) -->
+<g filter="url(#card-shadow)">
+  <rect x="36" y="74" width="248" height="56" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="300" y="74" width="248" height="56" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="564" y="74" width="248" height="56" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <rect x="876" y="74" width="248" height="56" rx="10" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.2"/>
+</g>
+
+<text x="160" y="98" text-anchor="middle" class="step-h">① 生成与安检中</text>
+<text x="160" y="116" text-anchor="middle" class="step-sub">生成候选摘要 · 确定性校验</text>
+<line x1="284" y1="102" x2="296" y2="102" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+<text x="424" y="98" text-anchor="middle" class="step-h">② 分页 / 多块推进中</text>
+<text x="424" y="116" text-anchor="middle" class="step-sub">长跨度分块写盘与校验</text>
+<line x1="548" y1="102" x2="560" y2="102" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+<text x="688" y="98" text-anchor="middle" class="step-h" style="fill:#1D4ED8">③ 写盘并锁定提交</text>
+<text x="688" y="116" text-anchor="middle" class="step-sub">逐块归档落盘 · 持久生效</text>
+<line x1="812" y1="102" x2="871" y2="102" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+<text x="1000" y="98" text-anchor="middle" class="step-h">④ 同步到界面内存</text>
+<text x="1000" y="116" text-anchor="middle" class="step-sub">发布新视图 · 继续下轮对话</text>
+
+<!-- VERTICAL SAFETY BOUNDARY LINE at x=844 -->
+<line x1="844" y1="68" x2="844" y2="522" stroke="#1D4ED8" stroke-width="2.2" stroke-dasharray="6 4"/>
+<rect x="752" y="142" width="184" height="24" rx="12" fill="#1D4ED8"/>
+<text x="844" y="158" text-anchor="middle" class="line-tag">安全分界线：磁盘已落盘确认</text>
+
+<text x="424" y="160" text-anchor="middle" class="line-sub">← 分界线左侧：当前完整对话绝不损毁</text>
+<text x="1020" y="160" text-anchor="middle" class="line-sub" style="fill:#BE123C">右侧：绝不回滚 →</text>
+
+<!-- Vertical connector stems from timeline cards to scenario cards -->
+<line x1="160" y1="130" x2="160" y2="188" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="424" y1="130" x2="424" y2="188" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="688" y1="130" x2="688" y2="188" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="1000" y1="130" x2="1000" y2="188" stroke="#FDA4AF" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+<!-- 4 SCENARIO CARDS: A(36), B(300), C(564), D(876) each w=248, y=188, h=318 -->
+<g filter="url(#card-shadow)">
+  <rect x="36" y="188" width="248" height="318" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="300" y="188" width="248" height="318" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="564" y="188" width="248" height="318" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <rect x="876" y="188" width="248" height="318" rx="12" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.3"/>
+</g>
+
+<!-- Scenario A -->
+<rect x="52" y="204" width="114" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="109" y="219" text-anchor="middle" class="badge-green">原对话零改动</text>
+<text x="52" y="252" class="card-h">A. 单次生成或安检未过</text>
+
+<text x="52" y="284" class="row-lbl">发生了什么</text>
+<text x="52" y="303" class="row-txt">模型超时、中止、写归档报错，</text>
+<text x="52" y="321" class="row-txt">或安检发现硬参数与极性篡改。</text>
+
+<text x="52" y="355" class="row-lbl">聊天记录会怎样</text>
+<text x="52" y="374" class="row-txt">本次候选被直接丢弃，或从</text>
+<text x="52" y="392" class="row-txt">自动备份恢复，主对话纹丝不动。</text>
+
+<text x="52" y="426" class="row-lbl">怎么恢复</text>
+<text x="52" y="445" class="row-txt" style="fill:#047857;font-weight:600">轻微漏词直接贴原话兜底；</text>
+<text x="52" y="463" class="row-txt" style="fill:#047857;font-weight:600">其余情况保留原文并记入诊断。</text>
+
+<!-- Scenario B -->
+<rect x="316" y="204" width="124" height="22" rx="11" fill="#FFFBEB" stroke="#FDE68A"/>
+<text x="378" y="219" text-anchor="middle" class="badge-amber">进度存盘可续传</text>
+<text x="316" y="252" class="card-h">B. 分页中断或额度用完</text>
+
+<text x="316" y="284" class="row-lbl">发生了什么</text>
+<text x="316" y="303" class="row-txt">超长历史分页途中报错，或</text>
+<text x="316" y="321" class="row-txt">本轮额外重试额度已耗尽。</text>
+
+<text x="316" y="355" class="row-lbl">聊天记录会怎样</text>
+<text x="316" y="374" class="row-txt">已通过页安全留在磁盘缓存中，</text>
+<text x="316" y="392" class="row-txt">主界面对话尚未被替换。</text>
+
+<text x="316" y="426" class="row-lbl">怎么恢复</text>
+<text x="316" y="445" class="row-txt" style="fill:#B45309;font-weight:600">继续发送消息或敲 /compact</text>
+<text x="316" y="463" class="row-txt" style="fill:#B45309;font-weight:600">直接从断点接续，不用重头来。</text>
+
+<!-- Scenario C -->
+<rect x="580" y="204" width="114" height="22" rx="11" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="637" y="219" text-anchor="middle" class="badge-blue">已提交块保留</text>
+<text x="580" y="252" class="card-h">C. 多块推进后续块失败</text>
+
+<text x="580" y="284" class="row-lbl">发生了什么</text>
+<text x="580" y="303" class="row-txt">超长会话拆成多块滚动处理，</text>
+<text x="580" y="321" class="row-txt">前面的块已完成，后面某块失败。</text>
+
+<text x="580" y="355" class="row-lbl">聊天记录会怎样</text>
+<text x="580" y="374" class="row-txt">每一块独立入库归档，已提交</text>
+<text x="580" y="392" class="row-txt">的前序块检查点全部永久保留。</text>
+
+<text x="580" y="426" class="row-lbl">怎么恢复</text>
+<text x="580" y="445" class="row-txt" style="fill:#1D4ED8;font-weight:600">仅未完成的那一段仍保留原话，</text>
+<text x="580" y="463" class="row-txt" style="fill:#1D4ED8;font-weight:600">后续继续压缩即可无损接上。</text>
+
+<!-- Scenario D -->
+<rect x="892" y="204" width="144" height="22" rx="11" fill="#FFF1F2" stroke="#FECDD3"/>
+<text x="964" y="219" text-anchor="middle" class="badge-rose">严禁回滚 · 冷重开恢复</text>
+<text x="892" y="252" class="card-h">D. 磁盘成功但界面同步异常</text>
+
+<text x="892" y="284" class="row-lbl">发生了什么</text>
+<text x="892" y="303" class="row-txt">新检查点与归档已在磁盘落盘，</text>
+<text x="892" y="321" class="row-txt">随后刷新内存消息列表时出错。</text>
+
+<text x="892" y="355" class="row-lbl">聊天记录会怎样</text>
+<text x="892" y="374" class="row-txt">磁盘记录已是唯一真相，系统</text>
+<text x="892" y="392" class="row-txt">绝不回滚抹掉新提交的历史。</text>
+
+<text x="892" y="426" class="row-lbl">怎么恢复</text>
+<text x="892" y="445" class="row-txt" style="fill:#BE123C;font-weight:600">自动锁定写入防止旧内存覆盖，</text>
+<text x="892" y="463" class="row-txt" style="fill:#BE123C;font-weight:600">冷重开会话后自动核验恢复。</text>
+
+<text x="580" y="538" text-anchor="middle" class="footer">热重载安全提示：插件原地升级时通过共享锁防止新旧版本同时修改同一会话；未能收尾的调用用量忠实保留为未知，绝不虚构记账</text>
 </svg>

@@ -8,11 +8,11 @@
 
 Weave 在 DSH 的会话维护阶段整理上下文。一次压缩按以下顺序执行：
 
-1. 读取当前消息表，测量输入规模；在开启归档、历史检索工具可用且开启 `observationMaskingEnabled` 时，优先把近期热尾之外超过 4000 字的非报错工具输出存入归档并折叠为首尾预览（`observation-mask.js`），若重新实测空间已降到触发线和目标内则直接结束、免调摘要模型，并附带 `history_read` 回查指针。
-2. 仍超水位时选出工具调用配对完整的历史区间；在保留热尾与压缩目标的前提下，当摘要路由与主对话一致且预算允许时启用 `preservePrefixCache` 原样前缀复用，避免破坏服务商 KV Cache。
-3. 从原始消息提取有效要求、近期原话、XML 通道隔离元数据（`source-provenance.js` / `instruction-source.js` / `reference-input.js`：`user` 与 `<untrusted_reference>` / `<channel-provenance>`）和最新工作报告，建立来源引用。
-4. 调用摘要模型生成候选；大段历史可分块，适用容量问题可进入后台分页接续。
-5. 检查完整候选的结构、要求、进度与大小，失败时有限重试；合格后归档选区原文与附件，并在标准检查点末尾写入 `History archive: <compactionId>` 指针与涉及文件列表。
+1. 读取当前消息表，测量输入规模；在开启归档、历史检索工具可用且开启 `observationMaskingEnabled` 时，由滞回 Stage-1 优先把近期热尾之外超过 4000 字的非报错工具输出存入归档并折叠为首尾预览（`observation-mask.js`），若重新实测空间已降到触发线和目标内则直接结束、免调摘要模型，并附带 `history_read` 回查指针。
+2. 仍超水位时由规划期统一决策选出工具调用配对完整且边界合法的历史区间；默认 `sessionMemoryMode: 'jit'`（90% 高水位 + 步末预热）可直接复用兼容预热，否则在保留热尾与压缩目标的前提下，当摘要路由与主对话一致且预算允许时启用 `preservePrefixCache` 原样前缀复用（并在独立紧凑摘要中投影省略无签名 `reasoning` 块）。
+3. 从原始消息提取有效要求、近期原话锚点、XML 通道隔离元数据（`source-provenance.js` / `instruction-source.js` / `reference-input.js`：`user` 与 `<untrusted_reference>` / `<channel-provenance>`）和最新工作报告，建立来源引用。
+4. 通过 `singleTarget: true`（`CAP03`）向单一主摘要目标请求 v2 四节候选；大段历史可受控分块（`thresholdTokens > 160000` 时应用 48 条用户消息波次封顶），适用容量问题可进入后台分页接续。
+5. 由 `checkpoint-compile.js` 统一编译完整检查点并校验结构、要求、进度与双重严格缩小（支持 `cacheDynamicFallback` 正确解包 `SUMMARY_ALL_FAILED`），失败时按需局部重建或触发受控瞬时 Pin 兜底；合格后归档选区原文与附件，并附上 `History archive: <compactionId>` 指针与涉及文件列表。
 6. 核验事务条件，单趟拷贝兼哈希备份并持久化替换，写入成功决定后发布检查点；后续对话从更新后的上下文继续。
 
 常规多块流程逐块提交，后块失败时前块可能已经完成。分页接续保存已接受页面用于恢复，完整候选通过后才替换主历史。
@@ -32,11 +32,11 @@ Weave 在 DSH 的会话维护阶段整理上下文。一次压缩按以下顺序
 
 ## 要求与来源
 
-`memory-policy.js` 处理要求的生效、修订、取消与去重（包含明确变更引导与右置取消从句退场，同时保护条件作用域）。近期原话遵循条数和 token 预算，仍有效的要求独立保留。
+`memory-policy.js` 在 `0.8.0` 采用 $O(1)$ 倒排索引追踪要求的生效、修订与取消，并从 `source-refs.js` 导入真实 `sourcePartCoordinates` 保证多代压缩坐标严格对齐。近期原话锚点（v2 第 4 节）默认收紧至 `4` 条 / `960` tokens（`6144 B` / `2304 B`），仍有效的早期要求独立保留。
 
-`lib/audit/` 采用 6 层无环子模块组织（`normalize.js` → `numeric.js` → `clauses.js` → `polarity.js` / `provenance.js` → `compaction.js`，由 `audit.js` 聚合重导出），统一覆盖规范化、单位等价换算、句内编号与条件子句切分（导出 `splitContrastClausesWithEnclosing()` 支持完整摘要句数字自洽不变量 Fix C）、CLI/布尔开关与正反词形极性校验、来源溯源，以及 `auditCoverageScope` 范围化的覆盖率检查；`audit-fallback.js` 与 `compaction.js` 共同实施 A/B 分层 Fail-Closed 兜底（A 类硬红线与单数字规则永不兜底，仅显式标记的 B 类模糊冲突可走受控兜底）。
+`lib/audit/` 采用 6 层无环子模块组织（`normalize.js` → `numeric.js` → `clauses.js` → `polarity.js` / `provenance.js` → `compaction.js`，由 `audit.js` 聚合重导出），在 `0.8.0` **物理切除自由散文正则闭包并移除 `audit-verifier.js` LLM 二审**后，聚焦确定性机器级红线（开关、`--flag`、精确标量/同族单位、硬极性、`provenance` 来源溯源与 `auditCoverageScope` 范围覆盖）；`audit-fallback.js` 与 `compaction.js` 协同提供受控瞬时 `<pinned-source-rules>` 固定兜底，而极性反转、硬来源冲突与退役约束复燃永久严拦。
 
-> **有界防御契约**：`lib/redact.js` 的凭据/私钥脱敏正则、`lib/file-reinject.js` 的工作区敏感路径黑名单以及 `lib/audit/*` 的启发式自然语言约束与溯源校验均为**有界确定性防线**——重点覆盖常见密钥格式、DSH 原生行号/代码块边界与常见句式/命令模式，不承诺覆盖所有任意混淆编码或开放域自然语言同义变体。
+> **有界确定性防线契约**：`lib/redact.js` 的凭据/私钥脱敏、`lib/file-reinject.js` 的工作区敏感路径黑名单以及 `lib/audit/*` 的机器级红线审计与溯源校验均为**有界确定性防线**——重点覆盖常见密钥格式、DSH 原生边界及精确参数/极性/溯源约束，有意不追逐脆弱的开放域散文正则启发式。
 
 原始事件号、文本片段和哈希共同标识来源。历史检查点中的生成文字不会成为新的原始要求；下一代压缩仍从经过核验的原始事件恢复依据。
 
@@ -54,38 +54,40 @@ Weave 在 DSH 的会话维护阶段整理上下文。一次压缩按以下顺序
 
 每个已接受页面保存来源身份、进度与 `ledgerVersion: 2` 逐页 `callCount` 账本（并发 `summaryConcurrency >= 2` 时启用 Map-Reduce 并行分页、`completedMapPages` 乱序缓冲与多组 Reduce 游标/组哈希持久校验）。重试或恢复时复用匹配的已完成页面，未完成页面继续请求；若断点等待期间策略变更，自动前置续传会以 `CONTINUATION_PENDING_POLICY_CHANGED` 暂停等待显式确认。调用额度、实际发送与未知用量分别记录。
 
-`summary-retry.js` 对超时、断流、空摘要、结构不合格和检查失败进行有限重试。常规和接续请求均使用 `singleTarget: true`，只请求选定的首个摘要目标。用户取消会结束当前操作。`summary-timeout.js` 在发送和读取阶段检查截止时间。
+`summary-retry.js` 对超时、断流、空摘要、结构不合格和检查失败进行有限重试（`writeSpan()` 遇到超时与中止异常透传而非误归因成 `ARCHIVE_FAILED`）。常规、预算规划和接续请求均坚持 `singleTarget: true`（`CAP03`，且多目标诊断仅限主目标 `idx === 0` 写入，防止备选目标污染主容量诊断）。`window.js` 统一导出 `lookupProviderWindow`，按 `provider/model` > 适配器声明 > `provider/*` > `windowFallback` 四级锁窗（并对适配器与映射保守取小 `Math.min`），在缺失窗口 metadata 时标记一等状态 `missing-window`。`cache-health.js` 校准缓存命中观测。
 
-## 归档与提交
+## 归档、HMR 单文件打包与提交
 
-归档以消息区间组织，写入前先对凭据脱敏并执行 `32 MiB` 未压缩字节预检，保存原始事件、消息块和工具关系，默认通过 Node.js 24 原生 `zstd` 无损压缩存储。`history-search.js` 提供纯 JS BM25F 多字段检索（CJK 双字 + 英文词干 + 子模去冗余 Top-K + 2-hop 关联 + 按 span 失效的有界 LRU 缓存；超过 `8 MiB` 时切换为带全局统计的候选流式归约，兼顾内存封顶与跨 span 最新更新锚点 / 2-hop 召回）；附件按 SHA-256 保存并支持元数据优先/按需逐字节读取（`tools.js` 同时兼容严格工具模式下的 `null`/空白可选参数）。
+归档以消息区间组织，写入前先对凭据脱敏并执行 `32 MiB` 未压缩字节预检，保存原始事件、消息块和工具关系，默认通过 Node.js 24 原生 `zstd` 无损压缩存储。`history-search.js` 提供纯 JS BM25F 多字段检索（CJK 双字 + 英文词干 + 子模去冗余 Top-K + 2-hop 关联 + 按 span 失效的有界 LRU 缓存；超过 `8 MiB` 时切换为带全局统计的候选流式归约），`tools.js` 支持 `history_search(queries[])` 最多 `4` 条并行批查、连续回查连击刹车与批量 `history_read({ seqs })`。
 
-事务适配器对经审查的 DSH `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3` 与 `0.2.3-alpha.2` 宿主方法（含单条与批量 `Session.append` 实现及去除注释/空白后的归一化方法签名）做指纹核验，按“单趟拷贝兼哈希备份、持久化替换、持久化成功决定、发布”的顺序提交。默认 `strictHostFingerprints: false` 时，若确认磁盘无未恢复 `.rollback`/`.tail` 原子日志且仅宿主私有持久化方法随小版本更新变动，会发出一次兼容提示并平顺降级至公开 `Session.append(..., { surfaceOp: { op: 'replace' } })` + `sessions.flush()` 安全提交（仍保留前置归档）；仅在存在未恢复原子日志或显式开启 `strictHostFingerprints: true` 时才在摘要请求与历史修改前硬性拒绝未知方法体并保留恢复材料。成功决定前失败可恢复已核验的备份；决定后发布异常会隔离写入并要求冷重开会话，保留已持久成功的历史。`state.js` 与 `session-memory.js` 的跨进程/工作线程状态锁绑定 `threadId`、文件 `(dev, ino)` 身份与原子 `.reclaim` 门禁，`session-backup.js` 备份恢复同步执行活跃事务/`_busy` 互斥并在读写/清理 `weave-state.json` 时持有 `withExclusiveFileLock` 排他锁。
+事务适配器对经审查的 DSH `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3` 与 `0.2.3-alpha.2` 宿主方法做指纹核验，按“单趟拷贝兼哈希备份、持久化替换、持久化成功决定、发布”的顺序提交。默认 `strictHostFingerprints: false` 时，确认无未恢复原子日志后平顺降级至公开 `Session.append(replace)` + `sessions.flush()` 安全提交。`state.js` 与 `session-memory.js` 的跨工作线程锁绑定 `threadId`、`(dev, ino)` 与原子 `.reclaim` 门禁，`session-backup.js` 执行排他锁。
 
-## 插件入口
+## 插件入口与单文件自包含产物
 
-`cordis.patch.yml` 注册配置入口，并让四种 preset 在入口就绪后加载。入口通过 `hasReplaceableEngine` 检查仅在预设内存在 `@deepseek-ai/dsh-compaction-basic` 时才替换压缩引擎与 `/compact` 命令（自带压缩引擎的第三方预设在 `replace` / `disable-and-inject` 双模式下均自动退让），并在按会话查询生效引擎时优先校验 `ctx.agentPresets.presetForSession(session)`。
+`cordis.patch.yml` 注册配置入口，并让四种 preset 在入口就绪后加载。入口通过 `hasReplaceableEngine` 检查仅在预设内存在 `@deepseek-ai/dsh-compaction-basic` 时才替换压缩引擎与 `/compact` 命令（自带压缩引擎的第三方预设在双模式下均自动退让），并在按会话查询生效引擎时优先校验 `ctx.agentPresets.presetForSession(session)`。
+
+为根治 DSH 插件管理器原地热更新（HMR）并发加载冲突，`scripts/build-bundles.mjs` 将全部内部相对模块打包为双入口单文件自包含 ESM 产物 **`lib/bundle-index.mjs`** 与 **`lib/bundle-engine.mjs`**（由 `package.json` `main` 与 `dsh.engineEntry` 指向，并通过 `scripts/check.mjs` 强制校验 SHA-256 哈希一致）；同时利用 `globalThis[Symbol.for('dsh-compaction-weave.sharedState.v1')]` 在双入口与跨热重载边界之间共享活跃事务、锁与会话忙态。
 
 `client.js`（单文件无外部 ESM 导入、无 `setInterval`）基于 `settings-schema.js` 的元数据驱动声明式渲染设置页（含在设置页与对话 Dock 展示的 `engineActive` 接管冲突横幅与 3 档热保存体验预设）与对话页按需实时进度卡片及 `ReactDOM.createPortal` 兼容转换/接管确认弹窗；`index.js` 通过 `webserver/index-inject` 注入进程级 `x-weave-rpc-token`（`timingSafeEqual` + `hostPeer` / 非 `owner` 角色 `403` 拦截 + 同源校验）；`summary-config.js` 负责读取、校验和保存设置；`command-compact.js` 接入手动命令并兼容无前缀 `rawInput`。
 
 ## 代码导航
 
-Run-time 共 `93` 个 `lib/**/*.js` 模块（除独立打包的单文件 `client.js` 外，其余 `92` 个非客户端 ESM 模块由 `scripts/check.mjs` 强制执行 **`0` 环 DAG** 拓扑校验）：
+Run-time 源码共 `94` 个 `lib/**/*.js` 模块（除独立打包的单文件 `client.js` 外，其余 **`93` 个非客户端 ESM 模块**由 `scripts/check.mjs` 强制执行 **`0` 环 DAG** 拓扑校验），以及 `2` 个由 `scripts/build-bundles.mjs` 构建的自包含单文件运行入口（`bundle-index.mjs`、`bundle-engine.mjs`）：
 
 | 目录或模块 | 职责 |
 | --- | --- |
-| `lib/index.js`、`engine-entry.js`、`hooks.js` | DSH 加载、自动退让、`hostPeer`/RPC 安全守卫、`hookBus` 事件桥接与配置入口 |
-| `lib/engine.js`、`lib/engine/*.js`（8 模块）、`idle-compaction.js` | 选区、路由预算、可恢复断点、并发折叠、迁移与事务提交 |
-| `lib/observation-mask.js`、`tool-preview.js` | 第一级工具输出归档折叠、Tier-Test/Tier-Build 与 Tier-4 散文/骨架预览 |
-| `lib/cache-policy.js`、`region.js`、`date-grounding.js` | 前缀复用、动态保前缀、工具配对、相对日期确定性锚定与归档指针 |
+| `lib/index.js`、`engine-entry.js`、`hooks.js`、`bundle-*.mjs` | DSH 加载、自动退让、`hostPeer`/RPC 守卫、`hookBus`、跨重载 `globalThis` 共享态与单文件 HMR 自包含入口 |
+| `lib/engine.js`、`lib/engine/*.js`（8 模块）、`checkpoint-compile.js`、`idle-compaction.js` | 规划期统一决策、v2/v1 统一检查点编译、Stage-2 边界对齐、断点续传、并发折叠与事务提交 |
+| `lib/observation-mask.js`、`tool-preview.js` | 滞回 Stage-1 工具输出归档折叠、Tier-Test/Tier-Build 与 Tier-4 散文/骨架预览 |
+| `lib/cache-health.js`、`cache-policy.js`、`window.js`、`region.js`、`date-grounding.js` | 缓存健康校准、前缀复用、四级窗口锁定（含 `provider/*` 与 `missing-window`）、工具配对与日期锚定 |
 | `lib/source-provenance.js`、`instruction-source.js`、`reference-input.js` | 宿主通道分类、`<untrusted_reference>` / `<channel-provenance>` XML 隔离 |
-| `lib/memory-policy.js`、`lib/audit.js`、`lib/audit/*.js`（6 层模块） | 要求生命周期、逐点退役核验、6 层无环确定性审计与来源校验 |
+| `lib/memory-policy.js`、`source-refs.js`、`lib/audit.js`、`lib/audit/*.js`（6 层模块） | $O(1)$ 要求生命周期、源坐标映射、A1 确定性机器级红线审计与来源校验 |
 | `lib/redact.js`、`lib/file-reinject.js` | 统一凭据/线性 PEM 私钥脱敏与压缩后安全文件重注入 |
 | `lib/progress-facts.js`、`work-report.js` | 结构化 `key: value` 进度与报告来源 |
-| `lib/summary-*.js`、`continuation*.js`、`stage-trace.js` | 真实流计费计数摘要请求、分页、重试、恢复与内存态原因码归因 |
-| `lib/history.js`、`history-search.js`、`attachments.js`、`tools.js` | `zstd` 归档、BM25F 多字段检索与物理 `[L#]` 切片 `history_*` 工具 |
-| `lib/persisted-output.js`、`microcompact.js`、`snip.js`、`context-collapse.js` | 分级溢出拦截、闲置 0-LLM 轻压缩、Snip 急救与上下文折叠 |
+| `lib/summary-*.js`、`continuation*.js`、`session-memory.js`、`stage-trace.js` | 真实流计费计数摘要请求、预算、分页、重试、恢复、默认 `jit` 后台预热与内存态原因码归因 |
+| `lib/history.js`、`history-search.js`、`attachments.js`、`tools.js` | `zstd` 归档、`writeSpan` 中止透传、BM25F `queries[]` 批查与物理 `[L#]` 切片 `history_*` 工具 |
+| `lib/persisted-output.js`、`microcompact.js`、`snip.js`、`context-collapse.js` | 分级溢出拦截、闲置 0-LLM 轻压缩（含 `cwd` 去重）、Snip 急救与上下文折叠 |
 | `lib/transaction*.js`、`journal.js`、`state.js`、`session-backup.js`、`bili-conflict.js` | 事务提交、并发锁、会话完整备份与 `billion-context` 兼容迁移 |
-| `lib/failure-diagnostics.js`、`audit-reject.js`、`audit-fallback.js` | 脱敏失败诊断、`sourceKind` 透出与 A/B 分层 Fail-Closed 兜底 |
+| `lib/failure-diagnostics.js`、`audit-reject.js`、`audit-fallback.js`、`reconstruct.js` | 脱敏诊断、`missing-window` / `sourceKind` 透出、受控瞬时 Pin 兜底与确定性行重建 |
 | `lib/settings-schema.js`、`summary-config.js`、`client.js` | 设置元表 SSOT、热配置存储与单文件 WebUI |
-| `test/` | 离线回归（122 套）与 DSH 宿主集成测试（9 套） |
+| `test/` | 离线回归（122 套）与 DSH 宿主集成测试（9 套；旧散文正则测试已归档至 `test/archived-regex/`） |

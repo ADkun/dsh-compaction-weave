@@ -118,7 +118,7 @@ function make1MCapacity() {
 
 await test('issue35-single-file-bundles-hmr-reload-and-shared-singleton-state', async () => {
   const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '0.7.2');
+  assert.match(pkg.version, /^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/);
   assert.equal(pkg.main, './lib/bundle-index.mjs');
   assert.equal(pkg.exports['.'], './lib/bundle-index.mjs');
   assert.equal(pkg.exports['./engine'], './lib/bundle-engine.mjs');

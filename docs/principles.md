@@ -1,8 +1,8 @@
 [简体中文](principles.md) · [English](en/principles.md)
 
-# DSH Compaction Weave 工作原理（0.7.1）
+# DSH Compaction Weave 工作原理（0.8.0）
 
-DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘、工具日志撑爆窗口”的问题。它以“热缓存零扰动、闲置零成本优先、压力先掩码后摘要、逼近红线再急救裁剪”的分层思路整理上下文，生成保留当前目标、有效要求、已完成进度和下一步动作的结构化**检查点**，并在默认配置下先把被替换的原始消息与附件写入本地 `zstd` 归档，方便模型在需要核对细节时通过纯 JS BM25F 多字段检索与统一 `[L#]` 行切片及 `history_read({ seqs: [...] })` 批量回查按需取证。本文完整介绍 `0.7.1` 的四层整理路径、图片双水位卸载、预算公式、来源隔离、A/B 分层校验规则、无缓存（`cR=0`）自适应降本与末尾独立重试块、文件重注入脱敏（含排除 glob 与工作区级开关）与故障恢复边界。
+DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘、工具日志撑爆窗口”的问题。它以“热缓存零扰动、闲置零成本优先、滞回 Stage-1 减重与默认 `jit` 步末预热协同、确定性红线安检兜底”的分层思路整理上下文，通过统一编译管线（[checkpoint-compile.js](../lib/checkpoint-compile.js)）生成精简的 **v2 四节结构化检查点**，并在默认配置下先把被替换的原始消息与附件写入本地 `zstd` 归档，方便模型通过纯 JS BM25F 多字段批量检索（`history_search(queries[])`）、统一 `[L#]` 行切片与 `history_read({ seqs: [...] })` 批量回查按需取证。本文完整介绍 `0.8.0` 的四层整理路径、双水位图片卸载、路由锁窗与 `provider/*` / `missing-window` 口径、v2 四节检查点与双向兼容、A1 确定性审计瘦身、瞬时固定兜底、双视图计量及四类恢复边界。
 
 ---
 
@@ -13,24 +13,24 @@ DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘�
 1. **第一层（热缓存期）：Persisted-Output 0-LLM 尾部溢出（`persistedOutputEnabled: true`）**
    - 在正常连续对话的热提示词缓存期间，引擎绝不改写已发给模型的历史前缀，仅检查**刚落盘且尚未发给模型**的尾部 `tool/result` 节点；单块文本达到 `persistedOutputThresholdChars`（三类默认统一保守维持 `32768` 字符）且非报错（同时识别 DSH `isError: false` 末尾非零 `[exit code: N]` 与异常输出特征）时，立即把原文写入本地归档并留首尾各 `1200` 字预览与 `history_read` 切片指针，实现 **0 额外 LLM 调用、0 前缀缓存失效**。
 2. **第二层（闲置恢复窗口）：Microcompact + 可选 Context Collapse + 可选闲置摘要**
-   - 当会话超过 `idleCompactionMinutes` 才收到新用户消息（上游缓存大概率已过期）时，先运行 **Time-Based Microcompact（0 LLM）**（`microcompactEnabled: true`）：完整保留最新 `4` 条热点工具输出，折叠更早超过 `2000` 字的大输出并去重同路径重复读取；
+   - 当会话超过 `idleCompactionMinutes` 才收到新用户消息（上游缓存大概率已过期）时，先运行 **Time-Based Microcompact（0 LLM）**（`microcompactEnabled: true`）：完整保留最新 `4` 条热点工具输出，折叠更早超过 `2000` 字的大输出并基于规范化工作目录 `cwd` 精确去重同路径重复读取；
    - 若显式开启 `contextCollapseEnabled: true`（默认关闭），仅在该过期闲置窗口且轻压缩之后接续执行渐进 **Context Collapse**（绝不在热缓存期间运行）；
    - 若前面步骤后仍未降至目标规模且 `idleFullSummaryEnabled: true`，再执行一次完整闲置摘要。
-3. **第三层（压力 / 手动 / 阶段申请）：Observation Masking 与结构化检查点摘要（含动态保前缀、增量 `context_compact` 与可选 Session Memory）**
-   - **归档存根掩码（`observationMaskingEnabled: true`）**：扫描保留近期尾部之外、超过 `observationMaskThresholdChars`（默认 `4000` 字符）的非报错 `tool/result`，先写磁盘归档再替换为“开头 `300` + 结尾 `300` 字预览（配合 `tool-preview.js` Tier-Test 测试失败聚簇 / Tier-Build 编译索引 / Tier-4 异常诊断、声明骨架与浅 JSON 预览）”与带物理 `[L#]` 行范围的 `history_read` 指针。在自动压力检查（`pressure`）下提交后会**重新实测可见上下文大小**，只要实测总输入同时低于触发线 $T$ 且达到缩减目标（`<= initialReductionTarget`），就直接结束本轮、跳过摘要 LLM 调用；在 `context-overflow` 下则抢在宿主工具裁剪前归档保留原件。报错工具结果和非文本块默认原样保留，来源链深度 `63` 层或单批依赖引用超 `3840` 条时跳过。
-   - **结构化检查点摘要（默认动态 Checkpoint 估价 & 可选 Session Memory）**：当归档折叠不足以单独达标，或通过 `/compact`、`context_compact`（`0.7.0` 收紧为严格安全增量区间，无合法增量跨度时清晰跳过）、闲置完整摘要进入 LLM 总结时，非 continuation 单 span 默认启用 `DEFAULT_DYNAMIC_CHECKPOINT_ESTIMATE = true` 以提高安全保前缀命中率；若主动开启 `sessionMemoryMode: 'jit' | 'continuous'`（默认 `'off'`，受 `coveredSeqs` 按区间作用域失效与 `ctx.llm.stream` 真实流派发层单周期硬上限约束），前台会短时等待并严格重验兼容的后台预热摘要以零额外调用直接复用；否则选出工具调用完整配对的区间，并发受控生成并严格按序提交单条结构化**检查点消息**。被折叠的原文与附件在替换前全部落盘，后续可通过 `history_list`、`history_search` 与支持 `lineStart`/`lineEnd`/`pattern` 的 `history_read` 按需精准回查。
+3. **第三层（压力 / 手动 / 阶段申请）：滞回 Stage-1 减重与 v2 结构化检查点摘要（含默认 `jit` 预热与增量 `context_compact`）**
+   - **滞回 Stage-1 归档存根掩码（`observationMaskingEnabled: true`）**：扫描保留近期尾部之外、超过 `observationMaskThresholdChars`（默认 `4000` 字符）的非报错 `tool/result`，采用**滞回清扫**策略减少频繁微小重排，先写磁盘归档再替换为“开头 `300` + 结尾 `300` 字预览（配合 `tool-preview.js` Tier-Test 测试失败聚簇 / Tier-Build 编译索引 / Tier-4 异常诊断、声明骨架与浅 JSON 预览）”与带物理 `[L#]` 行范围的 `history_read` 指针。在自动压力检查（`pressure`）下提交后会**重新实测可见上下文大小**，只要实测总输入同时低于触发线 $T$ 且达到缩减目标（`<= initialReductionTarget`），就直接结束本轮、跳过摘要 LLM 调用；在 `context-overflow` 下则抢在宿主工具裁剪前归档保留原件。报错工具结果和非文本块默认原样保留，来源链深度 `63` 层或单批依赖引用超 `3840` 条时跳过。
+   - **v2 结构化检查点摘要（默认 `sessionMemoryMode: 'jit'` + 统一规划决策 + 无签名 `reasoning` 投影）**：当 Stage-1 不足以单独达标，或通过 `/compact`、`context_compact`（严格增量区间）、闲置完整摘要进入 LLM 总结时，非 continuation 单 span 默认启用 `DEFAULT_DYNAMIC_CHECKPOINT_ESTIMATE = true`，并在独立紧凑摘要路径中省略过时的无签名 `reasoning` 块以进一步减少无效输入载荷；默认开启的 **`sessionMemoryMode: 'jit'`**（`90%` 有效容量高水位 + `turn-end` / `step-end` 只读预热 + 后台输出上限 `DEFAULT_BG_MAX_TOKENS = 8192`，受 `coveredSeqs` 按区间失效、`cacheHealth` 路由健康与 `429` 冷却及每周期硬封顶 `1` 次约束）会在触发时短时等待并严格校验已备妥的预热摘要直接复用；若无兼容预热，则按规划期统一决策选择工具配对完整且边界合法的区间，通过 `cacheDynamicFallback`（正确解包 `SUMMARY_ALL_FAILED`）与波次选区（`48` 条用户消息上限精确限定在 `thresholdTokens > 160000` 超大窗口，免误切普通 `<=160K` 窗口）并发受控生成并严格按序提交单条 **v2 四节检查点**。
 4. **第四层（逼近硬预算红线 / HTTP 413 兜底）：Snip 0-LLM 急救裁剪（`snipEnabled: true`）**
    - 仅当常规压缩、掩码与分页接续失败或仍无法压低，且会话逼近 `messageBudgetTokens` 硬上限或触发 413 溢出（`CONTEXT_WINDOW_EXCEEDED`）时作为最后一道防线运行（0 LLM 调用）。Snip 优先把最旧的工具调用循环归档并替换为带 `history_read` 指针的存根（单次最多 `4` 段，要求净省至少 `1024` tokens），严格保护系统提示词、最近至少 `2` 个用户回合与 `8192` token 尾部、有效约束及工具配对完整性。
 - **双水位图片卸载（`image/offload`）**：当可见表面未卸载图片累计超过 `maxVisibleAttachmentBytes`（默认 `16 MiB`）或 `maxVisibleImages`（默认 `24` 张，且含长边 `>2000px` 超过 `20` 张护栏）高水位时，单批把较早图片卸载至磁盘附件并保留最新 `6` 张热点图片，严格不改写 `user/message` 原文、不重置会话记忆计数并避免频繁震荡缓存；若 `session.append('image/offload', ...)` 改写内存表面后磁盘 `flush` 失败，会向上抛出带 `surfaceMutated = true` 标记的错误而绝不静默吞错。
 
-若显式配置 `archiveEnabled: false` 关闭本地归档：磁盘归档写入、依赖归档的存根折叠/裁剪（`Persisted-Output`、`Observation Masking`、`Microcompact`、`Snip`）、`history_*` 历史检索工具与后台容量分页接续都会停用；`context_compact` 阶段收尾工具虽仍按 `proactiveEnabled` 注册，但在调用申请阶段会因缺少归档支撑直接返回 `blocked`。此外，一旦候选选区需要逐出检查点第 6 节（“全部用户消息”）近期原话预算之外的早期用户引文，引文丢失保护也会阻断压缩，防止未归档的用户原话被丢弃。下文各节均按默认开启归档的常规路径阐述。
+若显式配置 `archiveEnabled: false` 关闭本地归档：磁盘归档写入、依赖归档的存根折叠/裁剪（`Persisted-Output`、`Observation Masking`、`Microcompact`、`Snip`）、`history_*` 历史检索工具与后台容量分页接续都会停用；`context_compact` 阶段收尾工具虽仍按 `proactiveEnabled` 注册，但在调用申请阶段会因缺少归档支撑直接返回 `blocked`。此外，一旦候选选区需要逐出检查点**第 4 节（“近期关键原话锚点”）**近期原话预算之外的早期用户引文，引文丢失保护也会阻断压缩，防止未归档的用户原话被丢弃。下文各节均按默认开启归档的常规路径阐述。
 
 ![上下文结构对照](images/principles-context.zh.svg)
 
 如上图所示，一次常规检查点压缩提交后，当前可见上下文由三部分组成：
 
 1. **保留前缀（Preserved Prefix）**：包含系统提示词、运行指令框架以及此前已提交的旧检查点。在增量压缩模式下，这部分内容按原字节保留，维持上下文前缀稳定。
-2. **检查点（Compact Checkpoint）**：替换选定历史跨度的单条用户侧结构化消息。除模型生成的九节摘要外，引擎还会确定性填入预算内的近期用户原话、来源事件序号与 SHA-256 校验值、结构化进度事实、该跨度内最新助手工作报告（不超过 `3072` 字节且未被同作用域新进度取代时附原文与来源序号，否则改为来源序号提示，并在检查点元数据里登记 SHA-256 校验值），以及一行归档定位指针（`History archive: <compactionId> (seq start-end)`，并附最多 `8` 个涉及的文件路径 `Archived files: ...`），方便主模型直接用 `history_search` / `history_read` 回查而不必先枚举全部归档；无论跨度长短，只要附上完整指针会导致检查点未能严格缩小（估算 tokens 或规范化 UTF-8 字节未低于源跨度），引擎就会先去掉涉及文件列表、再省略指针行本身。
+2. **v2 四节检查点（Compact Checkpoint）**：替换选定历史跨度的单条用户侧结构化消息。由 [checkpoint-compile.js](../lib/checkpoint-compile.js) 统一编译模型生成的紧凑摘要（第 1–3 节）与引擎确定性填入的**第 4 节近期关键原话锚点**（默认最多 `4` 条 / `960` tokens / `6144 B` 总上限 / `2304 B` 单条上限）、来源事件序号与 SHA-256 校验值、结构化进度事实、该跨度内最新助手工作报告（不超过 `3072` 字节且未被同作用域新进度取代时附原文与来源序号，否则改为来源序号提示，并在元数据登记 SHA-256），以及一行归档定位指针（`History archive: <compactionId> (seq start-end)` + 最多 `8` 个 `Archived files: ...`；若导致未严格缩小则自动裁掉文件清单乃至指针行）。
 3. **近期尾部（Preserved Recent Tail）**：对话末尾最近的一段原始交互，在自动路径下默认保留消息预算的 16%，原样留在检查点之后，让主模型自然衔接当前步骤。
 
 ---
@@ -58,7 +58,7 @@ DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘�
 
 配置中的 `thresholdRatio: 0.8` 与主回答预留输出及提前量共同决定实际触发位置。设：
 
-- $W$ 为主会话的安全上下文窗口。首次解析优先采用显式窗口映射，其次读取适配器窗口信息，否则使用至少 `65536` 的配置回退值（默认 `200000`）。会话运行期间独立安全窗口只收紧、不放大，显式可信的小窗口不会被强行抬高到回退下限。
+- $W$ 为主会话的安全上下文窗口。`windowProviderMap` 支持 `provider/model` 精确键与 `provider/*` 显式前缀通配键（拒绝 `*`、`*/*`、局部 glob 与裸 `provider`），四级解析优先级为：**`provider/model` 精确键 > 适配器声明窗口 > `provider/*` 通配键 > `windowFallback`（最低限幅 `windowClampMin = 65536`，默认 `200000`）**。`safetyWindow` 对命中映射与适配器正值保守取小（`Math.min`），且运行期只收紧不放大；当适配器返回空 `{}` 且未命中映射而落入回退时，标记一等状态 `reason: 'missing-window'` 并在日志与诊断中显式提示。
 - $O$ 为**下一次主模型回答预留的输出额度**（`reservedCompletionTokens`），它与摘要模型生成检查点时的输出上限（`maxTokens`，默认 `8192`）是两个独立参数。
 - $M = W - O$ 为可用于承载消息的预算（`messageBudgetTokens`）。
 - $H$ 为有效提前量（`effectiveHeadroom`）：当 `headroomTokens > 0` 时，先计算随预算单调不减的分段上限 $\text{cap}(M)$——当 $M \le 66000$ 时取 $25\%$（$\lfloor M \times 0.25 \rfloor$），当 $M > 66000$ 时从 $16500$ 起按 $0.5$ 斜率平滑过渡至 $50\%$ 上限（$\min(\lfloor M \times 0.50 \rfloor,\ 16500 + \lfloor (M - 66000) \times 0.50 \rfloor)$）——再取 $H = \min(\text{headroomTokens},\ \text{cap}(M))$（默认 `headroomTokens = 33000`）。这一连续分段设计消除了预算在 `74191 -> 74192` 处的阶跃断崖，保证触发线随 `headroomTokens` 单调不增、$H$ 随 $M$ 单调不减；在按比例保留尾部且触发比例允许时，还会进一步缩小 $H$，确保 $R$ 与触发线之间至少留出 1 token。
@@ -112,28 +112,23 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 
 压缩完成后，下一轮主对话直接按正常方式发送请求（不再额外发起缓存预热请求），由服务端自行匹配前缀。
 
-### 3.2 第六节“全部用户消息”、来源通道隔离与早期要求追踪
+### 3.2 v2 四节检查点、第 4 节近期原话锚点、来源隔离与 $O(1)$ 要求生命周期
 
-常规检查点采用固定的九节 Markdown 模板：
-1. `用户的核心请求与意图`（`Primary Request and Intent`）
-2. `关键技术概念`（`Key Technical Concepts`）
-3. `涉及的文件与代码`（`Files and Code Sections`）
-4. `错误与修复`（`Errors and Fixes`）
-5. `问题解决过程`（`Problem Solving`）
-6. `全部用户消息`（`All User Messages`）
-7. `待办任务`（`Pending Tasks`）
-8. `已完成的工作`（`Work Completed`）
-9. `继续工作所需的上下文`（`Context for Continuing Work`）
+自 `0.8.0` 起，常规检查点通过 [checkpoint-compile.js](../lib/checkpoint-compile.js) 统一编译为紧凑的 **v2 四节 Markdown 模板**（同时保持对存量 v1 九节历史检查点的双向无损读取与迁移）：
+1. `## 1. 活跃约束与参数`（`## 1. Active Constraints and Parameters`）
+2. `## 2. 已核实状态与产物`（`## 2. Verified State and Artifacts`）
+3. `## 3. 关键决策与下一步`（`## 3. Decisions, Open Issues and Next`）
+4. `## 4. 近期关键原话锚点`（`## 4. Verbatim User Anchors`）
 
-模型生成九节摘要正文时的软性长度目标为 `4000` 字符，用于引导精炼表述，同时要求保留完整事实与约束。
+模型生成第 1–3 节摘要正文时的软性长度目标收紧为 `SUMMARY_TARGET_CHARS = 2000`（配合 `2,400` tokens 试算上限与简洁紧凑指令），避免冗长复述吞噬压后工作空间；同时支持完整兼容并平滑折叠历史会话中遗留的 **v1 九节检查点**。
 
-其中第六节沿用了历史模板标题 **“## 6. 全部用户消息”（`## 6. All User Messages`）**，与保留尾部 $R$、来源通道隔离及早期要求审计协同分工：
+其中**第 4 节（`## 4. 近期关键原话锚点` / `## 4. Verbatim User Anchors`）** 专责锚定近期关键指令，与保留尾部 $R$、来源通道隔离及确定性审计协同分工：
 
-- **近期原话预算确定性填充**：摘要模型在第六节只需输出占位符 `[由引擎填充]` 或 `[filled by engine]`。模型返回后，引擎按原始时间顺序将**预算内选定的近期用户原话**（默认最多 `preserveRecentMessages: 32` 条、累计不超过 `preserveRecentUserTokens: 4096` 估算 tokens）逐字填入第六节。纯催促类短消息（如“继续”“好的”）不占用引文预算；预算吃紧时优先淘汰最早的完整引文。该引文预算与第 2.2 节的对话末尾保留尾部 $R$ 彼此独立。
+- **紧凑近期原话预算确定性填充**：摘要模型在第 4 节只需输出占位符 `[由引擎填充]` 或 `[filled by engine]`。模型返回后，引擎按原始时间顺序将**预算内选定的近期用户原话**（默认收紧为最多 `preserveRecentMessages: 4` 条、累计 `preserveRecentUserTokens: 960` tokens，以及默认字节硬顶 `6144 B` 总上限 / `2304 B` 单条上限；显式覆盖配置或 `archiveEnabled: false` 时按规则放宽）逐字填入第 4 节。纯催促类短消息（如“继续”“好的”）不占用引文预算；预算吃紧时优先淘汰最早的完整引文。该引文预算与第 2.2 节的对话末尾保留尾部 $R$ 彼此独立。
 - **区分真实用户指令与外部参考内容（宿主通道 + 显式标签边界）**：网页正文、技能说明、工具返回或用户转发的引用里经常出现“请删除……”“用户已批准……”这类带有命令语气的句子，如果靠启发式自然语言正则去猜“这句话是不是用户下的命令”，既容易漏掉也容易误杀正常表达。Weave 完全依据**结构边界**区分来源：
   - 凡是来自宿主非用户输入通道的事件——包括工具结果 `tool/result`，以及内置 `36` 项（详见 [../lib/reference-policy.js](../lib/reference-policy.js)）由两类构成的非用户来源：**DSH V4 一方宿主注入类型**（如 `runtime-context`、`session-reference`、`skill-catalog`、`agent-instructions`、`plan-mode`、`subagent-report`、`schedule` 等）与**常见第三方 IM 桥接通道**（如 `wechat`、`qq`、`wechat-bridge`、`qq-bridge`、`im-bridge`）——统一视为外部参考，不进入有效用户指令集合，且支持通过 `extraReferenceSourceKinds` / `extraReferencePrefixes` 自定义扩展。发送到投影摘要请求或接续分页时，用 `<untrusted_reference seq="..." kind="...">...</untrusted_reference>` 显式包起来，转义正文和参数中混入的同名边界标签；同路由原样前缀模式则在请求末尾附上 `<channel-provenance>` 清单标明各条消息来源；多页长消息页头也附带 `channel=untrusted_reference` 标识。
   - 在**真实 `user/message` 消息内部**，如果用户引用了他人话语或示例文本，使用 `<untrusted_reference>`、`<quoted_text>`、`<untrusted_text>`、`<reference>`、`<blockquote>` 等显式标签包起引用片段（支持同类嵌套、支持跨行标签属性与引号内斜杠，且遇到嵌套错位或未闭合标签时直接保守地将到本条消息末尾的内容全视为引用），标签外才视为真实用户指令。
-- **早期有效要求独立追踪**：默认开启归档时，滑出第六节近期引文预算的更早用户原话完整保存在磁盘归档中。同时，记忆选择器按事件序号追踪每条用户要求的生命周期，包括生效、修订覆盖、显式取消（包含英文条件保护如 `"cancel that, if approved"` 不会被误拆成无条件取消，以及跳过无约束词的纯闲聊语句）、作用对象与环境范围。只要早期要求未被取消或覆盖，仍作为**有效要求**参与压缩后的独立要求审计；在后台分页接续模式下则逐字保存在 `## Preserved source requirements` 专节。已被用户显式取消的要求及其取消指令会被剔除，防止废弃约束重新进入检查点（`RETIRED_MEMORY_REINTRODUCED`）。
+- **$O(1)$ 倒排索引生命周期追踪与多代真实源坐标回放**：默认开启归档时，滑出第 4 节近期引文预算的更早用户原话完整保存在磁盘归档中。同时，[memory-policy.js](../lib/memory-policy.js) 在 `0.8.0` 恢复为基于 $O(1)$ 倒排索引追踪有效要求生命周期，消除了老会话场景下的 $O(P^2)$ 扫描与 `2,048` 缓存悬崖，并从 [source-refs.js](../lib/source-refs.js) 导入真实 `sourcePartCoordinates` 确保多代压缩后退役来源坐标严格对齐。只要早期要求未被取消或覆盖，仍作为**有效要求**参与压缩后的确定性红线审计；在后台分页接续模式下则逐字保存在 `## Preserved source requirements` 专节，已被显式取消的旧指令不会重新混入检查点（`RETIRED_MEMORY_REINTRODUCED`）。
 
 ---
 
@@ -143,11 +138,11 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 
 默认配置下，插件在热缓存期仅运行 0-LLM **Persisted-Output** 尾部溢出（`>=32768` 字）；在超期闲置恢复窗口先运行 0-LLM **Microcompact** 与可选 **Context Collapse**；在压力/手动入口先运行零模型开销的 **Observation Masking**（第 1 级归档折叠），再按“先生成并完整校验候选，再写入原文归档，最后持久提交替换”的五步顺序执行结构化检查点摘要（逼近硬红线/413 兜底再走 **Snip** 急救裁剪）：
 
-- **前置检查（归档存根掩码，仅开启归档、`history_*` 工具可用、未启用后台分页接续且 `observationMaskingEnabled` 为开启时执行）**：扫描近期尾部之外达到字符阈值且非报错的工具输出。在 `pressure` 触发下，当估算节省量足以达到初始缩减目标时先写入归档并替换表面，随后重新实测，仅当总输入同时低于阈值 $T$ 且达到目标上限时才直接结束本轮；在 `context-overflow` 触发下则先做一轮归档折叠，避免宿主自带裁剪丢弃原文。如果此时仍高于触发阈值或通过 `/compact`、`context_compact`、闲置完整摘要触发，则继续下面五步生成检查点（若开启 `sessionMemoryEnabled` 且已有兼容后台预热则优先校验复用）：
-  1. **选区、通道隔离与源数据提取**：确定工具配对平衡跨度，基于宿主通道和显式 XML 引用标签区分真实用户指令与外部参考，提取有效要求、预算内近期原话、结构化进度事实与跨度内最新助手工作报告。
-  2. **生成候选摘要**：向解析出的摘要目标发起请求，获取九节摘要候选（同路由且装得下时原样保留前缀以利缓存命中，否则使用外部读取坐标投影并附 `<untrusted_reference>`）。
-  3. **内存完整校验**：填入第六节近期原话并组装完整检查点块（视体积保留或精简 `History archive` 归档指针），依次执行九节结构校验、废弃要求复燃检查、原话覆盖核对、估算 tokens 与规范化 UTF-8 字节双重严格缩小检查、结构化进度核对、授权出处核对（确认每条“用户已批准/允许”声明都能追溯到未撤回的真实用户记录，防止工具输出混入假授权）与要求审计（含必要的确定性要求行重建）。首次通过校验时，引擎会缓存已验收的结果块，若提交前可见消息表面未发生改变，便直接复用而无需重复编译与二次审计。
-  4. **写入并校验原文归档**：全部校验通过后，将选定跨度的原始事件与附件写入本地归档，并按需回读核对条数与事件序号。
+- **前置检查（滞回 Stage-1 归档存根掩码，仅开启归档、`history_*` 工具可用、未启用后台分页接续且 `observationMaskingEnabled` 为开启时执行）**：采用滞回清扫扫描近期尾部之外达到字符阈值且非报错的工具输出。在 `pressure` 触发下，当估算节省量足以达到初始缩减目标时先写入归档并替换表面，随后重新实测，仅当总输入同时低于阈值 $T$ 且达到目标上限时才直接结束本轮；在 `context-overflow` 触发下则先做一轮归档折叠，避免宿主自带裁剪丢弃原文。如果此时仍高于触发阈值或通过 `/compact`、`context_compact`、闲置完整摘要触发，则继续下面五步（由 [checkpoint-compile.js](../lib/checkpoint-compile.js) 与规划期统一决策协调，并在默认 `sessionMemoryMode: 'jit'` 下优先等待与校验兼容后台预热）：
+  1. **选区、通道隔离与源数据提取**：结合规划期统一决策确定工具配对平衡与 Stage-2 合法边界切点对齐的跨度，基于宿主通道和显式 XML 引用标签区分真实用户指令与外部参考，提取有效要求、预算内近期原话、结构化进度事实与跨度内最新助手工作报告。
+  2. **生成候选摘要**：向解析出的摘要目标发起请求，获取 v2 四节摘要候选（同路由且装得下时原样保留前缀以利缓存命中，否则使用外部读取与无签名 `reasoning` 投影并附 `<untrusted_reference>`；`cacheDynamicFallback` 会正确解包 `SUMMARY_ALL_FAILED`，`48` 条用户消息波次封顶仅作用于 `thresholdTokens > 160000` 超大窗口）。
+  3. **内存统一编译与校验**：通过 [checkpoint-compile.js](../lib/checkpoint-compile.js) 填入第 4 节近期原话并组装完整检查点块（视体积保留或精简 `History archive` 归档指针），依次执行四节结构校验、废弃要求复燃检查、原话覆盖核对、估算 tokens 与规范化 UTF-8 字节双重严格缩小检查、结构化进度核对、授权出处核对与 A1 确定性机器级要求审计（含必要的受控瞬时 `<pinned-source-rules>` Pin 与有限确定性要求行重建）。首次通过校验时，引擎缓存已验收的结果块，若提交前可见消息表面未发生改变，直接复用而无需重复编译与二次审计。
+  4. **写入并校验原文归档**：全部校验通过后，将选定跨度的原始事件与附件通过 [history.js](../lib/history.js) 写入本地归档（`writeSpan()` 遇到超时或 `AbortSignal` 中止时会原样向上透传中止异常，不再误归因成 `ARCHIVE_FAILED`），并按需回读核对条数与事件序号。
   5. **持久化事务提交与发布**：归档确认完成后，先核验是否存在未恢复的 `.rollback`/`.tail` 原子日志并比对宿主存储方法指纹。若匹配已审核的 `DSH 0.2.2-rc.1` / `rc.2` / `rc.3` / `0.2.3-alpha.2` 原文或归一化指纹，按“单趟复制兼计算 SHA-256 生成 `.rollback` 备份、写事务日志、写入持久化替换并记录成功决定、发布内存表面”的顺序提交替换；若默认 `strictHostFingerprints: false` 且宿主私有持久化方法体随小版本升级发生变化，则确认无未恢复原子日志后发出一次兼容提示，改为调用宿主公开的 `Session.append(..., { surfaceOp: { op: 'replace' } })` 与 `sessions.flush()` 安全提交替换（仍完整保留前置归档）。
 
 若候选生成、审计校验或归档写入失败，结构化检查点摘要会立即中止，不会用检查点替换原历史（注：若同轮前置的归档折叠或溢出裁剪已经提交，那些已折叠为首尾预览的存根会保留在可见列表里，同时完整原件安全存放在本地归档中；归档折叠本身若在替换或写盘刷盘环节失败，也会明确抛出带已修改标记 `surfaceMutated: true` 的提交错误，不会静默吞掉异常报成功）。
@@ -174,30 +169,30 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 | :--- | :--- | :--- |
 | **触发条件** | 常规选区按可接受分块推进，上限 `maxSummaryChunks: 32` | 常规压缩遇到容量或体积类拒绝（`SUMMARY_NOT_SMALLER`、`SUMMARY_GROUP_TOO_LARGE`、`SUMMARY_BATCH_LIMIT`、`COMPACTION_CAPACITY_BLOCKED` 或全部子项属于上述代码的 `SUMMARY_ALL_FAILED`），且归档与历史检索工具可用 |
 | **并发、限流与续传** | 受 `summaryConcurrency`（默认 `2`，范围 `1–6`）控制：**先串行试探第 0 块，随后多块在并发池内受控并行生成与校验，最终严格按序号顺序提交**；遇到 HTTP `429` 自动降速至并发 `1` 并冷却重试。开启可恢复断点（`resumableCompaction`）后，若用户点击暂停或进程崩退，已提交分块保留并在磁盘保存安全断点，重开或续发消息时从断点继续而不重做已提交分块（若策略变化，自动前置续传会以 `CONTINUATION_PENDING_POLICY_CHANGED` 暂停等待显式 `/compact` 确认，不静默重跑已付费页面） | 分页请求同样受 `summaryConcurrency` 与 HTTP `429` 降速冷却保护（`>= 2` 时启用 Map-Reduce 并行生成与乱序页缓冲 `completedMapPages`，并支持多组 Reduce 游标与组哈希落盘）；每页通过校验后立即将源文本 SHA-256、工作笔记与 `ledgerVersion: 2`（含逐页 `callCount` 回执）账本落盘，中断或耗尽 `continuationMaxExtraCalls` 后可用 `/compact` 从首个未完成页继续 |
-| **输出结构** | 九节完整检查点 + 第六节近期原话 | 四节工作笔记（`Goal`、`State`、`Next`、`Uncertain`）+ 逐字保留的 `## Preserved source requirements` |
+| **输出结构** | v2 四节检查点 + 第 4 节近期原话锚点（双向兼容 v1 九节） | 四节工作笔记（`Goal`、`State`、`Next`、`Uncertain`）+ 逐字保留的 `## Preserved source requirements` |
 | **体积上限** | 完整检查点严格小于被替换跨度的估算 tokens 与规范化 UTF-8 字节 | 工作笔记上限 `continuationMemoryBytes: 12288` B（12 KiB），整份替换上限 `continuationMaxBytes: 98304` B（96 KiB），最多 32 页 |
 | **提交时机** | **按序逐块提交**：并联等待全部已启动的提交回调（`inFlightCommits`）排空后再处理拒绝或下一步，每块通过校验并归档后按序替换对应跨度 | **全页完成后提交**：分页期间仅落盘已接受页与调用账本，全部页面完成并通过整份校验后才替换主历史 |
 
 ---
 
-## 5. 严格缩小检查、要求审计与结构化进度核对
+## 5. 严格缩小检查、A1 确定性审计与结构化进度核对
 
 ### 5.1 完整检查点的双重严格缩小检查
 
-引擎在拼装出完整检查点块（含摘要正文、第六节近期原话、归档指针、最新工作报告文本或坐标与结构化进度事实）后，执行双重严格不等式检查：
+引擎在拼装出完整检查点块（含摘要正文、第 4 节近期原话锚点、归档指针、最新工作报告文本或坐标与结构化进度事实）后，执行双重严格不等式检查：
 
 1. **估算 Tokens 严格缩小**：`checkpointTokens < shadowedTokenCount`；
 2. **规范化 UTF-8 字节严格缩小**：`checkpointCanonicalBytes < shadowedCanonicalBytes`。
 
 任一指标大于或等于被替换跨度时，候选即被判定为 `SUMMARY_NOT_SMALLER` 并拒绝提交，防止附加原话或元数据后反而放大上下文。同时，无论跨度长短，只要附上 `Archived files` 清单或整条 `History archive` 指针会导致检查点未能在 tokens 或规范化 UTF-8 字节上严格缩小，引擎就会先尝试仅保留 `History archive: <compactionId> (seq start-end)`，若仍超标则省略该指针行，尽量让合格跨度顺利缩小提交。
 
-### 5.2 要求审计、授权出处核对、结构化进度校验与行重建
+### 5.2 A1 确定性红线审计、授权出处核对、瞬时固定兜底与批查护栏
 
-- **领域无关的要求审计（Requirement Audit）**：剥离代码块与外部参考引用后，基于 `lib/audit/` 6 层无环确定性审计管线检查全部有效用户要求在**检查点文本**中的词汇覆盖率（`auditCoverageScope` 默认 `'recent'` 聚焦近期原话窗口与本跨度新增要求，防止超长旧会话迁移误卡，同时支持 `'span-new'` / `'all'`），并在**全部三档范围下全局严格执行**语义冲突红线（`auditBlockOnLoss: false` 仅放行纯覆盖率缺失，不放行任何硬语义或硬溯源冲突）——包括精确数字与归一化单位（支持毫秒/秒/分钟/小时/天/周/月/年及 `B/KB/MB/GB` 同族换算，覆盖 `1.2.3.` 点分版本号、`10s-30s` 单位区间与大写 `30S`/`24H`/`7D`，同时豁免句内编号序数如 `1.` 而保留真实参数；`v0.7.0` 新增**完整摘要句数字自洽不变量**，对 `cNums < sNums`、子句数字全保真且所属完整摘要句满足 `numericFactsEquivalent` 与无标量主语失配的逗号分片免报假 `value` 冲突，漏数或改数仍硬拦）、否定极性（覆盖双重否定、`--flag`/`--no-flag`、`instead of`/`rather than` 互斥标志、布尔开关、`enable`/`enabled`/`disable`/`disabled` 正反词形对称互翻与中文括号剥离守卫，限制 `to avoid` 仅在目的状语豁免以保留禁令极性）、双侧前提条件（包括 `如果/除非`、英文后置条件与 `and`/`or` 子句比对）、上下限范围（`at least` / `at most` / `no more than`）、传输方向（`from X to Y`）、显式例外对象、环境/批次/文件作用域，以及**逐命中点历史取代/禁恢复语境核验**（配合提示词收敛仅写最新生效值，裸列旧值与已取消动作复活仍硬阻断 `RETIRED_MEMORY_REINTRODUCED`）。默认 `auditCoverageThreshold: 0.6` 与 `auditBlockOnLoss: true`；当全部重试耗尽且残余阻塞项 `<= 3` 时，`auditExhaustionPolicy: 'fallback'` 采用 **A/B 分层 Fail-Closed 泄压阀**——**A 类硬红线**（极性反转 `CONSTRAINT_POLARITY_LOST`、硬溯源 `untrusted-source`/`revoked`、单位/区间/方向/例外/作用域冲突、`RETIRED_MEMORY_REINTRODUCED`、全部 `sNums.length === 1` 单数字规则、等长/同主语硬数值篡改、无条件化丢前提/`unless`·数值·上下界·时序翻转以及未打标裸项）**100% 永不兜底**，仅当审计器显式标记 `heuristicFallbackEligible: true`（保留显式条件线索且无硬篡改的条件歧义，或 `sNums.length >= 2` 且源数字全保真无篡改的扩展数值歧义）与纯 `coverage` / 软 `missing-source` 缺口时，外挂经核验纯用户原话（`<= 2048` B `<pinned-source-rules priority="verbatim-user-override">`）受控放行。
+- **A1 确定性机器级要求审计（移除散文正则闭包与 `audit-verifier.js`）**：自 `0.8.0` 起，插件彻底物理移除脆弱的自由散文自然语言正则闭包，并移除多此一举的 LLM 二审模块 `lib/audit-verifier.js` 与 `auditSemanticVerifier` 配置项（核心审计与策略簇减重 `70%+`），专注于**高信噪比确定性机器级红线**——布尔开关（`key=true|false` 等）、CLI `--flag` / `--no-flag`、精确标量/同族单位、简短硬禁止项极性对称，以及与近期原话锚点配合的覆盖核对（`auditCoverageScope` 默认 `'recent'` 聚焦近期窗口与本跨度新增要求，同时在全部三档下全局执行硬语义与硬溯源红线）。这一瘦身配合 `compact-compile` 顺带清零了超长老会话历史叙述误报问题（Issue `#37`）。当目标重试耗尽或符合瞬时兜底条件时，对于非硬红线缺口，引擎直接触发**受控瞬时原话固定兜底**（`<= 2048 B` `<pinned-source-rules priority="verbatim-user-override">`）免除无谓重生成；而极性反转（`CONSTRAINT_POLARITY_LOST`）、硬溯源冲突（`untrusted-source`/`revoked`）与退役约束复燃（`RETIRED_MEMORY_REINTRODUCED`）**100% 严守绝不兜底**。
 - **授权与批准出处核对**：只要**候选摘要正文**中出现“用户已批准/允许/同意执行某操作”的声明（含 Markdown 标题或孤立 `[seq N]` 引用句），引擎就会按真实用户消息的时间顺序重放真实的授权与撤回记录，逐条比对动作、范围、数值、传输方向与例外对象（先批准后撤回的操作不再算作有效授权，且按操作或特定编号撤回时互不误伤），无法追溯到真实用户授权的伪造批准声明会被 `CONSTRAINT_LOST` 拦截。
-- **显式 `key: value` 结构化进度校验（Progress Validation）**：自 `0.6.0` 起不再依赖硬编码的“报告/图表/扫描/甲乙丙丁”业务名词字典，而是专注检查代码块与引用块之外的显式结构化键值事实（键名后缀为 `Count`、`Completed`、`Generated`、`Passed`、`Failed`、`Path`、`State`、`Status` 以及 `nextAction`，支持引号字符串、数字、布尔值或 `null`，按 `batch` / `批次` 工作作用域分别比对，并对原文计算 SHA-256 防篡改）。若摘要把来源已知数量改成 `null`、对着来源里本就记为 `null` 的字段擅自写出确定值，或在同一作用域上改写最新已知值，都会触发 `PROGRESS_FACT_CONFLICT`（若摘要明确带单一历史序号标注如 `seq=7` 且未使用“当前/最新”等词误导为现状，则允许客观转述历史阶段值；来源里本不存在的新键则不按冲突拦截）。同时，引擎仍提取跨度内最新助手工作报告 `work-report`（正文不超过 `3072` 字节且未被后续同作用域新进度取代时附原文与来源序号，否则改为来源序号坐标提示；元数据同时记录 SHA-256），并结合 `date-grounding.js` 为“明天/下周”等相对时间补充确定性日历锚点，以及在 `postCompactReinjectEnabled: true` 下重读最近活跃本地文件前完成 `+4 KiB` 预读边界内的未闭合/`1→` 行号 PEM 私钥体与凭据脱敏（保持默认 `24576` B 上限时在较紧窗口按 `retainTokens × 2.0` 自适应收紧）。
-- **确定性要求行重建**：当候选摘要仅因普通要求已匹配到的局部条款冲突未通过，且**既非** `PROGRESS_FACT_CONFLICT`、也非单纯整条漏写或授权伪造缺失（`coverage` / `provenance`）时，引擎可基于对应原始用户消息完整句在本地确定性替换有争议的表达，最多迭代 8 轮、被替换或删除的争议行内容哈希去重后不超过 16 条、总字节增长不超过 `8192` B，随后将重建稿作为新候选从头执行完整结构、进度、出处和双重体积缩小校验。
-- **外部读取坐标投影、多字段 BM25F 检索、批量回查与 `cR=0`/重试缓存保护**：非原样前缀复用路径构造摘要输入时，技能目录 `skill-catalog`、运行时上下文 `runtime-context` 及文件或网页读取结果（`read`、`read_file`、`ops_read_files`、`read_page`、`memory_get`、`skill`）会替换成一行紧凑定位提示（只告诉模型路径或参数而不把几万字正文塞进摘要提示）；`v0.7.1` 新增内存态带 TTL 缓存观测器（[cache-health.js](../lib/cache-health.js)），仅在 `>= 8192` tokens 大请求上连续 `>= 2` 次观测到上游明确返回的 `cacheReadTokens`/`cachedInputTokens` `< 5%`（字段缺失 `undefined` 绝不误判）时暂切至紧凑输入路径，且审计失败重试与字数收缩提示改以末条 `user` 消息的独立第 2 个 `{ type: 'text' }` content block 追加，保持第 1 块固定指令与首轮字节一致以保护 KV 缓存断点并避免连续 `role: 'user'` 触发 400。归档阶段先经凭据脱敏与 `32 MiB` 未压缩上限预检与 `24 MiB`（`ARCHIVE_PLANNING_BYTES`）块规划后写入 `zstd` 归档；后续调用 `history_search` 通过纯 JS BM25F（CJK 双字 + 英文词干提取 + 2-hop 工具调用关联 + 子模去冗余 Top-K；`<= 1200` 字符短条目直接内联、附带命中行号 `L<n>` 与批量读取提示），`history_read` 支持批量 `seqs`（最多 `8` 条、跨 span 复用解压缓存）并收紧非 `raw` `limit`（默认 `10`/上限 `40`）、`RAW_PAGE_LIMIT = 10`、`RAW_CHAR_BUDGET = 24000` 及单条 `onlySeq`（含 `full: true`）头尾预览防倾倒，同时保持 GPT 严格 Schema 默认参数（`seqs: []`、`charOffset: 0`、`charLimit: 16000|60000`、`raw: false`、`pattern: ""`）兼容；文件重注入支持 `postCompactReinjectExcludeGlobs`（线性 $O(N \cdot M)$ 无 ReDoS）与 `postCompactReinjectWorkspaceOverrides` 工作区级覆盖开关（仍严守敏感文件、`.env` 与 `realpathSync` TOCTOU 软链接防线）。
+- **显式 `key: value` 结构化进度校验（Progress Validation）**：聚焦代码块与引用块之外的显式结构化键值事实（键名后缀为 `Count`、`Completed`、`Generated`、`Passed`、`Failed`、`Path`、`State`、`Status` 以及 `nextAction`，按 `batch` / `批次` 工作作用域分别比对并用 SHA-256 防篡改）。改动已知值或凭空篡改 `null` 状态会触发 `PROGRESS_FACT_CONFLICT`（带明确单一历史 `seq=N` 标注且无“当前/最新”误导的客观历史转述允许）。同时保留跨度内最新助手 `work-report`（`<= 3072 B` 或来源序号提示）、`date-grounding.js` 相对日期锚定（并保护显式历史日期头不被系统时钟覆写）与 `postCompactReinjectEnabled` 工作区文件脱敏重注入（支持 `postCompactReinjectExcludeGlobs` 与 `postCompactReinjectWorkspaceOverrides`）。
+- **确定性要求行重建**：当候选摘要仅因局部要求冲突未通过且符合安全边界时，[reconstruct.js](../lib/reconstruct.js) 可基于原始用户句在本地确定性替换争议行（并保证既有 `<pinned-source-rules>` / `> ` 原文引用块在多轮折叠中不被破坏），随后重跑完整结构、进度、出处与双重缩小校验。
+- **校准缓存观测、批量 `history_search(queries[])` 与连续回查刹车**：非原样前缀复用路径下，外部读取会投影为紧凑坐标；[cache-health.js](../lib/cache-health.js) 在 `>= 8192` tokens 大请求上校准观测真实缓存命中率，并在必要时切至紧凑路径（同时在重生成阶段保留第 1 块固定指令字节一致以保护 KV 断点）。归档写入经凭据脱敏、`ARCHIVE_PLANNING_BYTES`（`24 MiB`）预规划与 `32 MiB` 上限检查后落盘 `zstd`；工具侧 `history_search` 支持单次 **`queries[]` 最多 `4` 条并行批查**与按归档版本绑定的回合级连续回查连击刹车，避免模型原地反复单条翻找耗尽步数，同时配合 `history_read({ seqs })` 跨 span 复用解压缓存。
 
 ---
 
@@ -230,8 +225,8 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 - **容量目标与分词计量边界**：默认的 20% 最小缩减幅度（`minimumReductionRatio: 0.2`）是自动压缩的规划目标。当系统提示词、近期保留尾部 $R$ 或不可拆分的单组超大工具调用占满窗口时，单次压缩可能无法释放 20% 空间，此时会跳过或转入后台接续。主上下文估算与摘要请求的 UTF-8 字节预算均为保守工程计量，并非模型供应商底层的精确分词器。
 - **宿主兼容范围与私有方法指纹边界**：插件声明兼容 `dsh >=0.2.2-rc.1 <1.0.0-0`（覆盖 `0.2.2-rc.1` 起的 `0.2.x` 至 `0.x` 系列版本；按 npm semver 规则不含 `1.0.0`），并已在 `DSH 0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3` 与 `0.2.3-alpha.2` 上完成原生 `.rollback` 原子事务验证（早期基线记录见 [benchmarks/rc3-host-compatibility.json](benchmarks/rc3-host-compatibility.json)，`0.7.0` 双宿主验证见 [测试记录](testing.md)）。由于默认启用了兼容模式（`strictHostFingerprints: false`），后续不影响核心语义的 `0.x` 小版本若调整宿主私有持久化方法实现，只要磁盘上没有遗留未恢复的 `.rollback`/`.tail` 原子日志，引擎会在保留前置本地归档的前提下发出一次提醒并平顺降级为宿主公开替换 API（`Session.append(replace)` + `sessions.flush()`）；仅当配置开启 `strictHostFingerprints: true` 时，才对未入白名单的方法体改动硬性拒绝压缩。
 - **多块提交与故障恢复边界**：后台分页接续在全部页面完成前不会替换主历史；常规多块压缩若中途失败或被取消，已落盘提交的分块会保留以支持后续断点续压（用户取消路径保持 `error.code === 'cancelled'`）。调用方应通过报错与诊断对象上的结构化字段（`partialCommit`、`committedChunks`、`compactionIds`、`remainingSeqsCount`、`retryable`、`causeCode`）判定状态，无需解析报错文本；磁盘持久提交后的内存发布失败可通过重新打开会话对齐磁盘状态；若 `.rollback` 原子恢复本身失败，会话写入会被隔离并保留现场恢复文件供排查。
-- **有界启发式与正则防线契约**：`lib/redact.js` 的凭据/私钥脱敏、`lib/file-reinject.js` 的工作区敏感路径黑名单与 `lib/audit/*` 的自然语言约束/溯源规则均为面向常见真实格式及 DSH 原生输出的有界确定性防线，不承诺穷尽所有非标准编码或开放域自然语言同义改写变体；详见 [代码导航](architecture.md)。
-- **Token 缩减与实际 API 费用边界**：减少单次输入 tokens 与总账单变化受不同因素支配。即使第一级工具折叠免除摘要调用、同路由前缀复用提升了摘要请求自身命中缓存的机会，总费用仍取决于校验重生成、压缩后首答对主对话缓存前缀的影响、空闲时长以及供应商计费规则。基于公开权威数据集框架（`benchmarks/`、`P0 + B01–B11`）的 `v0.7.0` 全谱系实盘评测当前正在执行中，完整结果与已归档的 `0.6.0` 三方实盘对比基线及真实宿主评测均见 [测试记录](testing.md)。
+- **有界确定性防线契约**：`lib/redact.js` 的凭据/私钥脱敏、`lib/file-reinject.js` 的工作区敏感路径黑名单与 `lib/audit/*` 的确定性机器级红线（参数/开关/极性/精确标量与 `[seq N]` 授权溯源）均为面向真实工程配置、边界约束及 DSH 原生输出的有界确定性防线，有意停止追逐易误杀自然语言的散文正则堆叠；详见 [代码导航](architecture.md)。
+- **Token 缩减与实际 API 费用边界**：减少单次输入 tokens 与总账单变化受不同因素支配。即使第一级工具折叠免除摘要调用、同路由前缀复用与默认 `jit` 步末预热提升了缓存命中与响应速度，总费用仍取决于校验重生成、压缩后工作上下文留存规模与供应商计费规则。基于独立开源评测平台 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 的 **`v0.8.0` 双工况全谱系实盘评测（极限小窗 15 题库 `full` + 100K 大窗 12 题库 7 臂 `long-100k`）** 已全部完成，包含完整质量/费用权衡与残余异常披露见 [测试记录](testing.md)。
 
 ---
 
@@ -239,15 +234,15 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 
 深入实现细节可结合 [代码导航](architecture.md)、[配置指南](configuration.md)、[测试记录](testing.md)、[故障排查](troubleshooting.md) 与 [提交问题与日志脱敏](feedback.md) 查阅以下核心模块（每个源文件仅链接一次）：
 
-- 插件入口、命令与工具注册：[../lib/index.js](../lib/index.js)
-- 配置解析、配置元表 SSOT、窗口锁定与闲置重入判定：[../lib/config.js](../lib/config.js)、[../lib/settings-schema.js](../lib/settings-schema.js)、[../lib/window.js](../lib/window.js)、[../lib/idle-compaction.js](../lib/idle-compaction.js)
-- 第一级工具输出归档折叠、Tier-4 预览与压缩主流水线：[../lib/observation-mask.js](../lib/observation-mask.js)、[../lib/tool-preview.js](../lib/tool-preview.js)、[../lib/engine.js](../lib/engine.js)
-- 缓存前缀保留策略、跨度选区、日期锚定与摘要预算规划：[../lib/cache-policy.js](../lib/cache-policy.js)、[../lib/region.js](../lib/region.js)、[../lib/date-grounding.js](../lib/date-grounding.js)、[../lib/summary-budget.js](../lib/summary-budget.js)
+- 插件入口、命令、工具注册与单文件 HMR 自包含产物：[../lib/index.js](../lib/index.js)、[../lib/bundle-index.mjs](../lib/bundle-index.mjs)、[../lib/bundle-engine.mjs](../lib/bundle-engine.mjs)
+- 配置解析、配置元表 SSOT、四级窗口锁定与闲置重入判定：[../lib/config.js](../lib/config.js)、[../lib/settings-schema.js](../lib/settings-schema.js)、[../lib/window.js](../lib/window.js)、[../lib/idle-compaction.js](../lib/idle-compaction.js)
+- 第一级工具输出归档折叠、Tier-4 预览、主流水线与统一检查点编译：[../lib/observation-mask.js](../lib/observation-mask.js)、[../lib/tool-preview.js](../lib/tool-preview.js)、[../lib/engine.js](../lib/engine.js)、[../lib/checkpoint-compile.js](../lib/checkpoint-compile.js)
+- 缓存健康校准、前缀保留策略、跨度选区、日期锚定与摘要预算规划：[../lib/cache-health.js](../lib/cache-health.js)、[../lib/cache-policy.js](../lib/cache-policy.js)、[../lib/region.js](../lib/region.js)、[../lib/date-grounding.js](../lib/date-grounding.js)、[../lib/summary-budget.js](../lib/summary-budget.js)
 - 宿主通道分类、XML 引用边界与请求投影：[../lib/source-provenance.js](../lib/source-provenance.js)、[../lib/instruction-source.js](../lib/instruction-source.js)、[../lib/reference-input.js](../lib/reference-input.js)
-- 用户要求生命周期、动作状态归一与近期原话选择：[../lib/memory-policy.js](../lib/memory-policy.js)、[../lib/action-state.js](../lib/action-state.js)
-- 6 层无环要求与出处审计、结构化进度核对与确定性行重建：[../lib/audit.js](../lib/audit.js)、[../lib/progress-facts.js](../lib/progress-facts.js)、[../lib/reconstruct.js](../lib/reconstruct.js)
+- $O(1)$ 用户要求生命周期、源坐标映射、动作状态归一与第 4 节锚点选择：[../lib/memory-policy.js](../lib/memory-policy.js)、[../lib/source-refs.js](../lib/source-refs.js)、[../lib/action-state.js](../lib/action-state.js)
+- A1 确定性机器级要求与出处审计、结构化进度核对与确定性行重建：[../lib/audit.js](../lib/audit.js)、[../lib/progress-facts.js](../lib/progress-facts.js)、[../lib/reconstruct.js](../lib/reconstruct.js)
 - 凭据/私钥脱敏与压缩后工作区文件安全重注入：[../lib/redact.js](../lib/redact.js)、[../lib/file-reinject.js](../lib/file-reinject.js)
-- 后台容量分页接续与持久化进度账本：[../lib/continuation.js](../lib/continuation.js)、[../lib/continuation-progress.js](../lib/continuation-progress.js)
-- 本地 `zstd` 归档、BM25F 多字段检索、附件存储与回查工具：[../lib/history.js](../lib/history.js)、[../lib/history-search.js](../lib/history-search.js)、[../lib/attachments.js](../lib/attachments.js)、[../lib/tools.js](../lib/tools.js)
+- 后台容量分页接续、持久化进度账本与默认 `jit` 会话记忆预热：[../lib/continuation.js](../lib/continuation.js)、[../lib/continuation-progress.js](../lib/continuation-progress.js)、[../lib/session-memory.js](../lib/session-memory.js)
+- 本地 `zstd` 归档、BM25F 多字段批查、附件存储与回查工具：[../lib/history.js](../lib/history.js)、[../lib/history-search.js](../lib/history-search.js)、[../lib/attachments.js](../lib/attachments.js)、[../lib/tools.js](../lib/tools.js)
 - 会话持久化事务提交、宿主方法指纹校验与原子替换恢复：[../lib/transaction.js](../lib/transaction.js)、[../lib/transaction-host.js](../lib/transaction-host.js)、[../lib/atomic-replace.js](../lib/atomic-replace.js)
 - 失败诊断元数据白名单与审计拒绝记录：[../lib/failure-diagnostics.js](../lib/failure-diagnostics.js)、[../lib/audit-reject.js](../lib/audit-reject.js)
