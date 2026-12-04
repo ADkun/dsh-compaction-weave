@@ -248,9 +248,9 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `windowFallback` | `200000` | 未知窗口时的 Fail-Safe 安全回退下限（tokens）；当适配器未返回窗口、查询失败或缺失 `resolveModelInfo` 时，会在诊断 `windowLookupFailure`（`missing-window` / `missing-resolver` / `lookup-error`）及本地容量拒载报错（`CONTEXT_WINDOW_EXCEEDED` / `SUMMARY_GROUP_TOO_LARGE`）中显式透出 |
+| `windowFallback` | `200000` | 未知窗口时的 Fail-Safe 安全回退下限（tokens；支持在「设置 → 上下文压缩 → 上下文窗口与回退」填写 `4096–10000000` 整数覆盖并热生效，留空或清空即恢复继承而不物化写入 `200000`）；当适配器未返回窗口、查询失败或缺失 `resolveModelInfo` 时，会在诊断 `windowLookupFailure`（`missing-window` / `missing-resolver` / `lookup-error`）及本地容量拒载报错（`CONTEXT_WINDOW_EXCEEDED` / `SUMMARY_GROUP_TOO_LARGE`）中显式透出 |
 | `windowClampMin` | `65536` | 回退窗口的最小钳制下限（仅在命中显式可信小窗口时豁免） |
-| `windowProviderMap` | `{}` | 在 `cordis.patch.yml` 中覆写主会话或摘要模型上下文窗口，仅支持精确键 `"provider/model"` 与显式前缀通配 `"provider/*"`（如 `{ "anthropic/*": 200000, "anthropic/claude-opus-4": 1000000 }`），**严格拒绝** `"*"`、`"*/*"`、`anthropic/claude-*` 局部 glob 或裸 `"provider"` 键。优先级为精确键 > 适配器声明 > `provider/*` > `windowFallback`，同时对已知映射值与适配器值保守取小（`Math.min`）防止高估安全上界 |
+| `windowProviderMap` | `{}` | 覆写主会话或摘要模型上下文窗口（支持在 `cordis.patch.yml` 或「设置 → 上下文压缩 → 上下文窗口与回退」中热编辑并与继承配置同键浅合并 `{ ...inherited, ...saved }`；设置页上限 128 项、键长 ≤ 160、值 `4096–10000000` 整数），仅支持精确键 `"provider/model"` 与显式前缀通配 `"provider/*"`（含 `"openrouter/us/*"` 等多级前缀），**严格拒绝** `"*"`、`"*/*"`、`/*`、`*/model`、`anthropic/claude-*` 局部 glob 或裸 `"provider"` 键。优先级为精确键 > 适配器声明 > `provider/*` > `windowFallback`，同时对已知映射值与适配器值保守取小（`Math.min`）防止高估安全上界 |
 | `maxOverflowRetries` | `1` | 单轮对话命中宿主/上游上下文溢出后的最大自动接续重试次数 |
 | `reactiveStep` | `1` | 响应式上下文缩减的步进系数（用于宿主兼容接口契约对齐） |
 | `debug` | `false` | 开启调试模式，输出更细粒度的压缩与窗口决策日志 |
