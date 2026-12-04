@@ -372,7 +372,7 @@ await test('m2-microcompact-readonly-command-dedup-with-safety-exclusions', asyn
   const session = makeFakeSession([
     { seq: 0, type: 'turn/start', data: { turn: 0 } },
     // Pair 1: identical `git status` -> seq 2 superseded by seq 4 (not in hot tail)
-    { seq: 1, type: 'tool/call', data: { callId: 'c1', name: 'bash', arguments: { command: 'git  status' } } },
+    { seq: 1, type: 'tool/call', data: { callId: 'c1', name: 'bash', arguments: { command: 'git status' } } },
     { seq: 2, type: 'tool/result', data: { message: { role: 'tool', toolCallId: 'c1', content: [{ type: 'text', text: bigOk1 }] } } },
     { seq: 3, type: 'tool/call', data: { callId: 'c2', name: 'bash', arguments: { command: 'git status' } } },
     { seq: 4, type: 'tool/result', data: { message: { role: 'tool', toolCallId: 'c2', content: [{ type: 'text', text: bigOk2 }] } } },
@@ -426,6 +426,23 @@ await test('m2-microcompact-readonly-command-dedup-with-safety-exclusions', asyn
   const stub2 = plan.targets.find((t) => t.seq === 2).nextContent[0].text;
   assert.match(stub2, /Earlier read-only command \(git status\) at seq 2 superseded by seq 4/);
   assert.match(stub2, /history_read\(/);
+
+  // Commands differing only by quoted whitespace must NOT dedupe
+  const quoteSession = makeFakeSession([
+    { seq: 0, type: 'turn/start', data: { turn: 0 } },
+    { seq: 1, type: 'tool/call', data: { callId: 'q1', name: 'bash', arguments: { command: 'rg "foo  bar" lib' } } },
+    { seq: 2, type: 'tool/result', data: { message: { role: 'tool', toolCallId: 'q1', content: [{ type: 'text', text: bigOk1 }] } } },
+    { seq: 3, type: 'tool/call', data: { callId: 'q2', name: 'bash', arguments: { command: 'rg "foo bar" lib' } } },
+    { seq: 4, type: 'tool/result', data: { message: { role: 'tool', toolCallId: 'q2', content: [{ type: 'text', text: bigOk2 }] } } },
+    { seq: 5, type: 'user/message', data: { message: { role: 'user', content: [{ type: 'text', text: 'continue' }] } } },
+  ]);
+  const quotePlan = planMicrocompact(quoteSession, makeMeasurement(quoteSession), {
+    compactionId: 'cmp-mc-quote',
+    keepRecentTools: 0,
+    thresholdChars: 200000,
+    repeatedReadMinChars: 2000,
+  });
+  assert.equal(quotePlan?.targets?.length ?? 0, 0, 'quoted whitespace differences must NOT be deduped');
 });
 
 await test('m2-memory-policy-verbatim-boilerplate-dedup-preserves-differing-constraints', () => {
