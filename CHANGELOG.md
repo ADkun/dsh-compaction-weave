@@ -1,5 +1,12 @@
 # 更新记录
 
+## [Unreleased]
+
+- **L2 摘要调用契约治理：同模型大思考自愈、条件性工具隔离与局部预算遥测（ADR-039 / ADR-040，Issue #39 / Issue #40；感谢 [`@Klektic`](https://github.com/Klektic) 贡献思路与反馈）**：
+  - **`SummaryAssembler` 精准计量与流失败遥测（[meter.js](lib/meter.js)、[summary.js](lib/summary.js)、[failure-diagnostics.js](lib/failure-diagnostics.js)）**：合并 `block-end` 思考长度不再重复累计 delta、兼容 `type: 'usage'` 与 `finish.usage` 多别名字段；非取消/非 HTTP 4xx 全失败出口统一挂载 `{ zeroTextReasoning, textChars, reasoningChars, reasoningTokens, attemptedMaxTokens, effectiveReasoningEffort }`，`failure-diagnostics.js` 新增 `reasoningTokens` / `attemptedMaxTokens` 与 `attempts[].effort`，并在中文诊断文案中优先解释零正文长思考耗时问题；
+  - **高置信 `reasoningExhausted` 同模型四步自愈 + 1 次单跨度减压兜底（[summary.js](lib/summary.js)、[summary-budget.js](lib/summary-budget.js)、[engine/span-commit.js](lib/engine/span-commit.js)）**：置前于通用重试（保留既有非零思考/普通截断 `8192→16384→32768` 不变），组合降思考、先定输出上限再按真实 `tokenRequestLimit` 派生请求级局部容量校验、活跃流放宽至 `Math.max(timeoutMs, Math.min(360000, timeoutMs * 2))` 并配 60 秒无进展僵死计时与尾部思考刹车提示；60 分钟限容 128 路由缓存仅在校验通过后写入；前台单跨度兜底至多 1 次 `stripUnsignedReasoning: true` `reselect`（不影响 `continuation` / 并发 / 后台记忆）；
+  - **条件性轻量工具隔离与局部检查点预算参考（[region.js](lib/region.js)、[summary.js](lib/summary.js)、[summary-budget.js](lib/summary-budget.js)、[engine/span-commit.js](lib/engine/span-commit.js)）**：流完成前拦截未产正文的 `SUMMARY_TOOL_CALL` 并写入 30 分钟违纪路由缓存，按需触发 `rebuildIsolatedInput` 确定性文本化 `tool-call` / `tool/result` 且同步移除 `tools` 与 `toolHistory`，隔离重试不污染 `cacheHealth`；单跨度匹配时在请求尾部 `fixedText` 附加 `localCheckpointBudgetTokens`（不进入分块与 `continuation` 页）。
+
 ## [0.8.0] - 2026-12-04
 
 - **v2 紧凑四节检查点与统一编译基座（`A0`/`C`，[checkpoint-compile.js](lib/checkpoint-compile.js)、[prompt.js](lib/prompt.js)、[config.js](lib/config.js)）**：

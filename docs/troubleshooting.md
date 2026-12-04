@@ -53,6 +53,11 @@
 
 对话提示中给出的诊断路径对应当次操作，排查时优先查看该文件。若公开分享排查资料，请注意 `audit-reject/` 与会话片段包含用户原话与候选摘要正文，上传前请先检查并脱敏。`sessions/`、`audit-reject/`、`journal/` 等持久化目录与文件默认以 `0700` / `0600` 权限创建；该权限保护适用于 POSIX（macOS/Linux），Windows 下受 Node.js 文件权限语义限制（不引入外部 ACL 工具修改）。
 
+## 常见摘要调用异常（零正文长思考 / 误发工具调用）
+
+- **零正文思考超时或空摘要（`SUMMARY_TIMEOUT` / `EMPTY_SUMMARY` / `PI_AI_ERROR`、`textChars = 0`）**：当摘要模型在内部推理耗尽时间或输出额度而未输出正文时，插件会尝试一轮同模型组合自愈（降低 `reasoningEffort`、上调本轮 `maxTokens` 并在 60 秒无内容进展僵死保护下放宽活跃流总超时、尾部附加思考刹车提示），仅当通过内容校验后才记入 60 分钟路由缓存；若前台单跨度仍复现，还会自动做一次无签名推理剥离与 `reselect`。在诊断文件 `attempts[].effort`、`usage.reasoningTokens` 与中文解释中可直接定位根因，建议将设置页的 `summaryReasoningEffort` 调整为 `none` 或 `low` 后重试。
+- **摘要模型误触发工具调用（`SUMMARY_TOOL_CALL`）**：若摘要模型在未输出正文的情况下发起 `tool-call` / `tool_use`，插件会在流终态校验前拦截并写入 30 分钟路由级隔离缓存，同时使用条件性工具隔离重试（将历史 `tool-call` / `tool/result` 确定性转为纯文本并同步剥离请求的 `tools` 与 `toolHistory`），且隔离重试不会污染前台 KV 缓存健康观察。
+
 ## 提交 Issue
 
 遇到报错、压缩后回答质量明显下降，或遗忘要求与工作进度时，可在 [GitHub Issues](https://github.com/NightFrost42/dsh-compaction-weave/issues/new/choose) 选择中文或英文模板提交反馈。

@@ -53,6 +53,11 @@ By default, plugin data is stored under:
 
 Start with the diagnostic file path shown in the conversation notice for that operation. Before sharing files publicly, note that `audit-reject/` records and session excerpts contain original user prompts and candidate prose, and should be reviewed and redacted first. Persisted directories and files under `sessions/`, `audit-reject/`, and `journal/` are created with `0700` / `0600` modes on POSIX (macOS/Linux); on Windows, permissions follow Node.js file permission semantics without external ACL tooling.
 
+## Common summarization stream failures (zero-text reasoning / tool calls)
+
+- **Zero-text reasoning exhaustion (`SUMMARY_TIMEOUT` / `EMPTY_SUMMARY` / `PI_AI_ERROR` with `textChars = 0`)**: When a summarization model spends its output budget or deadline purely in internal reasoning without emitting summary text, Weave triggers at most one combined self-healing retry on the same route (lowering `reasoningEffort`, raising `maxTokens` with request-local capacity verification, extending the active stream deadline with a 60s no-progress stall timer, and appending a trailing reasoning-brake hint), caching route hints (60 min TTL, max 128 routes) only after validation passes; foreground single-span paths may run at most one `stripUnsignedReasoning: true` `reselect` decompression fallback. Inspect `attempts[].effort`, `usage.reasoningTokens`, and the diagnostic explanation, or set `summaryReasoningEffort` to `none` or `low`.
+- **Tool call attempted without summary text (`SUMMARY_TOOL_CALL`)**: Caught before completion, recorded in a 30 min route isolation cache, and retried with deterministic text flattening of historical `tool-call` / `tool/result` blocks plus simultaneous removal of `tools` and `toolHistory`, without poisoning prefix KV `cacheHealth`.
+
 ## Open an Issue
 
 If you run into errors, degraded reply quality after compaction, or forgotten requirements or progress, please [open an Issue](https://github.com/NightFrost42/dsh-compaction-weave/issues/new/choose) using the English or Chinese template.
