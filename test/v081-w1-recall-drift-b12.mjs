@@ -10,6 +10,7 @@ import { resolveConfig } from '../lib/config.js';
 import { WeaveCompactionEngine } from '../lib/engine.js';
 import {
   decayBpeDriftOnStage2Commit,
+  inspectSurfaceReasoningBreakdown,
   recordBpeDriftFromAssistantEvent,
   resetBpeDriftState,
   resolveEffectiveCapacityMeasurement,
@@ -691,6 +692,104 @@ await test('w1-10-b12-10k-soft-capacity-over-threshold-recovers-continuation-too
 
     const res = await h.engine.compactIfNeeded(h.agent, 'pressure', new AbortController().signal);
     assert.equal(res, null, 'over-threshold softCapacityTarget must return null cleanly instead of fatal CONTINUATION_TOO_LARGE');
+  } finally {
+    await h.cleanup();
+  }
+});
+
+// ── Test 11: Ambiguous inclusive usage without totalTokens skips BPE drift sampling ──
+await test('w1-11-inclusive-usage-without-totalTokens-skips-bpe-drift-sampling', async () => {
+  const mk = createHarness({ provider: 'openai', model: 'gpt-6.1-sol', includeToolsInHost: false });
+  const h = await mk();
+  try {
+    h.addSystem('Sys');
+    // Construct localComparable ~75,800 tokens (well above minLocal 12,000)
+    h.addUser('u'.repeat(303150));
+    h.addAssistant('Ok', {
+      inputTokens: 75829,
+      cacheReadTokens: 75571,
+      outputTokens: 183,
+    });
+
+    const raw = await h.engine._measure(h.session);
+    const cap = resolveEffectiveCapacityMeasurement(h.engine, h.session, raw, h.agent);
+    assert.equal(cap.bpeDriftFactor, 1.0, 'ambiguous usage without totalTokens must skip drift sampling instead of double counting');
+    assert.equal(cap.effectiveCapacityMode, 'gross');
+  } finally {
+    await h.cleanup();
+  }
+});
+
+// ── Test 12: Disjoint usage WITH totalTokens resolves input+cacheRead+cacheWrite accurately ──
+await test('w1-12-disjoint-usage-with-totalTokens-resolves-25000-and-calibrates-accurately', async () => {
+  // 12a) Triggers calibration accurately when localComparable (~16k) < wire (25k)
+  const mkTrigger = createHarness({ provider: 'anthropic', model: 'claude-test', includeToolsInHost: false });
+  const hTrig = await mkTrigger();
+  try {
+    hTrig.addSystem('Sys');
+    hTrig.addUser('a'.repeat(63980)); // ~16,000 local tokens -> rawRatio = 25000/16000 = 1.56 > 1.12
+    hTrig.addAssistant('Ok', {
+      inputTokens: 20000,
+      cacheReadTokens: 5000,
+      outputTokens: 500,
+      totalTokens: 25500,
+    });
+    const raw = await hTrig.engine._measure(hTrig.session);
+    const cap = resolveEffectiveCapacityMeasurement(hTrig.engine, hTrig.session, raw, hTrig.agent);
+    assert.ok(cap.bpeDriftFactor > 1.15, `expected disjoint total 25000 vs ~16000 to trigger drift, got ${cap.bpeDriftFactor}`);
+    assert.equal(cap.effectiveCapacityMode, 'bpe-drift-calibrated');
+  } finally {
+    await hTrig.cleanup();
+  }
+
+  // 12b) Does NOT trigger when localComparable (~24.8k) aligns with wire (25k) (rawRatio ~1.01 <= 1.12)
+  const mkNoTrigger = createHarness({ provider: 'anthropic', model: 'claude-test', includeToolsInHost: false });
+  const hOk = await mkNoTrigger();
+  try {
+    hOk.addSystem('Sys');
+    hOk.addUser('b'.repeat(99180)); // ~24,800 local tokens
+    hOk.addAssistant('Ok', {
+      inputTokens: 20000,
+      cacheReadTokens: 5000,
+      outputTokens: 500,
+      totalTokens: 25500,
+    });
+    const raw = await hOk.engine._measure(hOk.session);
+    const cap = resolveEffectiveCapacityMeasurement(hOk.engine, hOk.session, raw, hOk.agent);
+    assert.equal(cap.bpeDriftFactor, 1.0);
+    assert.equal(cap.effectiveCapacityMode, 'gross');
+  } finally {
+    await hOk.cleanup();
+  }
+});
+
+// ── Test 13: Inclusive OpenAI usage WITH totalTokens resolves exact inputTokens (no double count) ──
+await test('w1-13-inclusive-usage-with-totalTokens-resolves-input-without-double-count', async () => {
+  const usage = {
+    inputTokens: 75829,
+    cacheReadTokens: 75571,
+    outputTokens: 183,
+    totalTokens: 76012,
+  };
+  const mk = createHarness({
+    provider: 'openai',
+    model: 'gpt-6.1-sol',
+    includeToolsInHost: false,
+    baselineOverride: { kind: 'usage', tokens: 75829, usage },
+  });
+  const h = await mk();
+  try {
+    h.addSystem('Sys');
+    h.addUser('c'.repeat(303150)); // ~75,800 local tokens
+    h.addAssistant('Ok', usage);
+
+    const raw = await h.engine._measure(h.session);
+    const cap = resolveEffectiveCapacityMeasurement(h.engine, h.session, raw, h.agent);
+    assert.equal(cap.bpeDriftFactor, 1.0, 'inclusive usage with totalTokens=76012 must resolve 75829 without doubling to 151400');
+    assert.equal(cap.effectiveCapacityMode, 'gross');
+
+    const breakdown = inspectSurfaceReasoningBreakdown(h.session, raw.nodes, raw);
+    assert.equal(breakdown.wireInputTokens, 75829);
   } finally {
     await h.cleanup();
   }
