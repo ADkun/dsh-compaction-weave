@@ -90,4 +90,4 @@ Run-time 源码共 `94` 个 `lib/**/*.js` 模块（除独立打包的单文件 `
 | `lib/transaction*.js`、`journal.js`、`state.js`、`session-backup.js`、`bili-conflict.js` | 事务提交、并发锁、会话完整备份与 `billion-context` 兼容迁移 |
 | `lib/failure-diagnostics.js`、`audit-reject.js`、`audit-fallback.js`、`reconstruct.js` | 脱敏诊断、`missing-window` / `sourceKind` 透出、受控瞬时 Pin 兜底与确定性行重建 |
 | `lib/settings-schema.js`、`summary-config.js`、`client.js` | 设置元表 SSOT、热配置存储与单文件 WebUI |
-| `test/` | 离线回归（122 套）与 DSH 宿主集成测试（9 套；旧散文正则测试已归档至 `test/archived-regex/`） |
+| `test/` | 离线回归（123 套）与 DSH 宿主集成测试（9 套；旧散文正则测试已归档至 `test/archived-regex/`） |
