@@ -497,6 +497,7 @@ await test('engine-direct-and-concurrent-chunks-report-retryReasonCode-and-clear
       observationMaskingEnabled: false,
       microcompactEnabled: false,
       proactiveEnabled: false,
+      manualRetainTokens: 0,
     }).config;
 
     const engine1 = new WeaveCompactionEngine(ctx1, cfg1);

@@ -967,6 +967,7 @@ await test('e2e-64k-engine-compaction-bounds-reinject-and-records-telemetry', as
         observationMaskingEnabled: false,
         proactiveEnabled: false,
         cachePreservePrefix: false,
+        manualRetainTokens: 0,
       }).config,
     );
     engine.historyToolsAvailable = true;

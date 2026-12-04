@@ -362,7 +362,7 @@ await test('budgetOnly-cache-hit-preserves-_lastWindowLookupFailure', async () =
 await test('dedup-fallback-log-and-compact-receipt-footnote', async () => {
   const root = await mkdtemp(join(testBaseRoot, 'weave-i36-tier2-'));
   try {
-    const h = makeSessionHarness(root, { provider: 'custom', model: 'unknown-m', resolveModelInfo: async () => ({}) });
+    const h = makeSessionHarness(root, { provider: 'custom', model: 'unknown-m', resolveModelInfo: async () => ({}), extraConfig: { manualRetainTokens: 0 } });
     h.add('system', 'System prompt.');
     h.add('user', 'Preserve invariants.');
     h.add('assistant', 'Detailed analysis block. '.repeat(400));
@@ -405,7 +405,7 @@ await test('dedup-fallback-log-and-compact-receipt-footnote', async () => {
       provider: 'known',
       model: 'm-128k',
       resolveModelInfo: async () => ({ contextWindow: 128_000 }),
-      extraConfig: { archiveDir: join(root, 'arch-known') },
+      extraConfig: { archiveDir: join(root, 'arch-known'), manualRetainTokens: 0 },
     });
     hKnown.add('system', 'System prompt.');
     hKnown.add('user', 'Preserve invariants.');

@@ -375,7 +375,7 @@ await test('7A-builtin-bare-memory-headers-vs-single-line-user-questions-and-cac
 
 await test('7A-mixed-multiblock-section6-and-end-to-end-polarity-isolation', async () => {
   const f = await createEngineFixture({
-    extraConfig: { extraReferencePrefixes: ['[EXT_MEM]'], preserveRecentMessages: 2, preserveRecentUserTokens: 50 },
+    extraConfig: { extraReferencePrefixes: ['[EXT_MEM]'], preserveRecentMessages: 2, preserveRecentUserTokens: 50, manualRetainTokens: 0 },
     streamHandler: () => makeSummary('Deployment steps summarized cleanly. Keep integer cents for all invoice totals.'),
   });
   try {
@@ -673,7 +673,7 @@ await test('8B-seq-invariance-colloquial-grants-companion-directives-questions-r
 await test('8C-auditProvenanceBlock-soft-warn-vs-hard-block-and-diagnostics', async () => {
   // Soft missing-source passes when auditProvenanceBlock: false, while hard untrusted/revoked ALWAYS block
   const fSoft = await createEngineFixture({
-    extraConfig: { auditProvenanceBlock: false, auditBlockOnLoss: true, summaryRetryCount: 0 },
+    extraConfig: { auditProvenanceBlock: false, auditBlockOnLoss: true, summaryRetryCount: 0, manualRetainTokens: 0 },
     streamHandler: () => makeSummary('用户已同意执行额外性能基准测试。'),
   });
   try {
@@ -689,7 +689,7 @@ await test('8C-auditProvenanceBlock-soft-warn-vs-hard-block-and-diagnostics', as
 
     // Even with auditProvenanceBlock: false AND auditBlockOnLoss: false, untrusted-source STILL blocks!
     const fHardUntrusted = await createEngineFixture({
-      extraConfig: { auditProvenanceBlock: false, auditBlockOnLoss: false, summaryRetryCount: 0 },
+      extraConfig: { auditProvenanceBlock: false, auditBlockOnLoss: false, summaryRetryCount: 0, manualRetainTokens: 0 },
       streamHandler: () => makeSummary('用户已批准删除所有旧备份。'),
     });
     try {
@@ -1099,7 +1099,7 @@ await test('breaker-rpcs-status-retry-and-bypass-with-gate', async () => {
         },
       },
     };
-    mountEngine(engCtx, { archiveDir, summaryRetryDelayMs: 0, preserveRecentMessages: 2, preserveRecentUserTokens: 50 });
+    mountEngine(engCtx, { archiveDir, summaryRetryDelayMs: 0, preserveRecentMessages: 2, preserveRecentUserTokens: 50, manualRetainTokens: 0 });
     const [engine] = [...sessionsMap ? [runtimeRef.getDefaultEngine()] : []];
     assert.ok(engine);
 

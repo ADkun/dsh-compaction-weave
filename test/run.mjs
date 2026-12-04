@@ -1935,7 +1935,7 @@ await atest('C02: 小窗口下即使自动预算不合法，手动压缩短历�
   const agent = smallWindowAgent(engine, session);
 
   // 3 条历史 + 每条 1000 tokens，远低于任何压缩线 —— 手动入口不该被自动预算拦。
-  const result = await engine._compactManual(agent, undefined, undefined);
+  const result = await engine._compactManual(agent, undefined, undefined, false, false, { fullFold: true });
   assert.ok(result, '手动压缩必须能在短历史上完成，不受自动压力预算影响');
   assert.equal(session.surface.replaceGeneration, 1, '应当替换一次');
 });

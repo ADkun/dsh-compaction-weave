@@ -455,7 +455,7 @@ await test('bilingual-natural-zh-headings-accepted-and-arbitrary-rejected', asyn
   const home = await mkdtemp(join(tmpdir(), 'weave-live-bilingual-'));
   const host = makeHostFixture({
     home,
-    extraEngineConfig: { language: 'auto', summaryRetryCount: 0, auditBlockOnLoss: false },
+    extraEngineConfig: { language: 'auto', summaryRetryCount: 0, auditBlockOnLoss: false, manualRetainTokens: 0 },
     streamHandler: async function* () {
       yield { type: 'text-delta', text: realDeepSeekFlashV2Zh };
       yield { type: 'finish', kind: 'stop' };
@@ -533,7 +533,7 @@ await test('summary-not-smaller-retry-feedback-includes-maxSummaryBytes', async 
   const observedRetryPrompts = [];
   const host = makeHostFixture({
     home,
-    extraEngineConfig: { language: 'en', summaryRetryCount: 2, summaryRetryDelayMs: 0, auditBlockOnLoss: false, continuationEnabled: false },
+    extraEngineConfig: { language: 'en', summaryRetryCount: 2, summaryRetryDelayMs: 0, auditBlockOnLoss: false, continuationEnabled: false, manualRetainTokens: 0 },
     streamHandler: async function* (opts, callNumber) {
       const promptText = blocksToText(opts.messages.at(-1)?.content);
       observedRetryPrompts.push(promptText);

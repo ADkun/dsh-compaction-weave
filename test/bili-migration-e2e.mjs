@@ -434,7 +434,7 @@ await test('rpc-status-live-telemetry-ordinary-session-and-hot-apply-auditBlockO
 
   const host = makeFullHostFixture({
     home,
-    extraEngineConfig: { summaryRetryCount: 0 },
+    extraEngineConfig: { summaryRetryCount: 0, manualRetainTokens: 0 },
     streamHandler: async function* () {
       const summary = makeStructuredSummary('Keep integer cents.');
       yield { type: 'text-delta', text: summary.slice(0, 80) };
@@ -1073,6 +1073,7 @@ await test('e2e-issue2-300-rule-agents-md-repeated-9x-passes-audit-and-enforces-
       auditExhaustionPolicy: 'block',
       preserveRecentMessages: 1,
       summaryRetryCount: 0,
+      manualRetainTokens: 0,
     },
     streamHandler: async function* () {
       yield { type: 'text-delta', text: responseText };
@@ -1213,6 +1214,7 @@ await test('e2e-workstream-b-no-double-breaker-count-and-partial-commit-preserva
       failureThreshold: 2,
       maxSummaryChunks: 16,
       continuationEnabled: true,
+      manualRetainTokens: 0,
     },
     streamHandler: async function* (opts) {
       const sysText = blocksToText(opts.messages?.[0]?.content);
@@ -1268,6 +1270,7 @@ await test('e2e-workstream-b-no-double-breaker-count-and-partial-commit-preserva
         summaryRetryCount: 0,
         failureThreshold: 2,
         continuationEnabled: true,
+        manualRetainTokens: 0,
       }).config,
     );
     badEngine.historyToolsAvailable = true;
@@ -1316,6 +1319,7 @@ await test('e2e-workstream-b-no-double-breaker-count-and-partial-commit-preserva
         summaryInputMaxBytes: 36000,
         summaryRetryCount: 0,
         continuationEnabled: true,
+        manualRetainTokens: 0,
       }).config,
     );
     partialEngine.historyToolsAvailable = true;

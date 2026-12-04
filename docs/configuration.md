@@ -131,6 +131,8 @@ Claude 保留 5／60 分钟参考，GPT 保留普通及延长缓存参考，Gemi
 | `minimumReductionRatio` | `0.2` | 自动压缩的最小输入缩减目标 |
 | `retainRatio` | `0.16` | 自动压缩未显式指定 `retainTokens` 时，保留在对话末尾的近期上下文占比（$\lfloor M \times \text{retainRatio} \rfloor$） |
 | `retainTokens` | `null` | 显式固定保留在末尾的近期上下文 token 数（非 `null` 时优先覆盖 `retainRatio`，且需严格小于 `thresholdTokens`） |
+| `manualRetainRatio` | `null` | 手动 `/compact` 专用尾部保留比例（`null \| [0, 0.99]`，允许设为 `0` 全量折叠，与 `manualRetainTokens` 互斥且不施加 `< thresholdRatio` 约束）。为 `null` 时继承自动比例并按 $\min(\lfloor \text{currentTokens} \times \text{effectiveRatio} \rfloor,\ \text{有效自动上限})$ 计算留尾（无 `4096` 硬下界）；一次性忽略留尾可用 `/compact --all` |
+| `manualRetainTokens` | `null` | 手动 `/compact` 专用固定尾部保留 token 数（`null \| 整数 >= 0`，设为 `0` 时全量折叠，与 `manualRetainRatio` 互斥） |
 | `minGrowthTokens` | `0` | 自上次压缩或重置后再次触发自动压缩所需的新增上下文 token 下限（`0` 表示每次达线即触发） |
 | `observationMaskingEnabled` | `true` | 第一级归档存根掩码（优先掩码旧大体积工具输出，达标时免除摘要调用） |
 | `observationMaskThresholdChars` | `4000` | 触发第一级存根掩码的工具结果最小字符数 |
@@ -221,7 +223,7 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `archiveEnabled` | `true` | 替换选区历史前归档原文与附件（默认使用无损 `zstd` 压缩，写入前执行凭据脱敏与 `32 MiB` 未压缩字节预检，检索超过 `8 MiB` 时采用带全局统计的候选流式归约并保留跨 span 最新更新锚点与 2-hop 关联，目录/文件按 `0o700`/`0o600` 权限落盘——适用于 POSIX 的 macOS/Linux，Windows 下受 Node.js 文件权限语义限制；绝不自动删除） |
+| `archiveEnabled` | `true` | 替换选区历史前归档原文与附件（默认使用无损 `zstd` 压缩，写入前执行凭据脱敏与 `32 MiB` 未压缩字节预检，检索超过 `8 MiB` 时采用带全局统计的候选流式归约并保留跨 span 最新更新锚点与 2-hop 关联；`index.jsonl` 维持 `startSeq = min(seq)` / `endSeq = max(seq)` 不变，并向后兼容记录表面序字段 `firstSurfaceSeq`、`lastSurfaceSeq` 及非单调标记 `nonMonotonicSeqs: true`；目录/文件按 `0o700`/`0o600` 权限落盘——适用于 POSIX 的 macOS/Linux，Windows 下受 Node.js 文件权限语义限制；绝不自动删除） |
 | `archiveDir` | 自动 | 自定义历史归档目录 |
 | `archiveWarnBytes` | `536870912`（512 MiB） | 本地归档（`sessions/`）占用超过阈值时仅触发卡片温和提醒（`0` 关闭提醒；`0–102400 MiB` 对应字节范围，提供设置页手动无损压缩旧段与确认清理孤儿归档入口） |
 | `maxVisibleAttachmentBytes` | `16777216`（16 MiB） | 可见表面未卸载图片字节高水位阈值（`0` 关闭字节触发；超过阈值时采用高低双水位迟滞策略，单批原生 `image/offload` 卸载较早图片并保留最新 6 张热点图片以维持 KV 缓存稳定，不重置周期会话记忆计数） |

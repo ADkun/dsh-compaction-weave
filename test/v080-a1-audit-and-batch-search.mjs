@@ -364,7 +364,7 @@ await test('group3-5state-instant-pin-budget-floor-and-deferral-cooldown', async
   // 3a. <=3 items & <=400 tokens -> zero-retry instant pin (1 LLM call total!)
   {
     const f = await createEngineFixture({
-      extraConfig: { summaryRetryCount: 1, auditCoverageThreshold: 0.9 },
+      extraConfig: { summaryRetryCount: 1, auditCoverageThreshold: 0.9, manualRetainTokens: 0 },
       streamHandler: () =>
         makeStructuredSummary({
           2: 'Apply standard hygiene Hygiene check completed and continue.',

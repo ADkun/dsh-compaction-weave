@@ -448,6 +448,7 @@ await test('1-hard-polarity-banned-from-fallback-and-compound-comma-case2-case3-
       preserveRecentMessages: 4,
       preserveRecentUserTokens: 2048,
       auditCoverageThreshold: 0.6,
+      manualRetainTokens: 0,
     },
     streamHandler: () => poisonedBase,
   });
@@ -572,7 +573,7 @@ await test('1-hard-polarity-banned-from-fallback-and-compound-comma-case2-case3-
 await test('2-non-atomic-post-flush-abort-clears-journal-and-breaker-without-locking-session', async () => {
   const ac = new AbortController();
   const f = await createSynthFixture({
-    extraConfig: { preserveRecentMessages: 1, preserveRecentUserTokens: 64 },
+    extraConfig: { preserveRecentMessages: 1, preserveRecentUserTokens: 64, manualRetainTokens: 0 },
     streamHandler: () => makeSummary({ 1: 'Keep prod backups strictly encrypted.' }, 'en'),
     onFlush({ state }) {
       if (state.flushes === 2) {
@@ -1098,7 +1099,7 @@ await test('8-engine-dispose-aborts-in-flight-compaction-stream-and-rejects-new-
   const entered = new Promise((r) => { markEntered = r; });
 
   const f = await createSynthFixture({
-    extraConfig: { preserveRecentMessages: 1, preserveRecentUserTokens: 32 },
+    extraConfig: { preserveRecentMessages: 1, preserveRecentUserTokens: 32, manualRetainTokens: 0 },
     streamHandler: async function* (_req, _callIndex, signal) {
       markEntered();
       await new Promise((_resolve, reject) => {

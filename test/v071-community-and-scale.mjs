@@ -1000,6 +1000,7 @@ await test('m7-compact-telemetry-receipt-and-diagnostic-json-zero-prose', async 
         archiveEnabled: true,
         auditEnabled: true,
         auditBlockOnLoss: true,
+        manualRetainTokens: 0,
       }).config,
     );
     const sess = makeFakeSession('s-cmd-tel', root, [

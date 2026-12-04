@@ -1067,6 +1067,7 @@ await test('bulk-fold-thresholds-and-intermediate-target-chars', async () => {
       summaryConcurrency: 2,
       summaryInputMaxBytes: 60000,
       cacheMaxCheckpoints: 4,
+      manualRetainTokens: 0,
     },
     streamHandler: async function* (opts) {
       const priorText = JSON.stringify(opts.messages.slice(0, -1));
@@ -1177,6 +1178,7 @@ await test('bulk-fold-thresholds-and-intermediate-target-chars', async () => {
     extraConfig: {
       summaryConcurrency: 2,
       summaryInputMaxBytes: 60000,
+      manualRetainTokens: 0,
     },
     streamHandler: async function* (opts) {
       smallCalls.push(blocksToText(opts.messages.at(-1)?.content));

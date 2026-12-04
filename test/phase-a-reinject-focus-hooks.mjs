@@ -305,7 +305,7 @@ await test('reinject-includes-topk-local-files-skips-agents-secrets-outside-and-
     await writeFile(join(outsideDir, 'leak.txt'), 'OUTSIDE_WORKSPACE_SECRET\n', 'utf8');
 
     // 1a. Enabled (default) re-injects src/billing.js & src/router.js, skips AGENTS/CLAUDE/.env/outside.
-    const f = await createEngineFixture({ cwd: workspace });
+    const f = await createEngineFixture({ cwd: workspace, extraConfig: { manualRetainTokens: 0 } });
     try {
       f.addSystem('System prompt.');
       f.addUser('Keep billing logic in integer cents.');
@@ -342,7 +342,7 @@ await test('reinject-includes-topk-local-files-skips-agents-secrets-outside-and-
     // 1b. Disabled via postCompactReinjectEnabled: false omits <active-workspace-files>.
     const fDisabled = await createEngineFixture({
       cwd: workspace,
-      extraConfig: { postCompactReinjectEnabled: false },
+      extraConfig: { postCompactReinjectEnabled: false, manualRetainTokens: 0 },
     });
     try {
       fDisabled.addSystem('System prompt.');
@@ -361,7 +361,7 @@ await test('reinject-includes-topk-local-files-skips-agents-secrets-outside-and-
     }
 
     // 1c. Remote/non-existent workspace cwd emits no <active-workspace-files>.
-    const fRemote = await createEngineFixture({ cwd: '/remote/nonexistent-phase-a-workspace-xyz' });
+    const fRemote = await createEngineFixture({ cwd: '/remote/nonexistent-phase-a-workspace-xyz', extraConfig: { manualRetainTokens: 0 } });
     try {
       fRemote.addSystem('System prompt.');
       fRemote.addUser('Keep billing logic in integer cents.');
@@ -404,6 +404,7 @@ await test('reinject-shrinks-or-drops-before-disk-liveness-and-archive-on-tight-
         postCompactReinjectMaxFiles: 5,
         postCompactReinjectMaxBytes: 24576,
         postCompactReinjectMaxFileBytes: 6144,
+        manualRetainTokens: 0,
       },
     });
     try {
@@ -445,6 +446,7 @@ await test('reinject-shrinks-or-drops-before-disk-liveness-and-archive-on-tight-
         postCompactReinjectMaxFiles: 5,
         postCompactReinjectMaxBytes: 24576,
         postCompactReinjectMaxFileBytes: 6144,
+        manualRetainTokens: 0,
       },
     });
     try {
@@ -751,6 +753,7 @@ await test('cordis-root-hooks-fire-once-veto-safely-and-isolate-post-compact-fai
       retainRatio: 0.05,
       headroomTokens: 4096,
       failureThreshold: 3,
+      manualRetainTokens: 0,
     },
     meterOverrides: {
       totalTokens: (_s, nodes) => Math.max(25000, nodes.reduce((sum, n) => sum + n.tokens, 0)),

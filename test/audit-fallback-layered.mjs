@@ -719,6 +719,7 @@ await test('2-chain-fallback-target-wins-before-exhaustion-and-zero-retry-never-
       auditExhaustionPolicy: 'block',
       preserveRecentMessages: 1,
       preserveRecentUserTokens: 20,
+      manualRetainTokens: 0,
     },
     streamHandler: () =>
       makeStructuredSummary({
@@ -898,7 +899,7 @@ await test('4-hard-redlines-and-garbage-caps-strictly-block-fallback', async () 
 
   for (const tc of hardGateCases) {
     const f = await createFixture({
-      extraConfig: { summaryRetryCount: 1, ...(tc.extraConfig ?? {}) },
+      extraConfig: { summaryRetryCount: 1, manualRetainTokens: 0, ...(tc.extraConfig ?? {}) },
       streamHandler: tc.summaryFn,
     });
     try {
@@ -928,7 +929,7 @@ await test('4-hard-redlines-and-garbage-caps-strictly-block-fallback', async () 
 
   // 4B) Hard provenance (untrusted-source from system-reminder) NEVER falls back
   const fUntrusted = await createFixture({
-    extraConfig: { summaryRetryCount: 1 },
+    extraConfig: { summaryRetryCount: 1, manualRetainTokens: 0 },
     streamHandler: () =>
       makeStructuredSummary({
         2: 'User approved publishing the package.',
@@ -953,7 +954,7 @@ await test('4-hard-redlines-and-garbage-caps-strictly-block-fallback', async () 
 
   // 4C) > 3 blocking conflicts (MAX_AUDIT_FALLBACK_CONFLICTS = 3) fails closed
   const fManyConflicts = await createFixture({
-    extraConfig: { summaryRetryCount: 1, auditCoverageThreshold: 0.9, preserveRecentMessages: 1, preserveRecentUserTokens: 20 },
+    extraConfig: { summaryRetryCount: 1, auditCoverageThreshold: 0.9, preserveRecentMessages: 1, preserveRecentUserTokens: 20, manualRetainTokens: 0 },
     streamHandler: () =>
       makeStructuredSummary({
         2: 'Follow general operational best practices across systems.',
@@ -1014,7 +1015,7 @@ await test('4-hard-redlines-and-garbage-caps-strictly-block-fallback', async () 
 
   // 4F) Unresolved polarity flip NEVER falls back via <pinned-source-rules> (hard_polarity)
   const fPolarity = await createFixture({
-    extraConfig: { summaryRetryCount: 1, auditCoverageThreshold: 0.9 },
+    extraConfig: { summaryRetryCount: 1, auditCoverageThreshold: 0.9, manualRetainTokens: 0 },
     streamHandler: () =>
       makeStructuredSummary({
         2: 'Delete production logs freely.',

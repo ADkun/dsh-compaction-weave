@@ -713,7 +713,7 @@ await test('native-transaction-zstd-phase-a-reinject-focus-and-cordis-hooks-reop
         new AbortController().signal,
         'cmd-v4-phase-a',
         false,
-        {focusInstruction:'prioritize integer-cents billing'},
+        {focusInstruction:'prioritize integer-cents billing',fullFold:true},
       );
       assert.ok(result?.compactionId);
       assert.equal(f.calls(),1);

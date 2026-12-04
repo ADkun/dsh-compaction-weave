@@ -472,7 +472,7 @@ await test('group2-span-commit-auditEnabled-false-blocks-hard-redlines-allows-so
   // 2a. Polarity reversal blocked even with auditEnabled: false
   {
     const f = await createEngineFixture({
-      extraConfig: { auditEnabled: false, auditBlockOnLoss: false },
+      extraConfig: { auditEnabled: false, auditBlockOnLoss: false, manualRetainTokens: 0 },
       streamHandler: () => makeV2Summary({ 1: manyFlipLines, 3: 'Skip tests.' }),
     });
     try {
@@ -490,7 +490,7 @@ await test('group2-span-commit-auditEnabled-false-blocks-hard-redlines-allows-so
   // 2b. Deterministic hard scalar tampering blocked even with auditEnabled: false
   {
     const f = await createEngineFixture({
-      extraConfig: { auditEnabled: false, auditBlockOnLoss: false },
+      extraConfig: { auditEnabled: false, auditBlockOnLoss: false, manualRetainTokens: 0 },
       streamHandler: () => makeV2Summary({ 1: manyValueLines }),
     });
     try {
