@@ -764,9 +764,9 @@ await test('3-exhaustion-with-corrective-retry-activates-pinned-fallback-diagnos
   try {
     f.addSystem('System prompt baseline.');
     const u1 = f.addUser('Must pin immutable schema v7, never allow force pushes.');
-    f.addAssistant('Acknowledged requirements. ' + 'Detailed benchmark log entry '.repeat(55));
+    f.addAssistant('Acknowledged requirements. ' + 'Detailed benchmark log entry '.repeat(70));
     f.addUser('Proceed with the remaining step and confirm logs.');
-    f.addAssistant('Continuing execution trace. ' + 'Detailed benchmark log entry '.repeat(55));
+    f.addAssistant('Continuing execution trace. ' + 'Detailed benchmark log entry '.repeat(70));
     f.addUser('Next step.');
 
     const res = await f.engine.compactNow(f.agent, new AbortController().signal);
