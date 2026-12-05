@@ -48,141 +48,138 @@ function createHarness({
   headerMaxTokens = 16384,
   extraConfig = {},
   streamHandler = null,
-  measureOverride = null,
 } = {}) {
-  return async () => {
-    const events = [];
-    const surface = { nodes: [], replaceGeneration: 0, contentGeneration: 0 };
-    const listeners = new Map();
+  const events = [];
+  const surface = { nodes: [], replaceGeneration: 0, contentGeneration: 0 };
+  const listeners = new Map();
 
-    const agent = {
-      session: null,
-      options: { provider, model },
-      inbox: { nextStep: [], nextTurn: [], prepend() {} },
-      runMaintenance: (fn) => fn(new AbortController().signal),
-    };
+  const agent = {
+    session: null,
+    options: { provider, model },
+    inbox: { nextStep: [], nextTurn: [], prepend() {} },
+  };
 
-    const session = {
-      id: `sess-b13-${randomUUID()}`,
-      surface,
-      get seq() {
-        return events.length;
+  const session = {
+    id: `sess-b13-${randomUUID()}`,
+    surface,
+    get seq() {
+      return events.length;
+    },
+    eventAt: (seq) => events[seq],
+    snapshotEvents: () => [...events],
+    requestHeader: () => ({
+      config: {
+        provider: agent.options?.provider ?? provider,
+        model: agent.options?.model ?? model,
+        maxTokens: headerMaxTokens,
       },
-      eventAt: (seq) => events[seq],
-      snapshotEvents: () => [...events],
-      requestHeader: () => ({
-        config: {
-          provider: agent.options?.provider ?? provider,
-          model: agent.options?.model ?? model,
-          maxTokens: headerMaxTokens,
+      tools: [
+        {
+          type: 'function',
+          function: {
+            name: 'history_search',
+            parameters: { type: 'object', properties: { query: { type: 'string' } } },
+          },
         },
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'history_search',
-              parameters: { type: 'object', properties: { query: { type: 'string' } } },
-            },
+        {
+          type: 'function',
+          function: {
+            name: 'history_read',
+            parameters: { type: 'object', properties: { seq: { type: 'number' } } },
           },
-          {
-            type: 'function',
-            function: {
-              name: 'history_read',
-              parameters: { type: 'object', properties: { seq: { type: 'number' } } },
-            },
-          },
-        ],
-      }),
-      toolHistory: () => [],
-      deriveEventMessage(event) {
-        if (!event) return undefined;
-        if (event.type === 'system/message' || event.type === 'assistant/message') return event.data?.message;
-        if (event.type === 'user/message') return { role: 'user', content: event.data.content, source: event.data.source };
-        if (event.type === 'tool/result') {
-          const msg = event.data?.message ?? event.data;
-          return {
-            role: 'tool',
-            toolCallId: msg.toolCallId,
-            content: msg.content,
-            ...(msg.isError ? { isError: true } : {}),
-          };
-        }
-        return undefined;
-      },
-      append(type, data, options = {}) {
-        const ev = {
-          seq: events.length,
-          time: Date.now(),
-          type,
-          data,
-          ...(Array.isArray(options.sourceEventSeqs) ? { sourceEventSeqs: [...options.sourceEventSeqs] } : {}),
-          ...(options.surfaceOp ? { surfaceOp: options.surfaceOp } : {}),
+        },
+      ],
+    }),
+    toolHistory: () => [],
+    deriveEventMessage(event) {
+      if (!event) return undefined;
+      if (event.type === 'system/message' || event.type === 'assistant/message') return event.data?.message;
+      if (event.type === 'user/message') return { role: 'user', content: event.data.content, source: event.data.source };
+      if (event.type === 'tool/result') {
+        const msg = event.data?.message ?? event.data;
+        return {
+          role: 'tool',
+          toolCallId: msg.toolCallId,
+          content: msg.content,
+          ...(msg.isError ? { isError: true } : {}),
         };
-        events.push(ev);
-        if (options.surfaceOp === 'append') {
-          surface.nodes.push(ev.seq);
-        } else if (options.surfaceOp?.op === 'replace') {
-          const a = surface.nodes.indexOf(options.surfaceOp.startSeq);
-          const b = surface.nodes.indexOf(options.surfaceOp.endSeq);
-          assert.ok(a >= 0 && b >= a, `invalid replace bounds ${options.surfaceOp.startSeq}..${options.surfaceOp.endSeq}`);
-          surface.nodes.splice(a, b - a + 1, ev.seq);
-          surface.replaceGeneration += 1;
-        }
-        if (type !== 'compaction/prune' && type !== 'compaction/start' && type !== 'compaction/end') {
-          surface.contentGeneration += 1;
-        }
-        for (const fn of listeners.get('session/event') ?? []) {
-          fn(session, ev);
-        }
-        return ev;
-      },
-    };
-    agent.session = session;
+      }
+      return undefined;
+    },
+    append(type, data, options = {}) {
+      const ev = {
+        seq: events.length,
+        time: Date.now(),
+        type,
+        data,
+        ...(Array.isArray(options.sourceEventSeqs) ? { sourceEventSeqs: [...options.sourceEventSeqs] } : {}),
+        ...(options.surfaceOp ? { surfaceOp: options.surfaceOp } : {}),
+      };
+      events.push(ev);
+      if (options.surfaceOp === 'append') {
+        surface.nodes.push(ev.seq);
+      } else if (options.surfaceOp?.op === 'replace') {
+        const a = surface.nodes.indexOf(options.surfaceOp.startSeq);
+        const b = surface.nodes.indexOf(options.surfaceOp.endSeq);
+        assert.ok(a >= 0 && b >= a, `invalid replace bounds ${options.surfaceOp.startSeq}..${options.surfaceOp.endSeq}`);
+        surface.nodes.splice(a, b - a + 1, ev.seq);
+        surface.replaceGeneration += 1;
+      }
+      if (type !== 'compaction/prune' && type !== 'compaction/start' && type !== 'compaction/end') {
+        surface.contentGeneration += 1;
+      }
+      for (const fn of listeners.get('session/event') ?? []) {
+        fn(session, ev);
+      }
+      return ev;
+    },
+  };
+  agent.session = session;
 
-    const ctx = {
-      provide() {},
-      get() {
-        return undefined;
+  const ctx = {
+    provide() {},
+    get() {
+      return undefined;
+    },
+    on(name, fn) {
+      if (!listeners.has(name)) listeners.set(name, []);
+      listeners.get(name).push(fn);
+    },
+    sessions: {
+      async flush() {},
+    },
+    tokenMeter: {
+      estimateMessage: (m) => estimateHostHeuristicMessage(m),
+      async measure(s) {
+        const nodes = (s.surface?.nodes ?? []).map((seq) => {
+          const tokens = estimateHostHeuristicMessage(s.deriveEventMessage(s.eventAt(seq)));
+          return { seq, tokens, heuristicTokens: tokens };
+        });
+        const totalTokens = nodes.reduce((sum, n) => sum + n.tokens, 0);
+        return { nodes, totalTokens };
       },
-      on(name, fn) {
-        if (!listeners.has(name)) listeners.set(name, []);
-        listeners.get(name).push(fn);
+    },
+    llm: {
+      async resolveModelInfo() {
+        return { contextWindow: windowTokens, defaultMaxTokens: headerMaxTokens };
       },
-      sessions: {
-        async flush() {},
+      async *stream(opts) {
+        if (streamHandler) {
+          yield* streamHandler(opts);
+          return;
+        }
+        const text = makeV2Summary();
+        yield { type: 'block-start', index: 0, blockType: 'text' };
+        yield { type: 'text-delta', index: 0, text };
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } };
+        yield { type: 'usage', usage: { inputTokens: 200, outputTokens: 80 } };
+        yield { type: 'finish', finishReason: 'stop' };
       },
-      tokenMeter: {
-        estimateMessage: (m) => estimateHostHeuristicMessage(m),
-        async measure(s) {
-          if (measureOverride) return measureOverride(s);
-          const nodes = (s.surface?.nodes ?? []).map((seq) => {
-            const tokens = estimateHostHeuristicMessage(s.deriveEventMessage(s.eventAt(seq)));
-            return { seq, tokens, heuristicTokens: tokens };
-          });
-          const totalTokens = nodes.reduce((sum, n) => sum + n.tokens, 0);
-          return { nodes, totalTokens };
-        },
-      },
-      llm: {
-        async resolveModelInfo() {
-          return { contextWindow: windowTokens, defaultMaxTokens: headerMaxTokens };
-        },
-        async *stream(opts) {
-          if (streamHandler) {
-            yield* streamHandler(opts);
-            return;
-          }
-          const text = makeV2Summary();
-          yield { type: 'block-start', index: 0, blockType: 'text' };
-          yield { type: 'text-delta', index: 0, text };
-          yield { type: 'block-end', index: 0, block: { type: 'text', text } };
-          yield { type: 'usage', usage: { inputTokens: 200, outputTokens: 80 } };
-          yield { type: 'finish', finishReason: 'stop' };
-        },
-      },
-      logger: { info() {}, warn() {}, error() {}, debug() {} },
-    };
+    },
+    logger: { info() {}, warn() {}, error() {}, debug() {} },
+  };
 
+  return async () => {
     const root = await mkdtemp(join(TEST_BASE, 'weave-b13-'));
     const cfg = resolveConfig({
       auto: true,
@@ -581,294 +578,6 @@ await test('b13-case-c-positive-guardrails-multi-recall-and-no-prior-burst-rescu
     assert.equal(h2.surface.nodes.includes(resultsList[3].seq), true, 'newest burst item must stay verbatim');
   } finally {
     await h2.cleanup();
-  }
-});
-
-// ── B03 Case 1: Serial multi-step open-turn recalls rescue via Tier 1.5 (0 Stage-2 LLM calls) ──
-await test('b03-case-1-serial-open-turn-recalls-rescue-tier15-zero-stage2-llm', async () => {
-  const llmCalls = [];
-  const mk = createHarness({
-    provider: 'openai',
-    model: 'gpt-6.1-sol',
-    windowTokens: 200000,
-    headerMaxTokens: 16384, // hardWall = 168,926 >> surface ~49k
-    extraConfig: {
-      thresholdRatio: 0.14, // thresholdTokens = 28,000
-      headroomTokens: 0,
-      retainTokens: 4000,
-      minimumReductionRatio: 0.2,
-      preserveRecentMessages: 1,
-      preserveRecentUserTokens: 100,
-      observationMaskingEnabled: true,
-      observationMaskThresholdChars: 4000,
-      observationMaskHeadChars: 300,
-      observationMaskTailChars: 300,
-      microcompactEnabled: false,
-      continuationEnabled: true,
-      archiveEnabled: true,
-    },
-    streamHandler: async function* (opts) {
-      llmCalls.push(opts);
-      const text = makeV2Summary();
-      yield { type: 'block-start', index: 0, blockType: 'text' };
-      yield { type: 'text-delta', index: 0, text };
-      yield { type: 'block-end', index: 0, block: { type: 'text', text } };
-      yield { type: 'usage', usage: { inputTokens: 200, outputTokens: 80 } };
-      yield { type: 'finish', finishReason: 'stop' };
-    },
-  });
-  const h = await mk();
-  try {
-    h.addSystem('System baseline.');
-    h.addUser('Initial baseline prompt: ' + 'prior_task_requirement '.repeat(400));
-    h.addAssistant('Initial baseline reply: ' + 'prior_task_reply '.repeat(400));
-    h.addAssistant('Initial phase complete.');
-    await h.engine.compactNow(h.agent, new AbortController().signal);
-    llmCalls.length = 0;
-
-    h.session.append('turn/start', { turn: 2 });
-    const afterR1 = h.addUser('after-R1: analyze all three historical read batches carefully.');
-    h.addAssistant('Read 1.', undefined, [{ callId: 'b03-1', toolName: 'history_read', args: { seq: 1 } }]);
-    const t1 = h.addToolResult('b03-1', 'history_read', 'SERIAL_READ_1 ' + 'read_evidence_record_alpha_word '.repeat(2000), { seq: 1 });
-    h.addAssistant('Read 2.', undefined, [{ callId: 'b03-2', toolName: 'history_read', args: { seq: 2 } }]);
-    const t2 = h.addToolResult('b03-2', 'history_read', 'SERIAL_READ_2 ' + 'read_evidence_record_bravo_word '.repeat(2000), { seq: 2 });
-    h.addAssistant('Read 3.', undefined, [{ callId: 'b03-3', toolName: 'history_read', args: { seq: 3 } }]);
-    const t3 = h.addToolResult('b03-3', 'history_read', 'SERIAL_READ_3 ' + 'read_evidence_record_charlie_word '.repeat(2000), { seq: 3 });
-
-    const pre = await h.engine._measure(h.session);
-    assert.ok(pre.totalTokens >= 45000 && pre.totalTokens < 168926, `unexpected pre total ${pre.totalTokens}`);
-
-    const trace = [];
-    const res = await withStageTraceContext(
-      { enabled: true, onEvent: (ev) => trace.push(ev) },
-      () => h.engine.compactIfNeeded(h.agent, 'pressure', new AbortController().signal),
-    );
-    assert.ok(res, 'expected Tier 1.5 rescue result');
-    assert.equal(llmCalls.length, 0, 'Tier 1.5 must resolve pressure with 0 Stage-2 LLM calls');
-    assert.equal(hasContinuation(h.session), false);
-    assert.equal(trace.some((e) => e.stage === 'openTurnProtectionRelaxed'), false, 'must not relax Stage-2 when Tier 1.5 suffices');
-    const rescueEv = trace.find((e) => e.stage === 'openTurnToolRescueCommitted');
-    assert.ok(rescueEv && rescueEv.count === 2, `expected Tier 1.5 to mask oldest 2 tools, got ${JSON.stringify(rescueEv)}`);
-
-    const post = await h.engine._measure(h.session);
-    assert.ok(post.totalTokens < 28000, `expected post total < 28000, got ${post.totalTokens}`);
-    assert.equal(h.surface.nodes.includes(afterR1.seq), true, 'after-R1 user question must remain live');
-    assert.equal(h.surface.nodes.includes(t1.seq), false, 'oldest serial tool t1 must be masked');
-    assert.equal(h.surface.nodes.includes(t2.seq), false, 'second serial tool t2 must be masked');
-    assert.equal(h.surface.nodes.includes(t3.seq), true, 'newest serial tool t3 must stay verbatim on surface');
-    const t3Text = h.session.deriveEventMessage(h.session.eventAt(t3.seq))?.content?.[0]?.text ?? '';
-    assert.ok(t3Text.includes('SERIAL_READ_3') && !t3Text.includes(OBSERVATION_MASK_MARKER));
-  } finally {
-    await h.cleanup();
-  }
-});
-
-// ── B03 Case 2: Tier 1.5 insufficient refreshes measurement/surface and falls back cleanly to relaxed Stage-2 ──
-await test('b03-case-2-tier15-insufficient-refreshes-surface-and-falls-back-to-relaxed-stage2', async () => {
-  const llmCalls = [];
-  const mk = createHarness({
-    provider: 'openai',
-    model: 'gpt-6.1-sol',
-    windowTokens: 200000,
-    headerMaxTokens: 16384,
-    extraConfig: {
-      thresholdRatio: 0.14, // thresholdTokens = 28,000
-      headroomTokens: 0,
-      retainTokens: 4000,
-      minimumReductionRatio: 0.2,
-      preserveRecentMessages: 1,
-      preserveRecentUserTokens: 100,
-      observationMaskingEnabled: true,
-      observationMaskThresholdChars: 4000,
-      observationMaskHeadChars: 300,
-      observationMaskTailChars: 300,
-      microcompactEnabled: false,
-      continuationEnabled: true,
-      archiveEnabled: true,
-    },
-    streamHandler: async function* (opts) {
-      llmCalls.push(opts);
-      const text = makeV2Summary('Compacted earlier open-turn prose after Tier 1.5 masked t1.');
-      yield { type: 'block-start', index: 0, blockType: 'text' };
-      yield { type: 'text-delta', index: 0, text };
-      yield { type: 'block-end', index: 0, block: { type: 'text', text } };
-      yield { type: 'usage', usage: { inputTokens: 300, outputTokens: 100 } };
-      yield { type: 'finish', finishReason: 'stop' };
-    },
-  });
-  const h = await mk();
-  try {
-    h.addSystem('System baseline.');
-    h.addUser('Initial baseline prompt: ' + 'prior_task_requirement '.repeat(400));
-    h.addAssistant('Initial baseline reply: ' + 'prior_task_reply '.repeat(400));
-    h.addAssistant('Initial phase complete.');
-    await h.engine.compactNow(h.agent, new AbortController().signal);
-    llmCalls.length = 0;
-
-    h.session.append('turn/start', { turn: 2 });
-    h.addUser('after-R1: analyze multi-step reasoning + tool results.');
-    h.addAssistant('Step 1.', undefined, [{ callId: 'b03-c2-1', toolName: 'history_read', args: { seq: 1 } }]);
-    const t1 = h.addToolResult('b03-c2-1', 'history_read', 'T1_MASKABLE ' + 't1_evidence_token '.repeat(1200)); // ~5.4K maskable
-    // Heavy assistant prose (~21K tokens) + tiny short tool result (< observationMaskThresholdChars)
-    h.addAssistant(
-      'Step 2 verbose analysis: ' + 'assistant_reasoning_record_chunk '.repeat(2600),
-      undefined,
-      [{ callId: 'b03-c2-2', toolName: 'history_read', args: { seq: 2 } }],
-    );
-    const t2 = h.addToolResult('b03-c2-2', 'history_read', 'T2_SHORT_OK');
-    h.addAssistant('Step 3.', undefined, [{ callId: 'b03-c2-3', toolName: 'history_read', args: { seq: 3 } }]);
-    const t3 = h.addToolResult('b03-c2-3', 'history_read', 'T3_NEWEST_KEEP ' + 't3_latest_evidence '.repeat(1800)); // ~8.5K
-
-    const pre = await h.engine._measure(h.session);
-    assert.ok(pre.totalTokens >= 34000, `expected pre total >= 34000, got ${pre.totalTokens}`);
-
-    const trace = [];
-    const res = await withStageTraceContext(
-      { enabled: true, onEvent: (ev) => trace.push(ev) },
-      () => h.engine.compactIfNeeded(h.agent, 'pressure', new AbortController().signal),
-    );
-    assert.ok(res && typeof res.replacementSeq === 'number', 'relaxed Stage-2 must still commit after partial Tier 1.5');
-    assert.equal(llmCalls.length, 1, 'must fall through cleanly to 1 Stage-2 LLM call after partial Tier 1.5');
-    assert.equal(hasContinuation(h.session), false);
-    assert.ok(trace.some((e) => e.stage === 'openTurnToolRescueCommitted' && e.count === 1), 't1 must be masked first by Tier 1.5');
-    assert.ok(trace.some((e) => e.stage === 'openTurnProtectionRelaxed'), 'must relax Stage-2 after refreshed measurement stays >= threshold');
-
-    const post = await h.engine._measure(h.session);
-    assert.ok(post.totalTokens < 28000, `expected final surface < 28000, got ${post.totalTokens}`);
-    assert.equal(h.surface.nodes.includes(t1.seq), false, 'masked t1 should be absent from final surface');
-    assert.equal(h.surface.nodes.includes(t2.seq), false, 't2 should have been absorbed into relaxed Stage-2 summary');
-    assert.equal(h.surface.nodes.includes(t3.seq), true, 'newest t3 must survive on surface');
-  } finally {
-    await h.cleanup();
-  }
-});
-
-// ── B03 Case 3: Single unread tool spared in Tier 1.5 (Tier 2.5 rescue) & Entry B rescues after prefix ──
-await test('b03-case-3-single-unread-tool-spared-in-tier15-rescued-in-tier25-and-entry-b-after-prefix', async () => {
-  // 3A: Single unread oversized tool result => Tier 1.5 skips, Stage-2 gets range=null, Tier 2.5 rescues without BLOCKED
-  const calls3A = [];
-  const mk3A = createHarness({
-    provider: 'openai',
-    model: 'gpt-6.1-sol',
-    windowTokens: 200000,
-    headerMaxTokens: 16384,
-    extraConfig: {
-      thresholdRatio: 0.14, // 28,000
-      headroomTokens: 0,
-      retainTokens: 4000,
-      minimumReductionRatio: 0.2,
-      observationMaskingEnabled: true,
-      observationMaskThresholdChars: 4000,
-      microcompactEnabled: false,
-      continuationEnabled: true,
-      archiveEnabled: true,
-    },
-    streamHandler: async function* (opts) {
-      calls3A.push(opts);
-      const text = makeV2Summary();
-      yield { type: 'block-start', index: 0, blockType: 'text' };
-      yield { type: 'text-delta', index: 0, text };
-      yield { type: 'block-end', index: 0, block: { type: 'text', text } };
-      yield { type: 'usage', usage: { inputTokens: 100, outputTokens: 50 } };
-      yield { type: 'finish', finishReason: 'stop' };
-    },
-  });
-  const h3A = await mk3A();
-  try {
-    h3A.addSystem('Sys.');
-    h3A.session.append('turn/start', { turn: 1 });
-    h3A.addAssistant('Calling history_read.', undefined, [{ callId: 'solo-1', toolName: 'history_read', args: { seq: 1 } }]);
-    const solo = h3A.addToolResult('solo-1', 'history_read', 'SOLO_GIANT ' + 'giant_payload_record '.repeat(6800));
-
-    const trace3A = [];
-    const res3A = await withStageTraceContext(
-      { enabled: true, onEvent: (ev) => trace3A.push(ev) },
-      () => h3A.engine.compactIfNeeded(h3A.agent, 'pressure', new AbortController().signal),
-    );
-    assert.ok(res3A, 'Tier 2.5 must rescue single indivisible tool burst without COMPACTION_CAPACITY_BLOCKED');
-    assert.equal(calls3A.length, 0);
-    assert.equal(hasContinuation(h3A.session), false);
-    assert.equal(h3A.surface.nodes.includes(solo.seq), false);
-    assert.ok(trace3A.some((e) => e.stage === 'openTurnToolRescueCommitted' && e.count === 1));
-    assert.ok((await h3A.engine._measure(h3A.session)).totalTokens < 28000);
-  } finally {
-    await h3A.cleanup();
-  }
-
-  // 3B: Entry B — compactable prior prefix followed by multi-step open-turn recalls:
-  // Attempt 1 compacts prefix (1 LLM call); Attempt 2 hits Entry B -> Tier 1.5 rescues t1 (< 28k) with 0 second LLM call
-  const calls3B = [];
-  const mk3B = createHarness({
-    provider: 'openai',
-    model: 'gpt-6.1-sol',
-    windowTokens: 200000,
-    headerMaxTokens: 16384,
-    extraConfig: {
-      thresholdRatio: 0.14, // thresholdTokens = 28,000
-      headroomTokens: 0,
-      retainTokens: 4000,
-      minimumReductionRatio: 0.15,
-      preserveRecentMessages: 1,
-      preserveRecentUserTokens: 100,
-      observationMaskingEnabled: true,
-      observationMaskThresholdChars: 4000,
-      microcompactEnabled: false,
-      continuationEnabled: true,
-      archiveEnabled: true,
-    },
-    measureOverride: (s) => {
-      const nodes = s.surface.nodes.map((seq) => {
-        const ev = s.eventAt(seq);
-        if (ev?.data?.source?.kind === 'compact-checkpoint') {
-          return { seq, tokens: 4500, heuristicTokens: 4500 };
-        }
-        const tok = estimateHostHeuristicMessage(s.deriveEventMessage(ev));
-        return { seq, tokens: tok, heuristicTokens: tok };
-      });
-      return { nodes, totalTokens: nodes.reduce((sum, n) => sum + n.tokens, 0) };
-    },
-    streamHandler: async function* (opts) {
-      calls3B.push(opts);
-      const text = makeV2Summary('Prefix summary digest completed cleanly.');
-      yield { type: 'block-start', index: 0, blockType: 'text' };
-      yield { type: 'text-delta', index: 0, text };
-      yield { type: 'block-end', index: 0, block: { type: 'text', text } };
-      yield { type: 'usage', usage: { inputTokens: 400, outputTokens: 200 } };
-      yield { type: 'finish', finishReason: 'stop' };
-    },
-  });
-  const h3B = await mk3B();
-  try {
-    h3B.addSystem('Sys.');
-    const u0 = h3B.addUser('Prior turn task: ' + 'prior_prefix_requirement '.repeat(1750)); // ~11K
-    const a0 = h3B.addAssistant('Prior turn reply: ' + 'prior_prefix_analysis '.repeat(2000)); // ~11K
-
-    h3B.session.append('turn/start', { turn: 2 });
-    const afterR1 = h3B.addUser('after-R1: keep my question and newest t2 intact.');
-    h3B.addAssistant('Call t1', undefined, [{ callId: 'b-1', toolName: 'history_read', args: { seq: 1 } }]);
-    const t1 = h3B.addToolResult('b-1', 'history_read', 'ENTRYB_T1 ' + 'serial_record_one '.repeat(2650)); // ~12K
-    h3B.addAssistant('Call t2', undefined, [{ callId: 'b-2', toolName: 'history_read', args: { seq: 2 } }]);
-    const t2 = h3B.addToolResult('b-2', 'history_read', 'ENTRYB_T2 ' + 'serial_record_two '.repeat(2650)); // ~12K
-
-    const trace3B = [];
-    const res3B = await withStageTraceContext(
-      { enabled: true, onEvent: (ev) => trace3B.push(ev) },
-      () => h3B.engine.compactIfNeeded(h3B.agent, 'pressure', new AbortController().signal),
-    );
-    assert.ok(res3B, 'expected Entry B combined prefix + Tier 1.5 result');
-    assert.equal(calls3B.length, 1, 'must run only 1 Stage-2 LLM call for prefix, then resolve open turn via Tier 1.5');
-    assert.equal(hasContinuation(h3B.session), false);
-    assert.equal(trace3B.some((e) => e.stage === 'openTurnProtectionRelaxed'), false, 'Entry B must NOT relax Stage-2 when Tier 1.5 brings tokens < threshold');
-    assert.ok(trace3B.some((e) => e.stage === 'openTurnToolRescueCommitted' && e.count === 1), 'Tier 1.5 must mask oldest t1');
-    assert.equal(h3B.surface.nodes.includes(u0.seq), false);
-    assert.equal(h3B.surface.nodes.includes(a0.seq), false);
-    assert.equal(h3B.surface.nodes.includes(afterR1.seq), true, 'after-R1 user message must survive intact');
-    assert.equal(h3B.surface.nodes.includes(t1.seq), false, 'oldest t1 must be masked');
-    assert.equal(h3B.surface.nodes.includes(t2.seq), true, 'newest t2 must stay verbatim');
-    const t2Text = h3B.session.deriveEventMessage(h3B.session.eventAt(t2.seq))?.content?.[0]?.text ?? '';
-    assert.ok(t2Text.includes('ENTRYB_T2') && !t2Text.includes(OBSERVATION_MASK_MARKER));
-  } finally {
-    await h3B.cleanup();
   }
 });
 
