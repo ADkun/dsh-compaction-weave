@@ -19,6 +19,8 @@ npm run pack:release
 
 `npm run check` validates syntax, JSON, package exports, documentation links, versioned installation examples, sensitive-content patterns in release sources, **SHA-256 parity between `lib/bundle-*.mjs` and `lib/*.js` sources**, and the **0-cycle ESM DAG** across all non-client `lib/` modules (`93` modules).
 
+> External accounting or audit plugins reading session transcripts should subscribe to `surface` replacement updates (`surfaceOp: replace`) rather than assuming append-only JSONL parity; see [Architecture](architecture.md#entry-points--single-file-self-contained-artifacts).
+
 ## Host integration
 
 Set `DSH_TEST_NODE_MODULES` to the runtime's `node_modules` directory:

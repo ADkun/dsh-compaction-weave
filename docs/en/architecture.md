@@ -65,6 +65,8 @@ To eliminate in-place HMR upgrade collisions inside DSH's Plugin Manager, `scrip
 
 `index.js` bridges the host RPC endpoint (with `webserver/index-inject` process-level `x-weave-rpc-token`, `timingSafeEqual`, `hostPeer` admission, same-origin validation, and non-owner `403` enforcement) and `hookBus`; `client.js` (single-file browser bundle with zero imports and zero `setInterval`) renders the declarative Settings page (`settings-schema.js` SSOT, 3 hot-savable experience presets, plus the `engineActive` takeover banner rendered on both the Settings page and the conversation composer Dock) and the composer-dock live progress card plus `ReactDOM.createPortal` migration/takeover confirmation modals.
 
+> **Third-party accounting / audit plugin contract (`surfaceOp: replace` vs append-only JSONL)**: Every Weave compaction updates the visible conversation view through DSH `surfaceOp: replace` while leaving the underlying JSONL log strictly append-only. External accounting or auditing plugins must subscribe to `surface` replacement events (or read the active `surface` snapshot) instead of assuming incremental 1:1 raw JSONL line appends.
+
 The `lib/` runtime comprises `94` `lib/**/*.js` source files (**`93` non-client ESM modules enforced at 0 cycles** by `scripts/check.mjs`) compiled into `2` self-contained single-file entry bundles (`bundle-index.mjs`, `bundle-engine.mjs`):
 
 | Module | Responsibility |
@@ -83,4 +85,4 @@ The `lib/` runtime comprises `94` `lib/**/*.js` source files (**`93` non-client 
 | `transaction*.js`, `journal.js`, `state.js`, `session-backup.js`, `bili-conflict.js` | Transactions, worker-safe locks, full backups, and `billion-context` migration |
 | `failure-diagnostics.js`, `audit-reject.js`, `audit-fallback.js`, `reconstruct.js` | Redacted diagnostics, `missing-window` / `sourceKind` surfacing, instant pinned fallback, and deterministic line repair |
 | `settings-schema.js`, `summary-config.js`, `client.js` | Settings SSOT, hot storage, and localized UI |
-| `test/` | Offline regression suites (`129`; legacy prose regex specs archived in `test/archived-regex/`) and DSH host integration suites (`9`) |
+| `test/` | Offline regression suites (`130`; legacy prose regex specs archived in `test/archived-regex/`) and DSH host integration suites (`9`) |

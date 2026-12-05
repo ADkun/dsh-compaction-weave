@@ -61,7 +61,22 @@ Supports **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`** (verified across multiple 
 
 ### Desktop
 
-- **Install from npm / plugin market (recommended for automatic updates)**: install `dsh-compaction-weave` via `dsh-market` (or enter package name `dsh-compaction-weave` under **Plugins → Add plugin**) to track the npm `latest` release channel.
+- **Install from npm / plugin market (recommended for automatic updates)**: install `dsh-compaction-weave` via `dsh-market` (or enter pinned `dsh-compaction-weave@0.8.1` under **Plugins → Add plugin**) to track the release channel.
+- **Manual offline `.tgz` install / upgrade**:
+  1. Download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.1.tgz` from [Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest).
+  2. When upgrading, uninstall the old Weave version on the **Plugins** page first (your archives and settings in the isolated plugin storage stay intact); skip this on a fresh install.
+  3. Open **Plugins → Add plugin**, enter the absolute path to the archive (for example `C:/Downloads/dsh-compaction-weave-0.8.1.tgz`), install, and enable.
+  4. **Restart DSH**, and confirm the plugin version shows `0.8.1` on the plugin details page.
+
+> **Important version-pinning notice (`minimumReleaseAge=1440` silent downgrade risk)**: DSH's built-in `pnpm` enforces a default 24-hour release cooldown (`minimumReleaseAge=1440`). Within 24 hours of a new release, running an unpinned install or update can silently resolve to an older version (e.g., installing `0.8.0` instead of `0.8.1`). Always pin the version explicitly (`dsh-compaction-weave@0.8.1`) and verify the installed version in Plugin Details after restarting DSH.
+
+### Command line
+
+Stop the target profile, then install or upgrade from npm with an explicit version pin (prevents silent fallback under `minimumReleaseAge=1440` and skips `allowBuilds`):
+
+```bash
+dsh plugin --profile web add dsh-compaction-weave@0.8.1
+```
 - **Manual `.tgz` install / upgrade**:
   1. Download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.1.tgz` from [Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest).
   2. When upgrading, uninstall the existing Weave package on the **Plugins** page first while keeping archives and settings in the independent storage directory. Skip this step for a fresh installation.
@@ -125,7 +140,7 @@ Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at
 
 ## Tests and verification
 
-`v0.8.1` (release baseline `b469113`) passes all static topology checks (`93` non-client ESM modules, `0`-cycle DAG) and **129 offline unit suites (`1,759` checks) + 9 DSH host integration suites (`1,894` total passing checks)**, and completes paired `--strict-window` (`high`) evaluation via [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) (MIT; independently open-sourced and maintained by the same author [`NightFrost42`](https://github.com/NightFrost42), spun out from this repo's early `benchmarks/` scaffold) across **`full` small-window (15 suites / all 7 arms)** and **`long-100k` 100K long-horizon (12 suites / 70 concatenated chains / all 8 arms including `billion-context`)** with all `390 + 352` pre-report paired self-checks passing:
+`v0.8.1` (control-flow-equivalent baseline `b469113`) passes all static topology checks (`93` non-client ESM modules, `0`-cycle DAG) and **130 offline unit suites (`1,764` checks) + 9 DSH host integration suites (`1,899` total passing checks)**, and completes paired `--strict-window` (`high`) evaluation via [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) (MIT; independently open-sourced and maintained by the same author [`NightFrost42`](https://github.com/NightFrost42), spun out from this repo's early `benchmarks/` scaffold) across **`full` small-window (15 suites / all 7 arms)** and **`long-100k` 100K long-horizon (12 suites / 70 concatenated chains / all 8 arms including `billion-context`)** with all `390 + 352` pre-report paired self-checks passing:
 
 > **Benchmark Provenance & Fair-Evaluation / Zero-Tuning Guarantee (Author's Pledge · Independent Testing Welcome)**:
 > - **Harness & dataset provenance**: The evaluation harness ([**`https://github.com/NightFrost42/agent-compaction-bench`**](https://github.com/NightFrost42/agent-compaction-bench), MIT) is maintained separately by `NightFrost42` as a model-agnostic, subprocess-isolated suite. It fetches 13 external public benchmarks verbatim at runtime from official HuggingFace / GitHub sources (`LongMemEval`, `Complex-IF`, `Compact-Bench`, `Terminal-Bench`, `SWE-bench Verified`, `Multi-SWE-bench`, `SWE-bench Pro`, `AppWorld`, `tau2-bench`, `LoCoMo`, `Ornn8`, `OpenAI MRCR`, `MemoryAgentBench`) alongside 2 built-in synthetic calibrators (`P0`, `B04`); `B02` (`Complex-IF`) adds long audit-log padding + format checks and is excluded from the `Official-Only` column below. See [Testing](docs/en/testing.md#open-reproducible-benchmark-harness--upstream-dataset-provenance-agent-compaction-bench) for full upstream URLs, licenses, and reproduction commands.

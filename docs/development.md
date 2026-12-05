@@ -23,6 +23,8 @@ npm run pack:release
 
 `npm run check` 检查 JavaScript 语法、JSON、包入口、文档链接、发布版本、发布文件中的敏感信息模式、`lib/bundle-*.mjs` 与源码的 **SHA-256 一致性**，以及非客户端 `lib/` ESM 模块拓扑的 **`0` 环 DAG 门禁**（当前覆盖 `93` 个非客户端模块）。
 
+> 若需接入只读历史或计费统计插件，请留意 `surfaceOp: replace` 与原始只追加 JSONL 的差异，详见 [架构说明](architecture.md#插件入口与单文件自包含产物)。
+
 ### 宿主集成测试
 
 把 `DSH_TEST_NODE_MODULES` 指向 DSH 安装目录中的 `node_modules`：

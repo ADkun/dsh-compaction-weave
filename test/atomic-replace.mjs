@@ -1,14 +1,17 @@
 import fs from 'node:fs';import {syncBuiltinESMExports} from 'node:module';import {tmpdir} from 'node:os';import {join} from 'node:path';import {SessionStateStore} from '../lib/state.js';import assert from 'node:assert/strict';import {atomicReplace,atomicReplaceSync} from '../lib/atomic-replace.js';
 const rows=[];async function test(name,fn){try{await fn();rows.push({name,pass:true});}catch(e){rows.push({name,pass:false,error:e.message});}}
 for(const asyncMode of [false,true])for(const code of ['EPERM','EACCES','EBUSY'])await test((asyncMode?'async':'sync')+'-retries-'+code+'-without-deleting-target',async()=>{
- let calls=0;const waits=[],error=Object.assign(new Error(code),{code}),options={platform:'win32',wait:n=>waits.push(n),replace:(from,to)=>{assert.equal(from,'staged');assert.equal(to,'live');if(++calls<3)throw error;return 'renamed';}};
+ let calls=0;const waits=[],error=Object.assign(new Error(code),{code}),options={platform:'win32',jitterRatio:0,wait:n=>waits.push(n),replace:(from,to)=>{assert.equal(from,'staged');assert.equal(to,'live');if(++calls<3)throw error;return 'renamed';}};
  const r=await (asyncMode?atomicReplace:atomicReplaceSync)('staged','live',options);assert.equal(r,'renamed');assert.equal(calls,3);assert.deepEqual(waits,[10,20]);
 });
 for(const code of ['ENOSPC','ENOENT','EIO','EEXIST','STATE_LOCKED'])await test('real-error-'+code+'-not-retried',()=>{
- let calls=0;const error=Object.assign(new Error(code),{code});assert.throws(()=>atomicReplaceSync('a','b',{platform:'win32',replace:()=>{calls++;throw error;},wait:()=>assert.fail()}),e=>e===error);assert.equal(calls,1);
+ let calls=0;const error=Object.assign(new Error(code),{code});assert.throws(()=>atomicReplaceSync('a','b',{platform:'win32',jitterRatio:0,replace:()=>{calls++;throw error;},wait:()=>assert.fail()}),e=>e===error);assert.equal(calls,1);
 });
 await test('persistent-permission-error-is-bounded-and-preserves-original-error',async()=>{
- const error=Object.assign(new Error('permanent'),{code:'EPERM'}),waits=[];let calls=0;await assert.rejects(atomicReplace('a','b',{platform:'win32',replace:async()=>{calls++;throw error;},wait:n=>waits.push(n)}),e=>e===error);assert.equal(calls,5);assert.equal(waits.reduce((a,b)=>a+b),150);
+ const error=Object.assign(new Error('permanent'),{code:'EPERM'}),waits=[];let calls=0;await assert.rejects(atomicReplace('a','b',{platform:'win32',jitterRatio:0,storageTarget:'state/test-session.json',replace:async()=>{calls++;throw error;},wait:n=>waits.push(n)}),e=>e===error);assert.equal(calls,8);assert.equal(waits.reduce((a,b)=>a+b),1130);assert.equal(error.storageTarget,'state/test-session.json');
+});
+await test('sync-backoff-capped-and-relative-storageTarget-sanitized',()=>{
+ const errorSync=Object.assign(new Error('busy'),{code:'EBUSY'}),waits=[];let calls=0;assert.throws(()=>atomicReplaceSync('a','b',{platform:'win32',jitterRatio:0.5,random:()=>1,storageTarget:'C:\\Users\\alice\\state\\bad.json',replace:()=>{calls++;throw errorSync;},wait:n=>waits.push(n)}),e=>e===errorSync);assert.equal(calls,6);const totalWait=waits.reduce((a,b)=>a+b,0);assert.ok(totalWait>0&&totalWait<=500,`sync wait must stay <= 500ms, got ${totalWait}`);assert.equal(errorSync.storageTarget,undefined);
 });
 await test('non-windows-permission-error-is-not-masked',()=>{
  const error=Object.assign(new Error('denied'),{code:'EACCES'});assert.throws(()=>atomicReplaceSync('a','b',{platform:'linux',replace:()=>{throw error;},wait:()=>assert.fail()}),e=>e===error);

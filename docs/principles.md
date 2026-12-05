@@ -52,7 +52,7 @@ DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘�
 
 - **`queued` 仅表示申请已入队，需以安全步骤后的最终结果为准**：模型调用 `context_compact` 获得 `queued` 时，当前工具批次尚未结束，压缩还未发生。进入下一个安全步骤消费该申请时，若插件已停止则返回 `blocked`；若期间出现新用户输入、会话繁忙、总上下文未达 `proactiveMinTokens`（默认 `8192`）、新增量未达 `proactiveMinGrowthTokens`（默认 `4096`）或无足够可压缩选区，则返回 `skipped`；若轮次已变化可返回 `cancelled`（若执行中触发 `AbortSignal` 则直接中止抛出，未必写入取消回执）。实际进入压缩后，按提交结果与中途报错返回 `compacted`（完成提交）、`partial`（部分提交后中断）或 `failed`（未提交即因校验、保护或请求错误终止）；失败类回执（`weave-compaction-status`）采用静态分类错误码白名单，绝不把宿主机路径、诊断正文或凭据透出到模型可见表面。
 - **闲置触发不依赖外部计时器或服务商缓存声明**：插件通过会话日志里的持久化时间戳判断实际闲置时长（未知时间、系统启动事件或活跃工具循环中途都不触发）；若设置页面选择了 `30 分钟`，它仅作为插件何时发起整理的操作门限，不保证或修改上游模型服务商的真实缓存有效期。
-- **统一使用 `/compact` 命令**：无论是手动触发压缩、传入单次聚焦指令（`/compact <focus>`）、跳过留尾全量折叠（`/compact --all`）、中断后恢复（`/compact resume`）、重置熔断器（`/compact reset`）还是兼容转换旧会话（`/compact migrate`），均统一通过 `/compact` 入口控制。
+- **统一使用 `/compact` 命令**：无论是手动触发压缩、传入单次聚焦指令（`/compact <focus>`）、跳过留尾全量折叠（`/compact --all`）、中断后恢复（`/compact resume`）、重置熔断器（`/compact reset`）还是兼容转换旧会话（`/compact migrate`），均统一通过 `/compact` 入口控制。**注意：轮次间隙执行的手动 `/compact` 直接进入 Stage-2 归档折叠**——受 DSH V4 宿主写权限约束（`requireTurn`），未绑定活动 turn 时的清理无法安全改写前序原始工具结果或做原地微压缩，因此会跳过 Stage-1 微压缩直接生成 Stage-2 结构化摘要。
 
 ### 2.2 自动触发阈值与 20% 缩减目标公式
 
@@ -86,7 +86,7 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 
 插件在主会话与摘要请求两个环节采用不同的计量方式，并尽可能复用已有提示词缓存：
 
-- **主会话上下文计量与单向 BPE 漂移校准**：优先读取宿主估算或按历史请求 `usage`（对包含式 `cacheReadTokens` 去重防双算）分摊单条消息成本，并由 `routing-budget.js` 做单向有界 BPE 漂移校准；缺失时回退到启发式文本估算 `approxTokens`。
+- **主会话上下文计量与单向 BPE 漂移校准**：优先读取宿主估算或按历史请求 `usage`（对包含式 `cacheReadTokens` 去重防双算）分摊单条消息成本，并由 `routing-budget.js` 做单向有界 BPE 漂移校准；缺失时回退到启发式文本估算 `approxTokens`（约 4 chars/token，仅作下界安全近似，真实 BPE 差异由单向漂移校准收敛至实测输入水平）。同时注意 `reference` 渠道边界（`<untrusted_reference>` 等参考上下文与紧邻真实用户指令之间的分隔）：被标注为参考/注入来源的消息受通道隔离约束，不会与真实用户裁决混同提升为永久要求。
 - **常驻工具定义开销**：启用历史工具和主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个定义的序列化 JSON 合计 **2,696 字符 / 674 DSH tokens**；BPE 数量随分词器而异。配置入口为 **设置 → 上下文压缩（Weave）**，或插件详情页。
 - **同模型路由原样前缀复用（`preservePrefixCache`）**：在常规压缩的**首次尝试**（非闲置模式、非后台分页模式）中，如果解析出的主摘要目标（`provider/model`）与当前会话**已持久化的模型路由**完全一致，且把“系统消息 + 保留前缀 + 待压缩区间”原样一字节不改地发送也装得进预算上限（包含宿主按节点计价的图片/音频等多模态开销），Weave 就会保持前缀原封不动，仅在请求末尾追加渠道标记与“只总结增量区间、不要复述前缀”的说明。这样摘要请求有更大机会直接命中服务商侧已经算好的 KV 缓存，避免把长前缀重算一遍。
 - **摘要请求容量规划与降级回退**：跨模型摘要、原文装不下上限或开启外部投影重选时，系统会把大段技能目录、运行上下文和文件/网页读取输出折算为简短坐标提示，并采用**双轨同量纲预算**同时约束 Token 与 UTF-8 字节体积：Token 轨对完整摘要请求做保守分语种估算（CJK 按 `summaryCjkTokensPerChar` 默认 `0.75` tok/字、ASCII 按 `0.25` tok/字符、其余非 ASCII 按 `0.5` tok/字符，另加结构头开销；实际计费与硬上限以目标模型分词器为准，需要兼容较碎 CJK 分词器时可在设置中调至 `1.0`），UTF-8 字节轨独立校验序列化总字节数。设摘要窗口为 $\text{summaryWindow}$、摘要输出上限为 $\text{output}$、安全余量为 $\text{margin} = \min(\text{headroomTokens},\ \lfloor \text{summaryWindow} / 4 \rfloor)$，在默认输入比例 `0.85` 与默认单次字节上限 `2097152`（2 MiB，两者均为可配置参数的默认值）下，先对可用窗口做非负收敛，再分别计算 Token 上限与字节上限：
