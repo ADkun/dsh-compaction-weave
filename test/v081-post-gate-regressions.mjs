@@ -800,15 +800,15 @@ await test('fix1-open-turn-indivisible-parallel-tool-burst-rescued-oldest-first-
   }
 });
 
-// ── Test 8 (Fix 2): Tight-window threshold <= 16k clamps infeasible localBudget up to minFeasibleLocalBudget ──
-await test('fix2-tight-window-8k-threshold-clamps-infeasible-local-budget-to-min-feasible-floor', async () => {
+// ── Test 8 (Fix 2 reverted guardrail): Tight-window threshold <= 16k omits infeasible localBudget instead of forcing hard clamp ──
+await test('fix2-revert-tight-window-8k-omits-infeasible-local-budget-to-avoid-b12-deferrals', async () => {
   const seqTokens = new Map();
   const mk = createHarness({
     windowTokens: 16000,
     headerMaxTokens: 2048, // messageBudgetTokens = 13,952
     extraConfig: {
       maxTokens: 2048,
-      thresholdRatio: 0.5, // thresholdTokens = 8,000 (<= 16,000)
+      thresholdRatio: 0.5, // thresholdTokens = 8,000
       headroomTokens: 0,
       retainTokens: 4500,
       minimumReductionRatio: 0.33, // reductionTarget = floor(9,400 * 0.67) = 6,298 => localBudget = 898 < minFeasible (1200)
@@ -838,9 +838,9 @@ await test('fix2-tight-window-8k-threshold-clamps-infeasible-local-budget-to-min
     const aOpen = h.addAssistant('Open turn call.', undefined, [{ callId: 'c-tight', toolName: 'history_read', args: { seq: 1 } }]);
     const tOpen = h.addToolResult('c-tight', 'Open turn result.');
 
-    // Total = 9,400 (< 9,488 messageBudget, >= 8,000 threshold), spanTokens = 4,000, unreplaced = 5,400.
+    // Total = 9,400 (< 13,952 messageBudget, >= 8,000 threshold), spanTokens = 4,000, unreplaced = 5,400.
     // Raw localBudget = 6,298 - 5,400 = 898 (< 1,200 minFeasibleLocalBudget).
-    // Tight-window clamp forces localCheckpointBudgetTokens = 1200 (>= 1200 and < spanTokens 4000).
+    // Tight-window path must omit infeasible localCheckpointBudgetTokens rather than forcing a 1200 clamp.
     seqTokens.set(sys.seq, 100);
     seqTokens.set(u1.seq, 2000);
     seqTokens.set(a1.seq, 2000);
@@ -850,15 +850,14 @@ await test('fix2-tight-window-8k-threshold-clamps-infeasible-local-budget-to-min
 
     const res = await h.engine.compactIfNeeded(h.agent, 'pressure', new AbortController().signal);
     assert.ok(res && typeof res.replacementSeq === 'number', 'tight-window compaction must commit cleanly');
-    assert.equal(h.llmCalls.length, 1, 'must succeed in 1 summary LLM call without SUMMARY_NOT_SMALLER or CONTINUATION_TOO_LARGE');
+    assert.equal(h.llmCalls.length, 1, 'must succeed in 1 summary LLM call without SUMMARY_NOT_SMALLER deferrals');
     assert.equal(hasContinuation(h.session), false);
 
     const promptText = JSON.stringify(h.llmCalls[0].messages);
-    const match = /within roughly (\d+) tokens/i.exec(promptText);
-    assert.ok(match, `expected clamped local checkpoint budget prompt, got: ${promptText.slice(-300)}`);
-    const emittedBudget = Number(match[1]);
-    assert.ok(emittedBudget >= 1200 && emittedBudget < 4000, `expected 1200 <= clamped budget < 4000, got ${emittedBudget}`);
-    assert.notEqual(emittedBudget, 898, 'raw infeasible 898 budget must be clamped upward to minFeasibleLocalBudget');
+    assert.equal(/within roughly \d+ tokens/i.test(promptText), false, 'must NOT emit hard-clamped localCheckpointBudgetTokens in tight 8k window');
+    assert.equal(promptText.includes('局部检查点预算参考'), false);
+    assert.equal(promptText.includes('898 tokens'), false);
+    assert.equal(promptText.includes('1200 tokens'), false);
   } finally {
     await h.cleanup();
   }
