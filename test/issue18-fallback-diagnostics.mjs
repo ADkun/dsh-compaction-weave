@@ -745,7 +745,7 @@ await test('failureExplanation-pure-coverage-CONSTRAINT_LOST-guidance-and-strict
   assert.match(pure, /极性反转/);
   assert.match(pure, /授权溯源/);
   assert.match(pure, /进度事实/);
-  assert.match(pure, /Section 6/);
+  assert.match(pure, /第 4 节（v2 近期原话锚点）/);
 
   // Wrapped in SUMMARY_ALL_FAILED / COMPACTION_CAPACITY_BLOCKED still surfaces pure CONSTRAINT_LOST guidance
   const wrapped = failureExplanation(err('SUMMARY_ALL_FAILED', { cause: err('CONSTRAINT_LOST') }));

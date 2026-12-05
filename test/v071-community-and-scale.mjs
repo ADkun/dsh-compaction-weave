@@ -1480,7 +1480,7 @@ await test('issue34-failure-explanation-distinguishes-coverage-vs-value-vs-polar
   assert.match(valText, /auditEnabled: false/);
   assert.match(valText, /auditInstructionProvenance/);
   assert.match(valText, /validateProgressFacts/);
-  assert.match(valText, /Section 6/);
+  assert.match(valText, /第 4 节（v2 近期原话锚点）/);
 
   const polErr = Object.assign(new Error('polarity flipped (seq=7, source=user)'), {
     code: 'CONSTRAINT_POLARITY_LOST',
@@ -1491,7 +1491,7 @@ await test('issue34-failure-explanation-distinguishes-coverage-vs-value-vs-polar
   assert.match(polText, /CONSTRAINT_POLARITY_LOST/);
   assert.match(polText, /auditInstructionProvenance/);
   assert.match(polText, /validateProgressFacts/);
-  assert.match(polText, /Section 6/);
+  assert.match(polText, /第 4 节（v2 近期原话锚点）/);
 });
 
 await test('issue34-readEntryName-multi-path-sanitization-and-fallback', () => {

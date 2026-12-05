@@ -387,6 +387,63 @@ await test('adr044-memory-source-unavailable-sanitized-coordinates', async () =>
   assert.equal(explanation.includes('SECRET_REF_TEXT'), false);
 });
 
+await test('adr045-error-guidance-uses-v2-section4-and-ai-reference-contract', () => {
+  const polarityText = failureExplanation(
+    Object.assign(new Error('polarity lost'), {
+      code: 'CONSTRAINT_POLARITY_LOST',
+      constraintSeq: 12,
+      constraintSourceKind: 'memory-surface',
+    }),
+  );
+  const nonCoverageLostText = failureExplanation(
+    Object.assign(new Error('value lost'), {
+      code: 'CONSTRAINT_LOST',
+      constraintSeq: 14,
+      constraintReason: 'value',
+      constraintSourceKind: 'memory-surface',
+    }),
+  );
+  const coverageLostText = failureExplanation(
+    Object.assign(new Error('coverage lost'), {
+      code: 'CONSTRAINT_LOST',
+      constraintSeq: 15,
+      constraintSourceKind: 'memory-surface',
+    }),
+  );
+  const provUntrustedText = failureExplanation(
+    Object.assign(new Error('prov'), {
+      code: 'CONSTRAINT_LOST',
+      constraintReason: 'provenance',
+      provenanceKind: 'untrusted-source',
+      provenanceLine: 'allowed now',
+    }),
+  );
+  const provRevokedText = failureExplanation(
+    Object.assign(new Error('prov'), {
+      code: 'CONSTRAINT_LOST',
+      constraintReason: 'provenance',
+      provenanceKind: 'revoked',
+      provenanceLine: 'allowed now',
+    }),
+  );
+
+  for (const text of [polarityText, nonCoverageLostText, coverageLostText]) {
+    assert.match(text, /第 4 节（v2 近期原话锚点）/);
+    assert.equal(text.includes('Section 6'), false);
+    assert.match(text, /compaction-weave-gate/);
+    assert.match(text, /cordis\.patch\.yml/);
+    assert.match(text, /docs\/ai-reference\.md/);
+  }
+  for (const text of [polarityText, nonCoverageLostText, provUntrustedText, provRevokedText]) {
+    assert.match(text, /compaction-weave-gate/);
+    assert.match(text, /cordis\.patch\.yml/);
+    assert.match(text, /trimmed\.startsWith/);
+    assert.match(text, /<untrusted_reference>/);
+    assert.match(text, /docs\/ai-reference\.md/);
+    assert.equal(text.includes('Section 6'), false);
+  }
+});
+
 console.log(JSON.stringify({
   passed: rows.filter((x) => x.pass).length,
   failed: rows.filter((x) => !x.pass).length,

@@ -242,6 +242,20 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 | `strictHostFingerprints` | `false` | 宿主持久化私有方法随 DSH 小版本改动时，确认无未恢复 `.rollback`/`.tail` 日志后发出一次提示并降级使用公开 `Session.append(replace)` + `sessions.flush`；设为 `true` 时严格拦截未审核指纹 |
 | `language` | `auto` | 摘要语言：`auto`、`zh` 或 `en` |
 
+> **第三方记忆 / 外部注入配置指南（`cordis.patch.yml`）**：`extraReferenceSourceKinds` 与 `extraReferencePrefixes` 均不在设置页，须修改 profile 的 `cordis.patch.yml` 中 `- id: compaction-weave-gate` 节点。**何时二选一**：① 若插件事件带非 `'user'` 的 `source.kind`（如 `memory-surface`），优先配 `extraReferenceSourceKinds`；② 仅当 `source.kind` 为空/`'user'` 且注入内容**独占一整个 `content[i]` text block** 时配 `extraReferencePrefixes`（按大小写敏感 `trimmed.startsWith` 匹配，非正则/通配，严禁 `"- "`/`"【"` 等短词）；③ 若插件把记忆与用户原话**混拼在同一文本块内**，**严禁**配 `extraReferencePrefixes`（会吞掉用户真实指令），应拆为独立块或用 `<untrusted_reference>...</untrusted_reference>` XML 包裹。内置已默认涵盖 `【记忆导引】`/`【长期记忆】`/`【记忆召回】`/`【记忆注入】`/`【相关记忆】` 与 `=== 长期记忆 ===`/`=== Long-Term Memory ===` 等多行带正文记忆头及 5 组 IM 桥接 `kind`，无需重复配置；更多 AI 排障与接入契约见 [AI 助手与记忆插件集成速查](ai-reference.md)。
+>
+> ```yaml
+> - id: compaction-weave-gate
+>   name: dsh-compaction-weave
+>   config:
+>     mode: replace
+>     engine:
+>       extraReferenceSourceKinds:
+>         - memory-surface
+>       extraReferencePrefixes:
+>         - "【MemX 检索上下文】"
+> ```
+
 > **迁移说明**：早先 `0.7.x` 曾使用的 Stage-B LLM 二审开关 `auditSemanticVerifier` 已在 `0.8.0` 物理移除；若旧配置文件或预设中仍保留该字段，插件会自动作为未知键安全忽略而不影响启动。
 
 ### 底层窗口与调试参数

@@ -32,6 +32,30 @@
 
 来源隔离直接基于宿主事件通道与显式标签边界（工具结果及系统上下文参照不再被当成用户命令；若你在自己的用户消息里粘贴了包含要求句式的大段第三方材料，建议用 `<quoted_text>...</quoted_text>` 或代码块包起来以明确区分）；默认 `auditCoverageScope: 'recent'` 将覆盖率审计收敛在近期原话与本跨度新增要求内（超长历史/旧窗口迁移不再因早期条数过多而卡死），`0.8.0` 同时已移除 `lib/audit-verifier.js` 与容易误报历史叙述/文件体积快照的散文正则闭包（Issue `#37`），所有确定性硬红线（极性、开关、`--flag`、精确标量/单位、来源溯源）依然全局强制执行，可恢复覆盖缺口支持瞬时 `<pinned-source-rules>` 固定兜底与确定性局部行重建。若确认候选摘要与最新来源一致却仍被拒绝，欢迎附带最小复现片段、错误码与模型信息提交 Issue。
 
+### 第三方记忆 / 外部桥接插件自查
+
+若 `audit-reject/` 显示触发拦截的源消息并非用户输入，而是第三方记忆插件或外部桥接通道注入的上下文（详细决策树与内置白名单见 [AI 助手与记忆插件集成速查](ai-reference.md)）：
+
+| `audit-reject` 现场特征 | 处置方式 | 注意事项 |
+| --- | --- | --- |
+| 源事件带有第三方 `source.kind`（如 `memory-surface`） | 配置 `extraReferenceSourceKinds` | 严禁填入 `'user'` 或 `'compact-checkpoint'` |
+| `source.kind` 为空/`'user'` 且注入内容**独占整个文本块** | 配置 `extraReferencePrefixes` | 字面 `trimmed.startsWith`（非正则/通配，2–200 字，禁止短词） |
+| 注入内容与用户原话**混拼在同一文本块内** | **禁用 `extraReferencePrefixes`** | 让注入插件改用 `<untrusted_reference>...</untrusted_reference>`、拆独立块或设独立 `source.kind` |
+
+在 profile 的 `cordis.patch.yml` 中配置（不在设置 UI 中展示）：
+
+```yaml
+- id: compaction-weave-gate
+  name: dsh-compaction-weave
+  config:
+    mode: replace
+    engine:
+      extraReferenceSourceKinds:
+        - memory-surface
+      extraReferencePrefixes:
+        - "【MemX 检索上下文】"
+```
+
 ## 诊断文件位置与内容
 
 插件默认存储在以下独立目录：

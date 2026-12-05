@@ -21,11 +21,11 @@
   - **`#45`（ADR-042）**：放宽 [validate.js](lib/validate.js) v2 摘要标题受控同义词归一化（`活动约束和参数`、`已核实的状态和产物` 等），并在 `SUMMARY_STRUCTURE_INVALID` 报错透出实际检测到的 `detectedHeadings` 章节编号/计数；
   - **`#43`（ADR-043）**：[atomic-replace.js](lib/atomic-replace.js) 与 [failure-diagnostics.js](lib/failure-diagnostics.js) 将异步/同步原子替换退避分别强化为 7 步分层退避（`1130ms`）与有界同步退避（`<= 500ms`），补全 Windows `EBUSY` 归类，并在失败遥测透出脱敏相对 `storageTarget`；
   - **`#44`（ADR-044）**：[memory-policy.js](lib/memory-policy.js) 与 [failure-diagnostics.js](lib/failure-diagnostics.js) 为 `MEMORY_SOURCE_UNAVAILABLE` 透出脱敏坐标（`seq`、`sourceKind`、`blockTypes`），零散文泄漏且不弱化记忆完整性校验；
-  - **`#41`（ADR-045）**：补充 `minimumReleaseAge=1440` 静默降级版本锁定提示、`surfaceOp: replace` 与原始 JSONL 记账插件契约、轮次间隙 `/compact` 直接 Stage-2 说明及 `reference` 通道/BPE 漂移校准边界说明。
+  - **`#41`（ADR-045）**：补充 `minimumReleaseAge=1440` 静默降级版本锁定提示、`surfaceOp: replace` 与原始 JSONL 记账插件契约、轮次间隙 `/compact` 直接 Stage-2 说明及 `reference` 通道/BPE 漂移校准边界说明；新增随包 AI 排障与接入契约文档 [docs/ai-reference.md](docs/ai-reference.md)（同步英文版）并将 [failure-diagnostics.js](lib/failure-diagnostics.js) 中原话锚点说明统一更新为「第 4 节（v2 近期原话锚点）」及 `cordis.patch.yml` / `extraReferencePrefixes` 3 条配置铁律。
 - **同源全量双档基准验证与工程测试门禁**：
   - > 说明：以下真机双档基准数据于零控制流等价提交 `b469113` 上采集；其后仅合入上述离线验证的零控制流收口补丁（`#42–#45`）与文档说明（`#41`），未改动任何压缩选区、阈值、Stage-1/2 或检索控制流逻辑。
   - [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（同一作者 `NightFrost42` 独立维护的 MIT 开源评测台，运行时原样拉取 13 项 HuggingFace / GitHub 官方公开数据集 + 2 项内置合成校准器）双档严格窗口评测（`b469113` 封版基线）：[**`full` 极限小窗（7 臂 / `390` 自检全过）**](docs/benchmarks/v0.8.1-full-small-window/report.md) 双模型双夺 **#1 ★ Frontier (质量领先)**——GPT **`100.00%` 零失败 / 池化均分 `86.63%` / 保持率 `101.71%` / `R=2.52×` / 总费 `$13.84`（vs `dsh-basic` `ΔAcc +34.64 pp`、成本 `-20.8%`）**，DeepSeek **`99.52%` / 池化均分 `78.12%` / 保持率 `97.29%` / `R=2.95×` / 总费 `$2.14`（vs `dsh-basic` `ΔAcc +28.43 pp`、端到端 `-36.0%`）**；[**`long-100k` 100K 大窗（8 臂 / 70 长链 / `352` 自检全过）**](docs/benchmarks/v0.8.1-long-100k/report.md) 双模型 **`100.00%`（70/70 零失败）`★ Frontier (均衡)`**——GPT **`81.43%` / 保持率 `92.79%` / `R=5.12×` / E2E `406.9 s (-21.1%)` / 总费 `$29.98 (-3.4% vs 裸跑)`**，DeepSeek **`78.43%` / 保持率 `98.76%` / `R=5.23×` / E2E `288.3 s (-49.0%)` / 总费 `$3.72`**；
-  - 通过静态拓扑校验（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **130 套离线回归（`1,764` 项）+ 9 套真实 DSH 宿主集成（共 `1,899` 项 100% 通过）**（明细见 [测试记录](docs/testing.md)）。
+  - 通过静态拓扑校验（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **130 套离线回归（`1,765` 项）+ 9 套真实 DSH 宿主集成（共 `1,900` 项 100% 通过）**（明细见 [测试记录](docs/testing.md)）。
 
 ## [0.8.0] - 2026-12-04
 

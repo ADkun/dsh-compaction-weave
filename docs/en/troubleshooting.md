@@ -32,6 +32,30 @@ If all attempts are exhausted, the conversation displays the failure reason and 
 
 Source isolation relies on host event channels and explicit XML boundaries to separate real user commands from external reference material (tool outputs and runtime context are treated purely as reference data; if you paste long third-party text inside your own user turn, wrapping it in `<quoted_text>...</quoted_text>` or fenced code blocks keeps it clearly separated). Default `auditCoverageScope: 'recent'` scopes coverage checks to the active retention window and newly compacted turns (preventing coverage gridlock when migrating giant legacy sessions), while `0.8.0` also removed `lib/audit-verifier.js` and brittle prose regexes that triggered false positives on historical file-size snapshots (Issue `#37`). All deterministic conflict redlines (`polarity`, switches, `--flag`s, exact scalars/units, `provenance`) stay globally enforced, and eligible coverage gaps fall back immediately via bounded reconstruction or `<pinned-source-rules>`. If a summary matches the latest source state cleanly yet is still rejected, please open an Issue with a minimal excerpt, the error code, and model details.
 
+### Third-party memory & external bridge self-check
+
+If `audit-reject/` shows the blocked source message was injected by a third-party memory or bridge plugin rather than user input (see [AI Assistant & Memory Plugin Reference](ai-reference.md) for the full 3-step decision tree and built-in allowlists):
+
+| What `audit-reject/` shows | Config / fix | Guardrail |
+| --- | --- | --- |
+| Dedicated third-party `source.kind` (e.g. `memory-surface`) | Add to `extraReferenceSourceKinds` | Never add `'user'` or `'compact-checkpoint'` |
+| Empty/`'user'` `source.kind` AND memory owns an entire standalone text block | Add to `extraReferencePrefixes` | Exact literal `trimmed.startsWith` (2–200 chars, not regex/wildcard, avoid short prefixes) |
+| Memory is concatenated with real user prose inside the same text block | **Do NOT use `extraReferencePrefixes`** | Wrap memory in `<untrusted_reference>...</untrusted_reference>`, split blocks, or assign a dedicated `source.kind` |
+
+Configure in the profile's `cordis.patch.yml` (not exposed in Settings UI):
+
+```yaml
+- id: compaction-weave-gate
+  name: dsh-compaction-weave
+  config:
+    mode: replace
+    engine:
+      extraReferenceSourceKinds:
+        - memory-surface
+      extraReferencePrefixes:
+        - "[MemX Retrieved Context]"
+```
+
 ## Diagnostic files
 
 By default, plugin data is stored under:

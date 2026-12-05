@@ -242,6 +242,20 @@ Older quotes leave the budget first; active requirements remain independently ch
 | `strictHostFingerprints` | `false` | When `false`, host minor updates altering private persistence methods gracefully fall back (with a one-time warning) to public `Session.append(replace)` + `sessions.flush` if no unrecovered `.rollback`/`.tail` atomic journal exists; set `true` to enforce reviewed method fingerprints |
 | `language` | `auto` | Summary language: `auto`, `zh`, or `en` |
 
+> **Third-party memory / external injection setup (`cordis.patch.yml`)**: Neither `extraReferenceSourceKinds` nor `extraReferencePrefixes` is exposed in Settings UI; configure them in the profile's `cordis.patch.yml` under `- id: compaction-weave-gate` → `config.engine`. **Decision rule**: (1) If the emitter provides a non-`'user'` `source.kind` (e.g. `memory-surface`), use `extraReferenceSourceKinds`. (2) Only when `source.kind` is empty/`'user'` AND the memory occupies its own **standalone `content[i]` text block**, use `extraReferencePrefixes` (exact case-sensitive `trimmed.startsWith`, not regex/wildcard, 2–200 chars; avoid short prefixes like `"- "` or `"【"`). (3) If the emitter concatenates memory and user prose **inside the same text block**, **never** configure `extraReferencePrefixes` (whole-block matching drops the user's real text); split the block or wrap the memory in `<untrusted_reference>...</untrusted_reference>`. Built-in multi-line headers (`【记忆导引】`/`【长期记忆】`/`【记忆召回】`/`【记忆注入】`/`【相关记忆】` and `=== Long-Term Memory ===`/`Memory Context`/`长期记忆`/`会话记忆`/`记忆召回`/`记忆上下文`/`相关记忆`/`历史记忆` followed by newline + body) and the 5 IM bridge kinds are already covered out of the box; see [AI Assistant & Memory Plugin Reference](ai-reference.md).
+>
+> ```yaml
+> - id: compaction-weave-gate
+>   name: dsh-compaction-weave
+>   config:
+>     mode: replace
+>     engine:
+>       extraReferenceSourceKinds:
+>         - memory-surface
+>       extraReferencePrefixes:
+>         - "[MemX Retrieved Context]"
+> ```
+
 > **Migration note**: The legacy Stage-B LLM secondary verifier flag `auditSemanticVerifier` (`0.7.x`) was removed in `0.8.0`. Any legacy configuration carrying that key safely ignores it as an unknown field without startup errors.
 
 ### Low-level window & debugging
