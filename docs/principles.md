@@ -1,8 +1,8 @@
 [简体中文](principles.md) · [English](en/principles.md)
 
-# DSH Compaction Weave 工作原理（0.8.0）
+# DSH Compaction Weave 工作原理（0.8.1）
 
-DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘、工具日志撑爆窗口”的问题。它以“热缓存零扰动、闲置零成本优先、滞回 Stage-1 减重与默认 `jit` 步末预热协同、确定性红线安检兜底”的分层思路整理上下文，通过统一编译管线（[checkpoint-compile.js](../lib/checkpoint-compile.js)）生成精简的 **v2 四节结构化检查点**，并在默认配置下先把被替换的原始消息与附件写入本地 `zstd` 归档，方便模型通过纯 JS BM25F 多字段批量检索（`history_search(queries[])`）、统一 `[L#]` 行切片与 `history_read({ seqs: [...] })` 批量回查按需取证。本文完整介绍 `0.8.0` 的四层整理路径、双水位图片卸载、路由锁窗与 `provider/*` / `missing-window` 口径、v2 四节检查点与双向兼容、A1 确定性审计瘦身、瞬时固定兜底、双视图计量及四类恢复边界。
+DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘、工具日志撑爆窗口”的问题。它以“热缓存零扰动、闲置零成本优先、滞回 Stage-1 减重与默认 `jit` 步末预热协同、确定性红线安检兜底”的分层思路整理上下文，通过统一编译管线（[checkpoint-compile.js](../lib/checkpoint-compile.js)）生成精简的 **v2 四节结构化检查点**，并在默认配置下先把被替换的原始消息与附件写入本地 `zstd` 归档，方便模型通过纯 JS BM25F 多字段批量检索（`history_search(queries[])`，含 `order: 'chronological'` 精确命中分层与 `totalMatches`）、统一 `[L#]` 行切片与 `history_read({ seqs: [...] })` 批量回查按需取证。本文完整介绍 `0.8.1` 的四层整理路径、双水位图片卸载、路由锁窗与设置页 `windowFallback`/`windowProviderMap` 热治理、单向 BPE 漂移校准与同轮未读回查保护、v2 四节检查点与手动 `/compact` 留尾/全量规则、A1 确定性审计瘦身、零正文思考自愈与条件性工具隔离，以及四类恢复边界。
 
 ---
 
@@ -45,14 +45,14 @@ DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘�
 | :--- | :--- | :--- | :--- |
 | **自动压缩（Automatic）** | 主模型请求前的安全步骤自动检查 | `auto: true`，当前输入达到触发线 $T$，且距上次压缩增长满足 `minGrowthTokens`（默认 `0`） | 先检查第一级工具输出折叠能否达标；不够再选区生成检查点，受保留区或超大工具组限制时跳过或转入后台分页接续 |
 | **闲置后先压缩（`idleCompactionMinutes`）** | 长时间未活动后新用户回合开始的第一步 | 独立于 `auto`，默认 `0`（关闭），支持 `1–43200` 整数分钟（最长 30 天）；仅当**最近一次用户/助手/工具实际活动**至新消息最初入队时间超过该阈值，且上下文不低于 `idleCompactionMinTokens`（默认 `0`；若已有未完成的挂起分页接续则跳过该下限直接恢复）时触发 | 先执行 0-LLM **Microcompact**（保留最新 `4` 条热点输出并折叠更早大体积输出与重复读取）与可选 **Context Collapse**（仅在启用时接续，绝不在热缓存期间运行）；仅当仍需进一步缩减且 `idleFullSummaryEnabled: true` 时关闭增量前缀复用（`cachePreservePrefix: false`）执行完整闲置摘要：按 `idleRetainTokens`（默认 `0`）保留末尾，小历史直接跳过，失败或取消时原样退回队列输入 |
-| **手动压缩（`/compact`）** | 用户在对话中输入 `/compact` | 独立于自动触发线，直接尝试选择可压缩跨度；若后台分页接续因额外调用额度耗尽而暂停，可续批一轮新额度 | 直接返回本次压缩结果、剩余页进度或具体失败原因 |
+| **手动压缩（`/compact`）** | 用户在对话中输入 `/compact` | 独立于自动触发线，按统一手动留尾规则（默认跟随有效自动比例且无 `4096` 硬下界，支持 `manualRetainRatio` / `manualRetainTokens` 与一次性全量折叠 **`/compact --all`**）选择可压缩跨度；若后台分页接续因额外调用额度耗尽而暂停，可续批一轮新额度 | 直接返回本次压缩结果、剩余页进度或具体失败原因 |
 | **阶段收尾申请（`context_compact`）** | 模型完成阶段工作后调用工具 | `proactiveEnabled: true`，提供 1–240 字原因，且归档与历史检索工具可用 | 满足申请条件时返回 `status: 'queued'`，待当前工具批次结束后的安全步骤再检查并执行；缺少归档支撑时申请阶段直接返回 `blocked` |
 
 使用阶段申请、闲置压缩与手动命令时，还有几项关键边界需要了解：
 
 - **`queued` 仅表示申请已入队，需以安全步骤后的最终结果为准**：模型调用 `context_compact` 获得 `queued` 时，当前工具批次尚未结束，压缩还未发生。进入下一个安全步骤消费该申请时，若插件已停止则返回 `blocked`；若期间出现新用户输入、会话繁忙、总上下文未达 `proactiveMinTokens`（默认 `8192`）、新增量未达 `proactiveMinGrowthTokens`（默认 `4096`）或无足够可压缩选区，则返回 `skipped`；若轮次已变化可返回 `cancelled`（若执行中触发 `AbortSignal` 则直接中止抛出，未必写入取消回执）。实际进入压缩后，按提交结果与中途报错返回 `compacted`（完成提交）、`partial`（部分提交后中断）或 `failed`（未提交即因校验、保护或请求错误终止）；失败类回执（`weave-compaction-status`）采用静态分类错误码白名单，绝不把宿主机路径、诊断正文或凭据透出到模型可见表面。
 - **闲置触发不依赖外部计时器或服务商缓存声明**：插件通过会话日志里的持久化时间戳判断实际闲置时长（未知时间、系统启动事件或活跃工具循环中途都不触发）；若设置页面选择了 `30 分钟`，它仅作为插件何时发起整理的操作门限，不保证或修改上游模型服务商的真实缓存有效期。
-- **统一使用 `/compact` 命令**：无论是手动触发压缩、传入单次聚焦指令（`/compact <focus>`）、中断后恢复（`/compact resume`）、重置熔断器（`/compact reset`）还是兼容转换旧会话（`/compact migrate`），均统一通过 `/compact` 入口控制。
+- **统一使用 `/compact` 命令**：无论是手动触发压缩、传入单次聚焦指令（`/compact <focus>`）、跳过留尾全量折叠（`/compact --all`）、中断后恢复（`/compact resume`）、重置熔断器（`/compact reset`）还是兼容转换旧会话（`/compact migrate`），均统一通过 `/compact` 入口控制。
 
 ### 2.2 自动触发阈值与 20% 缩减目标公式
 
@@ -86,8 +86,8 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 
 插件在主会话与摘要请求两个环节采用不同的计量方式，并尽可能复用已有提示词缓存：
 
-- **主会话上下文计量**：优先读取宿主提供的估算值或按历史请求 `usage` 分摊的单条消息成本；缺失时回退到启发式文本估算 `approxTokens`。
-- **常驻工具定义开销**：启用历史工具和主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个定义的序列化 JSON 合计 **2,073 字符 / 519 DSH tokens**；BPE 数量随分词器而异。配置入口为 **设置 → 上下文压缩（Weave）**，或插件详情页。
+- **主会话上下文计量与单向 BPE 漂移校准**：优先读取宿主估算或按历史请求 `usage`（对包含式 `cacheReadTokens` 去重防双算）分摊单条消息成本，并由 `routing-budget.js` 做单向有界 BPE 漂移校准；缺失时回退到启发式文本估算 `approxTokens`。
+- **常驻工具定义开销**：启用历史工具和主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个定义的序列化 JSON 合计 **2,696 字符 / 674 DSH tokens**；BPE 数量随分词器而异。配置入口为 **设置 → 上下文压缩（Weave）**，或插件详情页。
 - **同模型路由原样前缀复用（`preservePrefixCache`）**：在常规压缩的**首次尝试**（非闲置模式、非后台分页模式）中，如果解析出的主摘要目标（`provider/model`）与当前会话**已持久化的模型路由**完全一致，且把“系统消息 + 保留前缀 + 待压缩区间”原样一字节不改地发送也装得进预算上限（包含宿主按节点计价的图片/音频等多模态开销），Weave 就会保持前缀原封不动，仅在请求末尾追加渠道标记与“只总结增量区间、不要复述前缀”的说明。这样摘要请求有更大机会直接命中服务商侧已经算好的 KV 缓存，避免把长前缀重算一遍。
 - **摘要请求容量规划与降级回退**：跨模型摘要、原文装不下上限或开启外部投影重选时，系统会把大段技能目录、运行上下文和文件/网页读取输出折算为简短坐标提示，并采用**双轨同量纲预算**同时约束 Token 与 UTF-8 字节体积：Token 轨对完整摘要请求做保守分语种估算（CJK 按 `summaryCjkTokensPerChar` 默认 `0.75` tok/字、ASCII 按 `0.25` tok/字符、其余非 ASCII 按 `0.5` tok/字符，另加结构头开销；实际计费与硬上限以目标模型分词器为准，需要兼容较碎 CJK 分词器时可在设置中调至 `1.0`），UTF-8 字节轨独立校验序列化总字节数。设摘要窗口为 $\text{summaryWindow}$、摘要输出上限为 $\text{output}$、安全余量为 $\text{margin} = \min(\text{headroomTokens},\ \lfloor \text{summaryWindow} / 4 \rfloor)$，在默认输入比例 `0.85` 与默认单次字节上限 `2097152`（2 MiB，两者均为可配置参数的默认值）下，先对可用窗口做非负收敛，再分别计算 Token 上限与字节上限：
   $$\text{TokenLimit} = \left\lfloor \frac{\max(0,\ \text{summaryWindow} - \text{output} - \text{margin}) \times 0.85}{\text{scale}} \right\rfloor,\quad \text{ByteLimit} = \left\lfloor \frac{2097152}{\text{scale}} \right\rfloor$$
@@ -138,9 +138,9 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 
 默认配置下，插件在热缓存期仅运行 0-LLM **Persisted-Output** 尾部溢出（`>=32768` 字）；在超期闲置恢复窗口先运行 0-LLM **Microcompact** 与可选 **Context Collapse**；在压力/手动入口先运行零模型开销的 **Observation Masking**（第 1 级归档折叠），再按“先生成并完整校验候选，再写入原文归档，最后持久提交替换”的五步顺序执行结构化检查点摘要（逼近硬红线/413 兜底再走 **Snip** 急救裁剪）：
 
-- **前置检查（滞回 Stage-1 归档存根掩码，仅开启归档、`history_*` 工具可用、未启用后台分页接续且 `observationMaskingEnabled` 为开启时执行）**：采用滞回清扫扫描近期尾部之外达到字符阈值且非报错的工具输出。在 `pressure` 触发下，当估算节省量足以达到初始缩减目标时先写入归档并替换表面，随后重新实测，仅当总输入同时低于阈值 $T$ 且达到目标上限时才直接结束本轮；在 `context-overflow` 触发下则先做一轮归档折叠，避免宿主自带裁剪丢弃原文。如果此时仍高于触发阈值或通过 `/compact`、`context_compact`、闲置完整摘要触发，则继续下面五步（由 [checkpoint-compile.js](../lib/checkpoint-compile.js) 与规划期统一决策协调，并在默认 `sessionMemoryMode: 'jit'` 下优先等待与校验兼容后台预热）：
+- **前置检查（滞回 Stage-1 归档存根掩码与同轮未读保护，仅开启归档、`history_*` 工具可用、未启用后台分页接续且 `observationMaskingEnabled` 为开启时执行）**：采用滞回清扫扫描近期尾部之外达到字符阈值且非报错的工具输出（若仍存在可压前序历史且未触及非倒挂 `hardWallTokens`，会保护当前未闭合轮次最新一条未读 `history_search`/`history_read` 结果不被抢先折叠；当单一不可切分高并发工具突发卡阻 Stage-2 时，由 `tryOpenTurnToolRescue` 执行“清旧保新”掩码救生）。在 `pressure` 触发下，当估算节省量足以达到初始缩减目标时先写入归档并替换表面，随后重新实测，仅当总输入同时低于阈值 $T$ 且达到目标上限时才直接结束本轮；在 `context-overflow` 触发下则先做一轮归档折叠，避免宿主自带裁剪丢弃原文。如果此时仍高于触发阈值或通过 `/compact`、`context_compact`、闲置完整摘要触发，则继续下面五步（由 [checkpoint-compile.js](../lib/checkpoint-compile.js) 与规划期统一决策协调，并在默认 `sessionMemoryMode: 'jit'` 下优先等待与校验兼容后台预热）：
   1. **选区、通道隔离与源数据提取**：结合规划期统一决策确定工具配对平衡与 Stage-2 合法边界切点对齐的跨度，基于宿主通道和显式 XML 引用标签区分真实用户指令与外部参考，提取有效要求、预算内近期原话、结构化进度事实与跨度内最新助手工作报告。
-  2. **生成候选摘要**：向解析出的摘要目标发起请求，获取 v2 四节摘要候选（同路由且装得下时原样保留前缀以利缓存命中，否则使用外部读取与无签名 `reasoning` 投影并附 `<untrusted_reference>`；`cacheDynamicFallback` 会正确解包 `SUMMARY_ALL_FAILED`，`48` 条用户消息波次封顶仅作用于 `thresholdTokens > 160000` 超大窗口）。
+  2. **生成候选摘要（含 ADR-039 零正文思考自愈与 ADR-040 条件性工具隔离）**：向解析出的摘要目标发起请求，获取 v2 四节摘要候选（同路由且装得下时原样保留前缀以利缓存命中，否则使用外部读取与无签名 `reasoning` 投影并附 `<untrusted_reference>`；`cacheDynamicFallback` 会正确解包 `SUMMARY_ALL_FAILED`，`48` 条用户消息波次封顶仅作用于 `thresholdTokens > 160000` 超大窗口）。若遇零正文长思考超时/空响应，单次自愈降至更低推理力度并放宽输出与活跃流截止时间；若误发 `tool-call`，则以确定性文本展平历史工具块（`flattenToolInputForIsolation`）并剥离 `tools`/`toolHistory` 后隔离重试且不污染缓存健康观测。
   3. **内存统一编译与校验**：通过 [checkpoint-compile.js](../lib/checkpoint-compile.js) 填入第 4 节近期原话并组装完整检查点块（视体积保留或精简 `History archive` 归档指针），依次执行四节结构校验、废弃要求复燃检查、原话覆盖核对、估算 tokens 与规范化 UTF-8 字节双重严格缩小检查、结构化进度核对、授权出处核对与 A1 确定性机器级要求审计（含必要的受控瞬时 `<pinned-source-rules>` Pin 与有限确定性要求行重建）。首次通过校验时，引擎缓存已验收的结果块，若提交前可见消息表面未发生改变，直接复用而无需重复编译与二次审计。
   4. **写入并校验原文归档**：全部校验通过后，将选定跨度的原始事件与附件通过 [history.js](../lib/history.js) 写入本地归档（`writeSpan()` 遇到超时或 `AbortSignal` 中止时会原样向上透传中止异常，不再误归因成 `ARCHIVE_FAILED`），并按需回读核对条数与事件序号。
   5. **持久化事务提交与发布**：归档确认完成后，先核验是否存在未恢复的 `.rollback`/`.tail` 原子日志并比对宿主存储方法指纹。若匹配已审核的 `DSH 0.2.2-rc.1` / `rc.2` / `rc.3` / `0.2.3-alpha.2` 原文或归一化指纹，按“单趟复制兼计算 SHA-256 生成 `.rollback` 备份、写事务日志、写入持久化替换并记录成功决定、发布内存表面”的顺序提交替换；若默认 `strictHostFingerprints: false` 且宿主私有持久化方法体随小版本升级发生变化，则确认无未恢复原子日志后发出一次兼容提示，改为调用宿主公开的 `Session.append(..., { surfaceOp: { op: 'replace' } })` 与 `sessions.flush()` 安全提交替换（仍完整保留前置归档）。
@@ -192,7 +192,7 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 - **授权与批准出处核对**：只要**候选摘要正文**中出现“用户已批准/允许/同意执行某操作”的声明（含 Markdown 标题或孤立 `[seq N]` 引用句），引擎就会按真实用户消息的时间顺序重放真实的授权与撤回记录，逐条比对动作、范围、数值、传输方向与例外对象（先批准后撤回的操作不再算作有效授权，且按操作或特定编号撤回时互不误伤），无法追溯到真实用户授权的伪造批准声明会被 `CONSTRAINT_LOST` 拦截。
 - **显式 `key: value` 结构化进度校验（Progress Validation）**：聚焦代码块与引用块之外的显式结构化键值事实（键名后缀为 `Count`、`Completed`、`Generated`、`Passed`、`Failed`、`Path`、`State`、`Status` 以及 `nextAction`，按 `batch` / `批次` 工作作用域分别比对并用 SHA-256 防篡改）。改动已知值或凭空篡改 `null` 状态会触发 `PROGRESS_FACT_CONFLICT`（带明确单一历史 `seq=N` 标注且无“当前/最新”误导的客观历史转述允许）。同时保留跨度内最新助手 `work-report`（`<= 3072 B` 或来源序号提示）、`date-grounding.js` 相对日期锚定（并保护显式历史日期头不被系统时钟覆写）与 `postCompactReinjectEnabled` 工作区文件脱敏重注入（支持 `postCompactReinjectExcludeGlobs` 与 `postCompactReinjectWorkspaceOverrides`）。
 - **确定性要求行重建**：当候选摘要仅因局部要求冲突未通过且符合安全边界时，[reconstruct.js](../lib/reconstruct.js) 可基于原始用户句在本地确定性替换争议行（并保证既有 `<pinned-source-rules>` / `> ` 原文引用块在多轮折叠中不被破坏），随后重跑完整结构、进度、出处与双重缩小校验。
-- **校准缓存观测、批量 `history_search(queries[])` 与连续回查刹车**：非原样前缀复用路径下，外部读取会投影为紧凑坐标；[cache-health.js](../lib/cache-health.js) 在 `>= 8192` tokens 大请求上校准观测真实缓存命中率，并在必要时切至紧凑路径（同时在重生成阶段保留第 1 块固定指令字节一致以保护 KV 断点）。归档写入经凭据脱敏、`ARCHIVE_PLANNING_BYTES`（`24 MiB`）预规划与 `32 MiB` 上限检查后落盘 `zstd`；工具侧 `history_search` 支持单次 **`queries[]` 最多 `4` 条并行批查**与按归档版本绑定的回合级连续回查连击刹车，避免模型原地反复单条翻找耗尽步数，同时配合 `history_read({ seqs })` 跨 span 复用解压缓存。
+- **校准缓存观测、精确时间序检索与连续回查刹车**：非原样前缀复用路径下，外部读取会投影为紧凑坐标；[cache-health.js](../lib/cache-health.js) 在 `>= 8192` tokens 大请求上校准观测真实缓存命中率，并在必要时切至紧凑路径（同时在重生成阶段保留第 1 块固定指令字节一致以保护 KV 断点）。归档写入经凭据脱敏、`ARCHIVE_PLANNING_BYTES`（`24 MiB`）预规划与 `32 MiB` 上限检查后落盘 `zstd`（并在索引记入 `firstSurfaceSeq`/`lastSurfaceSeq`）；工具侧 `history_search` 支持单次 **`queries[]` 最多 `4` 条并行批查**、`order: 'chronological'` 下精确命中优先分层与 `totalMatches` 全量透出，以及按归档版本绑定的回合级连续回查连击刹车，同时配合 `history_read({ seqs })` 跨 span 复用解压缓存。
 
 ---
 
@@ -226,7 +226,7 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 - **宿主兼容范围与私有方法指纹边界**：插件声明兼容 `dsh >=0.2.2-rc.1 <1.0.0-0`（覆盖 `0.2.2-rc.1` 起的 `0.2.x` 至 `0.x` 系列版本；按 npm semver 规则不含 `1.0.0`），并已在 `DSH 0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3` 与 `0.2.3-alpha.2` 上完成原生 `.rollback` 原子事务验证（早期基线记录见 [benchmarks/rc3-host-compatibility.json](benchmarks/rc3-host-compatibility.json)，`0.7.0` 双宿主验证见 [测试记录](testing.md)）。由于默认启用了兼容模式（`strictHostFingerprints: false`），后续不影响核心语义的 `0.x` 小版本若调整宿主私有持久化方法实现，只要磁盘上没有遗留未恢复的 `.rollback`/`.tail` 原子日志，引擎会在保留前置本地归档的前提下发出一次提醒并平顺降级为宿主公开替换 API（`Session.append(replace)` + `sessions.flush()`）；仅当配置开启 `strictHostFingerprints: true` 时，才对未入白名单的方法体改动硬性拒绝压缩。
 - **多块提交与故障恢复边界**：后台分页接续在全部页面完成前不会替换主历史；常规多块压缩若中途失败或被取消，已落盘提交的分块会保留以支持后续断点续压（用户取消路径保持 `error.code === 'cancelled'`）。调用方应通过报错与诊断对象上的结构化字段（`partialCommit`、`committedChunks`、`compactionIds`、`remainingSeqsCount`、`retryable`、`causeCode`）判定状态，无需解析报错文本；磁盘持久提交后的内存发布失败可通过重新打开会话对齐磁盘状态；若 `.rollback` 原子恢复本身失败，会话写入会被隔离并保留现场恢复文件供排查。
 - **有界确定性防线契约**：`lib/redact.js` 的凭据/私钥脱敏、`lib/file-reinject.js` 的工作区敏感路径黑名单与 `lib/audit/*` 的确定性机器级红线（参数/开关/极性/精确标量与 `[seq N]` 授权溯源）均为面向真实工程配置、边界约束及 DSH 原生输出的有界确定性防线，有意停止追逐易误杀自然语言的散文正则堆叠；详见 [代码导航](architecture.md)。
-- **Token 缩减与实际 API 费用边界**：减少单次输入 tokens 与总账单变化受不同因素支配。即使第一级工具折叠免除摘要调用、同路由前缀复用与默认 `jit` 步末预热提升了缓存命中与响应速度，总费用仍取决于校验重生成、压缩后工作上下文留存规模与供应商计费规则。基于独立开源评测平台 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 的 **`v0.8.0` 双工况全谱系实盘评测（极限小窗 15 题库 `full` + 100K 大窗 12 题库 7 臂 `long-100k`）** 已全部完成，包含完整质量/费用权衡与残余异常披露见 [测试记录](testing.md)。
+- **Token 缩减与实际 API 费用边界**：减少单次输入 tokens 与总账单变化受不同因素支配。即使第一级工具折叠免除摘要调用、同路由前缀复用与默认 `jit` 步末预热提升了缓存命中与响应速度，总费用仍取决于校验重生成、压缩后工作上下文留存规模与供应商计费规则。基于独立开源评测平台 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 的 **`v0.8.1` 双工况全谱系实盘评测（极限小窗 15 题库 7 臂 `full`：GPT `86.63% / 101.71% Ret / $13.84`、DS `78.12% / 97.29% Ret / $2.14` 双榜 #1；100K 长程 12 题库 8 臂 `long-100k`：GPT `81.43% / 5.12× / $29.98 (-3.4% vs 裸跑)`、DS `78.43% / 98.76% Ret / 5.23×` 双模型 `70/70` 零失败）** 已全部完成，完整对比表与异常披露见 [测试记录](testing.md)。
 
 ---
 

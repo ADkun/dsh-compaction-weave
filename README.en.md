@@ -22,9 +22,9 @@ Incremental compaction · Requirement retention · History lookup · Audit check
 
 <br/>
 
-<img src="docs/benchmarks/v0.8.0-full-small-window/charts-en/hero-benchmark-en.svg" alt="v0.8.0 Dual-Regime Open Benchmark Overview (Small-Window full + 100K long-100k)" width="920"/>
+<img src="docs/benchmarks/v0.8.1-full-small-window/charts-en/hero-benchmark-en.svg" alt="v0.8.1 Dual-Regime Open Benchmark Overview (Small-Window full + 100K long-100k)" width="920"/>
 
-<p><sub><a href="#tests-and-verification">Jump to dual-regime leaderboards</a> · <a href="docs/benchmarks/v0.8.0-full-small-window/report.md">Small-window report</a> · <a href="docs/benchmarks/v0.8.0-long-100k/report.md">100K long-horizon report</a> · <a href="https://github.com/NightFrost42/agent-compaction-bench">agent-compaction-bench</a></sub></p>
+<p><sub><a href="#tests-and-verification">Jump to dual-regime leaderboards</a> · <a href="docs/benchmarks/v0.8.1-full-small-window/report.md">Small-window report</a> · <a href="docs/benchmarks/v0.8.1-long-100k/report.md">100K long-horizon report</a> · <a href="https://github.com/NightFrost42/agent-compaction-bench">agent-compaction-bench</a></sub></p>
 
 </div>
 
@@ -32,7 +32,7 @@ Incremental compaction · Requirement retention · History lookup · Audit check
 
 Long sessions accumulate tool outputs, logs, superseded plans, and repeated discussion. Out of the box in `v0.8.1`, DSH Compaction Weave runs a **hysteretic tiered compaction strategy**—first shrinking oversized older tool outputs, idempotent read-only commands, and unsigned reasoning blocks with zero LLM calls (while sparing the sole/newest unread open-turn recall output under high-threshold regimes), pre-warming read-only snapshots at `≥ 90%` capacity with **`sessionMemoryMode: 'jit'` enabled by default**, then compiling a **compact v2 4-section checkpoint** via `checkpoint-compile.js` (deterministically engine-filled `## 4` verbatim user anchors, bidirectional support for legacy v1 9-section checkpoints, zero-text reasoning self-healing, and conditional tool isolation), enforced by **A1 slim deterministic redlines + instant verbatim pinning** with lossless `zstd` archiving and stratified `queries[]` / `chronological` BM25F lookup:
 
-- **Frontier across both extreme small-window and 100K regimes**: Ranked **#1 ★ Frontier (Quality Leader)** on both models in small-window `full` (7 arms / `15` suites)—GPT **`100.00%` zero failures**, `86.63%` Pooled Acc / **`101.71%`** Ret. / `\$13.84` (vs `dsh-basic`: `ΔAcc +34.64 pp`, Cost **`-20.8%`**) and DeepSeek **`99.52%`**, `78.12%` / **`97.29%`** Ret. / E2E **`-36.0%`**; and **`100.00%` (70/70) zero-failure `★ Frontier (Balanced)`** on both models in 100K `long-100k` (8 arms)—GPT `81.43% / 92.79% Ret / R=5.12× / \$29.98` (**-3.4% vs uncompressed**, E2E **`-21.1%`**) and DeepSeek `78.43% / 98.76% Ret / R=5.23×` (E2E **`-49.0%`**).
+- **Frontier across both extreme small-window and 100K regimes**: Ranked **#1 ★ Frontier (Quality Leader)** on both models in small-window `full` (7 arms / `15` suites)—GPT **`100.00%` zero failures**, `86.63%` Pooled Acc / **`101.71%`** Ret. / `$13.84` (vs `dsh-basic`: `ΔAcc +34.64 pp`, Cost **`-20.8%`**) and DeepSeek **`99.52%`**, `78.12%` / **`97.29%`** Ret. / E2E **`-36.0%`**; and **`100.00%` (70/70) zero-failure `★ Frontier (Balanced)`** on both models in 100K `long-100k` (8 arms)—GPT `81.43% / 92.79% Ret / R=5.12× / $29.98` (**-3.4% vs uncompressed**, E2E **`-21.1%`**) and DeepSeek `78.43% / 98.76% Ret / R=5.23×` (E2E **`-49.0%`**).
 - **Compact v2 compile, A1 deterministic audit & isolation**: Retires `audit-verifier.js` (and `auditSemanticVerifier`) and trims bloated prose regexes by >72% into high-signal machine redlines (boolean `key=val`, CLI `--flag`, exact scalars/units, hard polarity flips, and `[seq N]` provenance), isolates external references via host channels and XML wrappers, strips sensitive paths and redacts secrets before re-injecting workspace files, and supports Settings UI governance for `windowFallback` / `windowProviderMap` (`provider/*` wildcards + `missing-window` observability) plus `160k` / `48`-message wave caps on 1M migrations.
 - **Self-contained HMR bundles & lossless stratified recall**: Ships single-file `bundle-index.mjs` and `bundle-engine.mjs` sharing `globalThis` locks across live reloads, unifies manual `/compact` tail retention with `/compact --all`, persists resumable continuation checkpoints, and supports `history_list`, `history_search(queries[], order: 'chronological')` with `totalMatches`, and `history_read`.
 
@@ -41,7 +41,7 @@ Long sessions accumulate tool outputs, logs, superseded plans, and repeated disc
 When context reaches the trigger threshold, resumes after idle time, or receives `/compact`, Weave locks the window (`provider/model > adapter > provider/* > windowFallback`), runs dual-view metering, applies hysteretic Stage-1 0-LLM reductions first, and when further reduction is needed reuses a `jit` pre-warmed draft or compiles a v2 4-section checkpoint with engine-filled `## 4` recent anchors (default `4` messages / `960` tokens). Once A1 deterministic checks and dual size-reduction gates pass, originals are archived losslessly in `zstd` before atomic replacement. See [Compaction principles and diagrams](docs/en/principles.md).
 
 <p align="center">
-  <img src="docs/benchmarks/v0.8.0-full-small-window/charts-en/pipeline-overview-en.svg" alt="Weave v0.8.0 Five-Stage Compaction, Deterministic Audit &amp; Lossless Archive Architecture" width="920"/>
+  <img src="docs/benchmarks/v0.8.1-full-small-window/charts-en/pipeline-overview-en.svg" alt="Weave v0.8.1 Tiered Compaction, Deterministic Audit &amp; Stratified Archive Architecture" width="920"/>
 </p>
 
 ## Installation and upgrade
@@ -159,30 +159,30 @@ Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at
 | **DeepSeek-V4.1-Flash** | #5 `compaction-weave-v071` `[<70%]` | — | 77.99% (`20` failed) | 51.06% / 64.29% | 62.96% | `4.50×` | 35.8 s / 334.0 s | `$2.82` | Capacity blocks on dense chains |
 | **DeepSeek-V4.1-Flash** | #7 `billion-context` `[<70%]` | — | 78.24% (`19` 400-over) | 41.59% / 52.37% | 50.59% | `2.08×` | — / 730.0 s | `$4.53` | Multi-chain overflow failures |
 
-> Visual chart & detailed architecture archives (`v0.8.0`): [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) and [`docs/benchmarks/v0.8.0-long-100k/report.md`](docs/benchmarks/v0.8.0-long-100k/report.md) (`v0.7.1` archive: [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)).
+> Full `v0.8.1` dual-regime reports & chart archives: [`docs/benchmarks/v0.8.1-full-small-window/report.md`](docs/benchmarks/v0.8.1-full-small-window/report.md) and [`docs/benchmarks/v0.8.1-long-100k/report.md`](docs/benchmarks/v0.8.1-long-100k/report.md) (historical `v0.8.0` / `v0.7.1` archives: [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) and [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)).
 
 <table>
   <thead>
     <tr>
-      <th align="center">Small-Window Pareto Frontier (`v0.8.0` Chart Archive · GPT-6.1 Sol)</th>
-      <th align="center">Small-Window Pareto Frontier (`v0.8.0` Chart Archive · DeepSeek-V4.1-Flash)</th>
+      <th align="center">Small-Window Pareto Frontier (`v0.8.1` · GPT-6.1 Sol)</th>
+      <th align="center">Small-Window Pareto Frontier (`v0.8.1` · DeepSeek-V4.1-Flash)</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td align="center">
-        <img src="docs/benchmarks/v0.8.0-full-small-window/charts-en/pareto-scatter-gpt-6.1-sol.svg" alt="Small-Window Pareto Scatter (GPT-6.1 Sol)" width="440"/>
+        <img src="docs/benchmarks/v0.8.1-full-small-window/charts-en/pareto-scatter-gpt-6.1-sol.svg" alt="Small-Window Pareto Scatter (v0.8.1 · GPT-6.1 Sol)" width="440"/>
       </td>
       <td align="center">
-        <img src="docs/benchmarks/v0.8.0-full-small-window/charts-en/pareto-scatter-deepseek-v4.1-flash.svg" alt="Small-Window Pareto Scatter (DeepSeek-V4.1-Flash)" width="440"/>
+        <img src="docs/benchmarks/v0.8.1-full-small-window/charts-en/pareto-scatter-deepseek-v4.1-flash.svg" alt="Small-Window Pareto Scatter (v0.8.1 · DeepSeek-V4.1-Flash)" width="440"/>
       </td>
     </tr>
     <tr>
       <td align="center">
-        <img src="docs/benchmarks/v0.8.0-long-100k/charts-en/capability-radar-gpt-6.1-sol.svg" alt="100K Capability Radar (GPT-6.1 Sol)" width="440"/>
+        <img src="docs/benchmarks/v0.8.1-long-100k/charts-en/capability-radar-gpt-6.1-sol.svg" alt="100K Capability Radar (v0.8.1 · GPT-6.1 Sol)" width="440"/>
       </td>
       <td align="center">
-        <img src="docs/benchmarks/v0.8.0-long-100k/charts-en/capability-radar-deepseek-v4.1-flash.svg" alt="100K Capability Radar (DeepSeek-V4.1-Flash)" width="440"/>
+        <img src="docs/benchmarks/v0.8.1-long-100k/charts-en/capability-radar-deepseek-v4.1-flash.svg" alt="100K Capability Radar (v0.8.1 · DeepSeek-V4.1-Flash)" width="440"/>
       </td>
     </tr>
   </tbody>

@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 600" width="760" height="600" role="img" aria-label="Capability Profile — GPT-6.1 Sol (varai-test, high)">
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; fill: #0F172A; }
+.sub { fill: #475569; font-size: 12px; }
+.axis { fill: #334155; font-size: 11.5px; font-weight: 600; }
+.tick { fill: #64748B; font-size: 10px; font-variant-numeric: tabular-nums; }
+.leg-name { fill: #0F172A; font-size: 12px; font-weight: 600; }
+.leg-val { fill: #475569; font-size: 11px; font-variant-numeric: tabular-nums; }
+</style>
+<rect x="0" y="0" width="760" height="600" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+<text x="24" y="30" font-size="16" font-weight="700">Capability Profile — GPT-6.1 Sol (varai-test, high)</text>
+<text x="24" y="49" class="sub">Attempted Accuracy % across active task families (uncompressed ceiling + dsh-basic baseline)</text>
+<polygon points="380.0,200.0 400.8,212.0 400.8,236.0 380.0,248.0 359.2,236.0 359.2,212.0" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+<text x="384.0" y="203.0" class="tick">20</text>
+<polygon points="380.0,176.0 421.6,200.0 421.6,248.0 380.0,272.0 338.4,248.0 338.4,200.0" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+<text x="384.0" y="179.0" class="tick">40</text>
+<polygon points="380.0,152.0 442.4,188.0 442.4,260.0 380.0,296.0 317.6,260.0 317.6,188.0" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+<text x="384.0" y="155.0" class="tick">60</text>
+<polygon points="380.0,128.0 463.1,176.0 463.1,272.0 380.0,320.0 296.9,272.0 296.9,176.0" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+<text x="384.0" y="131.0" class="tick">80</text>
+<polygon points="380.0,104.0 483.9,164.0 483.9,284.0 380.0,344.0 276.1,284.0 276.1,164.0" fill="none" stroke="#E2E8F0" stroke-width="1.3"/>
+<text x="384.0" y="107.0" class="tick">100</text>
+<line x1="380" y1="224" x2="380.0" y2="104.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="380.0" y="70.0" text-anchor="middle" class="axis"><tspan x="380.0" dy="0">Memory</tspan><tspan x="380.0" dy="13.5">(B01/B11/B12)</tspan></text>
+<line x1="380" y1="224" x2="483.9" y2="164.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="504.7" y="142.0" text-anchor="start" class="axis"><tspan x="504.7" dy="0">Precision</tspan><tspan x="504.7" dy="13.5">(B13/B14)</tspan></text>
+<line x1="380" y1="224" x2="483.9" y2="284.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="504.7" y="300.0" text-anchor="start" class="axis"><tspan x="504.7" dy="0">Instruction</tspan><tspan x="504.7" dy="13.5">(B02)</tspan></text>
+<line x1="380" y1="224" x2="380.0" y2="344.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="380.0" y="372.0" text-anchor="middle" class="axis"><tspan x="380.0" dy="0">Fidelity</tspan><tspan x="380.0" dy="13.5">(B03/B04)</tspan></text>
+<line x1="380" y1="224" x2="276.1" y2="284.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="255.3" y="300.0" text-anchor="end" class="axis"><tspan x="255.3" dy="0">Coding</tspan><tspan x="255.3" dy="13.5">(B05–B08)</tspan></text>
+<line x1="380" y1="224" x2="276.1" y2="164.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="255.3" y="142.0" text-anchor="end" class="axis"><tspan x="255.3" dy="0">Policy &amp; APIs</tspan><tspan x="255.3" dy="13.5">(B09–B10)</tspan></text>
+<polygon points="380.0,117.0 480.5,166.0 462.8,271.8 380.0,332.2 348.8,242.0 287.6,170.7" fill="#64748B" fill-opacity="0.04" stroke="#64748B" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>
+<circle cx="380.0" cy="117.0" r="3.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="480.5" cy="166.0" r="3.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="462.8" cy="271.8" r="3.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="380.0" cy="332.2" r="3.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="348.8" cy="242.0" r="3.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="287.6" cy="170.7" r="3.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,148.9 396.9,214.2 459.6,269.9 380.0,299.0 328.0,254.0 287.6,170.7" fill="#2563EB" fill-opacity="0.12" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="148.9" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="396.9" cy="214.2" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="459.6" cy="269.9" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="380.0" cy="299.0" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="328.0" cy="254.0" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="287.6" cy="170.7" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,114.7 472.7,170.5 457.9,269.0 380.0,320.5 317.6,260.0 276.1,164.0" fill="#D97706" fill-opacity="0.14" stroke="#D97706" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="114.7" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="472.7" cy="170.5" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="457.9" cy="269.0" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="380.0" cy="320.5" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="317.6" cy="260.0" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="276.1" cy="164.0" r="3.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,117.0 465.7,174.5 457.9,269.0 380.0,324.7 328.0,254.0 287.6,170.7" fill="#059669" fill-opacity="0.14" stroke="#059669" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="117.0" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="465.7" cy="174.5" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="457.9" cy="269.0" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="380.0" cy="324.7" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="328.0" cy="254.0" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="287.6" cy="170.7" r="3.2" fill="#059669" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,162.0 468.5,172.9 461.2,270.9 380.0,303.3 328.0,254.0 310.7,184.0" fill="#DC2626" fill-opacity="0.14" stroke="#DC2626" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="162.0" r="3.2" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="468.5" cy="172.9" r="3.2" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="461.2" cy="270.9" r="3.2" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="380.0" cy="303.3" r="3.2" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="328.0" cy="254.0" r="3.2" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="310.7" cy="184.0" r="3.2" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,163.5 399.7,212.6 449.8,264.3 380.0,278.4 338.4,248.0 322.3,190.7" fill="#7C3AED" fill-opacity="0.14" stroke="#7C3AED" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="163.5" r="3.2" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="399.7" cy="212.6" r="3.2" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="449.8" cy="264.3" r="3.2" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="380.0" cy="278.4" r="3.2" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="338.4" cy="248.0" r="3.2" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="322.3" cy="190.7" r="3.2" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1"/>
+<polygon points="380.0,208.4 406.8,208.5 407.6,239.9 380.0,239.0 348.8,242.0 356.9,210.7" fill="#0891B2" fill-opacity="0.14" stroke="#0891B2" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="380.0" cy="208.4" r="3.2" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="406.8" cy="208.5" r="3.2" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="407.6" cy="239.9" r="3.2" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="380.0" cy="239.0" r="3.2" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="348.8" cy="242.0" r="3.2" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="356.9" cy="210.7" r="3.2" fill="#0891B2" stroke="#FFFFFF" stroke-width="1"/>
+<rect x="20" y="398" width="720" height="184" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+<line x1="36" y1="418" x2="58" y2="418" stroke="#64748B" stroke-width="3" stroke-dasharray="6 4"/>
+<circle cx="47" cy="418" r="3.2" fill="#64748B"/>
+<text x="66" y="422" class="leg-name">uncompressed</text>
+<text x="66" y="437" class="leg-val">89.1% · 96.7% · 79.7%</text>
+<line x1="396" y1="418" x2="418" y2="418" stroke="#2563EB" stroke-width="3"/>
+<circle cx="407" cy="418" r="3.2" fill="#2563EB"/>
+<text x="426" y="422" class="leg-name">dsh-basic</text>
+<text x="426" y="437" class="leg-val">62.6% · 16.3% · 76.6%</text>
+<line x1="36" y1="460" x2="58" y2="460" stroke="#D97706" stroke-width="3"/>
+<circle cx="47" cy="460" r="3.2" fill="#D97706"/>
+<text x="66" y="464" class="leg-name">compaction-weave-v081</text>
+<text x="66" y="479" class="leg-val">91.1% · 89.2% · 75.0%</text>
+<line x1="396" y1="460" x2="418" y2="460" stroke="#059669" stroke-width="3"/>
+<circle cx="407" cy="460" r="3.2" fill="#059669"/>
+<text x="426" y="464" class="leg-name">compaction-weave-v080</text>
+<text x="426" y="479" class="leg-val">89.1% · 82.5% · 75.0%</text>
+<line x1="36" y1="502" x2="58" y2="502" stroke="#DC2626" stroke-width="3"/>
+<circle cx="47" cy="502" r="3.2" fill="#DC2626"/>
+<text x="66" y="506" class="leg-name">compaction-weave-v071</text>
+<text x="66" y="521" class="leg-val">51.6% · 85.1% · 78.1%</text>
+<line x1="396" y1="502" x2="418" y2="502" stroke="#7C3AED" stroke-width="3"/>
+<circle cx="407" cy="502" r="3.2" fill="#7C3AED"/>
+<text x="426" y="506" class="leg-name">naive-summary</text>
+<text x="426" y="521" class="leg-val">50.4% · 18.9% · 67.2%</text>
+<line x1="36" y1="544" x2="58" y2="544" stroke="#0891B2" stroke-width="3"/>
+<circle cx="47" cy="544" r="3.2" fill="#0891B2"/>
+<text x="66" y="548" class="leg-name">sliding-window</text>
+<text x="66" y="563" class="leg-val">13.0% · 25.8% · 26.6%</text>
+</svg>

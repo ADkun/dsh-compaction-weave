@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340" role="img" aria-label="Weave v0.8.1 Architecture Overview: Fast, Frugal, and Lossless">
+<defs>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.85" fill="#CBD5E1" opacity="0.45"/>
+  </pattern>
+  <filter id="card-shadow" x="-4%" y="-6%" width="108%" height="116%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+  </marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#047857"/>
+  </marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1D4ED8"/>
+  </marker>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0F172A; }
+    .h1 { font-size: 16px; font-weight: 750; fill: #0F172A; }
+    .sub { font-size: 11px; fill: #475569; }
+    .pill-green { font-size: 10px; font-weight: 700; fill: #047857; }
+    .pill-blue { font-size: 10px; font-weight: 700; fill: #1D4ED8; }
+    .card-title { font-size: 13px; font-weight: 750; fill: #0F172A; }
+    .card-tag { font-size: 10.5px; font-weight: 600; fill: #64748B; }
+    .card-body { font-size: 11px; fill: #334155; }
+    .shortcut-txt { font-size: 10.5px; font-weight: 700; fill: #047857; }
+    .vault-title { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+    .vault-desc { font-size: 10.6px; fill: #475569; }
+    .recall-txt { font-size: 10px; font-weight: 700; fill: #1D4ED8; }
+  </style>
+</defs>
+
+<rect x="0.5" y="0.5" width="959" height="339" rx="14" fill="#FAFBFD" stroke="#E2E8F0"/>
+<rect x="1" y="1" width="958" height="338" rx="14" fill="url(#dots)"/>
+
+<text x="28" y="32" class="h1">Weave v0.8.1 Overview: Trim Safely, Self-Heal Summaries, Recall Chronologically</text>
+<text x="932" y="32" text-anchor="end" class="sub">Open-turn recall guard · Reasoning recovery · Zero data loss</text>
+
+<g filter="url(#card-shadow)">
+  <rect x="28" y="54" width="210" height="162" rx="12" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.3"/>
+  <rect x="258" y="54" width="210" height="162" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="488" y="54" width="210" height="162" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+  <rect x="718" y="54" width="210" height="162" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+</g>
+
+<!-- Card 1 -->
+<rect x="44" y="68" width="32" height="32" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+<svg x="50" y="74" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+</svg>
+<rect x="86" y="73" width="76" height="20" rx="10" fill="#ECFDF5"/>
+<text x="124" y="86.5" text-anchor="middle" class="pill-green">01 · Zero-Cost</text>
+<text x="44" y="122" class="card-title">0-Cost Trim First</text>
+<text x="44" y="138" class="card-tag">Protects unread recalls</text>
+<text x="44" y="164" class="card-body">Spill bulky logs &amp; leave pointers</text>
+<text x="44" y="184" class="card-body">Spare active-turn unread recall</text>
+<text x="44" y="204" class="card-body" style="fill:#047857;font-weight:600">Enough room? Skip LLM completely</text>
+
+<line x1="238" y1="135" x2="254" y2="135" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+<!-- Card 2 -->
+<rect x="274" y="68" width="32" height="32" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+<svg x="280" y="74" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+</svg>
+<rect x="316" y="73" width="90" height="20" rx="10" fill="#EFF6FF"/>
+<text x="361" y="86.5" text-anchor="middle" class="pill-blue">02 · JIT &amp; Drift</text>
+<text x="274" y="122" class="card-title">Pre-Warm &amp; Self-Heal</text>
+<text x="274" y="138" class="card-tag">Bounded BPE alignment</text>
+<text x="274" y="164" class="card-body">Quiet step-end summary pre-warm</text>
+<text x="274" y="184" class="card-body">Auto effort drop &amp; tool isolation</text>
+<text x="274" y="204" class="card-body" style="fill:#1D4ED8;font-weight:600">Reused on trigger · zero stalls</text>
+
+<line x1="468" y1="135" x2="484" y2="135" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+<!-- Card 3 -->
+<rect x="504" y="68" width="32" height="32" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+<svg x="510" y="74" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+  <path d="m9 12 2 2 4-4"/>
+</svg>
+<rect x="546" y="73" width="92" height="20" rx="10" fill="#EFF6FF"/>
+<text x="592" y="86.5" text-anchor="middle" class="pill-blue">03 · 4-Sec Audit</text>
+<text x="504" y="122" class="card-title">4-Sec Summary &amp; Audit</text>
+<text x="504" y="138" class="card-tag">No amnesia · zero false traps</text>
+<text x="504" y="164" class="card-body">4-sec ledger + local budget ref</text>
+<text x="504" y="184" class="card-body">Deterministic check on values/flips</text>
+<text x="504" y="204" class="card-body">Isolates external text · blocks forgery</text>
+
+<line x1="698" y1="135" x2="714" y2="135" stroke="#64748B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+<!-- Card 4 -->
+<rect x="734" y="68" width="32" height="32" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+<svg x="740" y="74" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+</svg>
+<rect x="776" y="73" width="90" height="20" rx="10" fill="#EFF6FF"/>
+<text x="821" y="86.5" text-anchor="middle" class="pill-blue">04 · Safe Commit</text>
+<text x="734" y="122" class="card-title">Archive First, Swap Safely</text>
+<text x="734" y="138" class="card-tag">Rock-solid chat history</text>
+<text x="734" y="164" class="card-body">Verifies disk &amp; logs seq bounds</text>
+<text x="734" y="184" class="card-body">Settings UI for window map &amp; cap</text>
+<text x="734" y="204" class="card-body">Keeps checkpoints · resumes anytime</text>
+
+<path d="M 133 216 C 133 246, 160 246, 200 246 L 760 246 C 800 246, 823 246, 823 220" fill="none" stroke="#047857" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr-green)"/>
+<rect x="318" y="235" width="324" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="480" y="249.5" text-anchor="middle" class="shortcut-txt">Target met by trim → Skip LLM, $0 summary cost</text>
+
+<!-- Bottom Archive Vault -->
+<g filter="url(#card-shadow)">
+  <rect x="28" y="268" width="852" height="54" rx="10" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+</g>
+<rect x="42" y="279" width="32" height="32" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+<svg x="48" y="285" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="12" cy="5" rx="9" ry="3"/>
+  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+</svg>
+<text x="86" y="291" class="vault-title">Lossless Local Archive (zstd Storage · Stratified Chronological Recall)</text>
+<text x="86" y="309" class="vault-desc">Folded code, logs, and images stay on disk; history_search supports chronological ordering with noise-filtered precision and totalMatches</text>
+
+<path d="M 880 295 C 938 295, 944 260, 944 170 C 944 138, 938 135, 931 135" fill="none" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-blue)"/>
+<rect x="892" y="205" width="54" height="32" rx="6" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="919" y="219" text-anchor="middle" class="recall-txt">Exact</text>
+<text x="919" y="231" text-anchor="middle" class="recall-txt">Recall</text>
+</svg>

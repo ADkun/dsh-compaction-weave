@@ -51,12 +51,12 @@ test/                    活动回归测试与样本
   archived-regex/        v0.8.0 物理切除自由散文正则后归档的旧正则与合成词表测试（退出默认运行）
 benchmarks/              旧版内置评测脚手架（不随发布 tarball 分发；完整公开评测库已开源于 agent-compaction-bench）
 scripts/                 测试、静态与 bundle 校验（check.mjs）、单文件打包（build-bundles.mjs）与发布打包工具
-docs/                    中英文配置、原理、架构、测试、排障与评测归档（v0.8.0 双工况 + v0.7.1 历史对照）
+docs/                    中英文配置、原理、架构、测试、排障与评测归档（v0.8.1 双工况 + v0.8.0 / v0.7.1 历史对照）
 .github/workflows/       Windows/Linux CI 与自动发版工作流
 cordis.patch.yml         DSH 插件组合包入口
 ```
 
-`.local/`、`dist/` 与 `benchmarks/.cache/`（运行时拉取的外部公共数据集原件）均已加入 `.gitignore`，`benchmarks/` 本身不进入 `npm run pack:release` 源码或安装压缩包。完整 **`v0.8.0` 双工况（极限小窗 15 题库 `full` + 100K 长程串联 12 题库 `long-100k`）** 独立公开复现框架见 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)，各上游数据集来源、开源许可及汇总指标见 [测试记录](testing.md)。
+`.local/`、`dist/` 与 `benchmarks/.cache/`（运行时拉取的外部公共数据集原件）均已加入 `.gitignore`，`benchmarks/` 本身不进入 `npm run pack:release` 源码或安装压缩包。完整 **`v0.8.1` 双工况（极限小窗 15 题库 7 臂 `full` + 100K 长程串联 12 题库 8 臂 `long-100k`）** 独立公开复现框架见 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)，各上游数据集来源、开源许可及汇总指标见 [测试记录](testing.md)。
 
 GitHub Actions 在 Windows 与 Linux 上使用 Node.js 24 运行离线测试、项目检查、发布打包，以及针对 DSH `0.2.2-rc.1` 与 `0.2.2-rc.3` 的隔离宿主测试矩阵（本地亦可配合 `--host-modules` 在 `0.2.2-rc.3` 与 `0.2.3-alpha.2` 双版本宿主下复验）；推送 `v<version>` 标签后还会由发布工作流自动执行 npm Trusted Publishing 与 GitHub Release 发布。
 
@@ -72,17 +72,22 @@ GitHub Actions 在 Windows 与 Linux 上使用 Node.js 24 运行离线测试、�
 
 安装包按 `package.json.files` 白名单打包；源码包按 [scripts/files.mjs](../scripts/files.mjs) 中的明确条目清单打包（仅包含核心校验/测试/打包脚本，显式排除 `scripts/phase2-v070-experiments.mjs`、`scripts/acon-prompt-eval.mjs`、`.local/`、`dist/` 与根目录临时文件）。临时目录、原始会话、历史交付物和本地设置不进入交付物。
 
-## `v0.8.0` 已落地架构演进与 `v0.8.1` 规划
+## `v0.8.0 / v0.8.1` 已落地架构演进与 `v0.9.0` 规划
 
-自 `v0.7.0` 观察池进入 `v0.8.0` 后的最终落地与延后决议如下：
+自 `v0.7.0` 观察池进入 `v0.8.0` 与 `v0.8.1` 后的最终落地与后续规划如下：
 
 1. **已落地 `v0.8.0` 项**：
    - `lib/memory-policy.js` $O(1)$ 倒排索引与真实 `sourcePartCoordinates` 多代还原（彻底消除老会话 $O(P^2)$ 挂死）；
    - **A1 确定性审计瘦身**（物理切除自由散文正则闭包并移除 `audit-verifier.js` LLM 二审，同步归档旧测试至 `test/archived-regex/`）、**v2 四节紧致检查点**（`checkpoint-compile.js` 统一编译 + 双向 v1 兼容）与 `sessionMemoryMode: 'jit'` 默认转正（`DEFAULT_BG_MAX_TOKENS = 8192`）；
    - **滞回 Stage-1 减重**、`microcompact.js` `cwd` 路径精确去重、独立紧凑摘要省略无签名 `reasoning` 块、双视图计量口径校准、`cache-health.js` 校准与 Issue `#36` `windowProviderMap` `provider/*` / `missing-window` 可观测性；
    - **单文件自包含 HMR 入口**（`build-bundles.mjs`、`bundle-index.mjs`、`bundle-engine.mjs` + `globalThis` 共享态）。
-2. **实测明确不采纳（NO-GO）项**：`persisted-output` 仍维持保守 `32768` 字符阈值；经实机 DSH 宿主探针测试裁定 **`B2-3` 不在 `lib/` 中改写 live `assistant/message` surface（NO-GO）**。
-3. **排入 `v0.8.1`**：Issue `#36` **Tier 3 设置页 GUI 表单**（在 Settings 表单直接编辑 `windowProviderMap` / `windowFallback` 与可视化回退提示）。
+2. **已落地 `v0.8.1` 项**：
+   - Issue `#36` **Tier 3 设置页 GUI 表单**：在 Settings 直接热编辑 `windowProviderMap` / `windowFallback` 与可视化回退提示；
+   - Issue `#38` **手动 `/compact` 统一尾部保留规则与 `/compact --all`**：新增 `manualRetainRatio` / `manualRetainTokens`、`--all` 全量折叠与归档表面序 `firstSurfaceSeq`/`lastSurfaceSeq` 追踪；
+   - **ADR-039 / ADR-040 摘要契约治理**：零正文长思考自愈重试、条件性工具隔离（`flattenToolInputForIsolation`）与局部检查点预算遥测；
+   - **Wave 1 / 2D 与 B13 收口修复**：单向有界 BPE 漂移校准与包含式 `cacheReadTokens` 去重、Stage-1 未读同轮回查保护与非倒挂 `hardWallTokens`、`tryOpenTurnToolRescue` 清旧保新救生、`history_search` `order: 'chronological'` 精确命中分层聚焦与 `totalMatches`，以及全仓事务恢复/锁/重注入/脱敏/审计子句边界加固。
+3. **实测明确不采纳（NO-GO）项**：`persisted-output` 仍维持保守 `32768` 字符阈值；经实机 DSH 宿主探针测试裁定 **`B2-3` 不在 `lib/` 中改写 live `assistant/message` surface（NO-GO）**；实验性尾窗中性事实提示（Wave 3）因触发护栏回归已熔断回退。
+4. **排入 `v0.9.0` backlog**：重构 Stage-2 放开前的 open-turn 救援迟滞余量（需确保压至 `reductionTarget` 留足安全余量，避免 `fea74ab` 式贴阈值停手引发的超窗）。
 
 ## 发布顺序
 

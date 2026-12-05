@@ -1,8 +1,126 @@
 [简体中文](../testing.md) · [English](testing.md)
 
-# DSH Compaction Weave Testing Record (0.8.0)
+# DSH Compaction Weave Testing Record (0.8.1)
 
-## 0.8.0 Dual-Regime 7-Arm Dual-Model Open Benchmark Evaluation (2026-12-03, agent-compaction-bench)
+## 0.8.1 Dual-Regime 7/8-Arm Same-Run Dual-Model Open Benchmarks (2026-12-05, agent-compaction-bench)
+
+Completed full same-harness dual-regime evaluation on [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) for **`v0.8.1` (release baseline `b469113`)** across **strict small-window stress (`full`, 7 arms)** and **100K long-horizon chained multi-task runs (`long-100k`, all 8 arms)**. All reports enforce `--strict-window` and Metrics v2 common-denominator accounting (failed tasks scored as `0`, total USD includes every failed/retried attempt):
+
+![v0.8.1 Dual-Regime Benchmark Overview (Small-Window 15 Suites × 100K Chained 12 Suites)](../benchmarks/v0.8.1-full-small-window/charts-en/hero-benchmark-en.svg)
+
+---
+
+### A. Strict Small-Window Benchmark (`full-7arm-all-varai-v081-b469113-c24-b11b12rejudged-high`)
+
+- **Run metadata & independent verification**:
+  - Generated at `2026-12-05T10:09:01.546Z` | Pre-report checks: **`[SELF-CHECK PASS]` (390 paired assertions)** | **`0` missing baseline tasks / `0` drift alerts**
+  - Profile: `full` (**15 suites `P0 + B01–B14`**, `--strict-window`, `reasoningEffort: high`, `concurrency: 24`, `weighting: task-count`), **7 same-harness arms** (including re-evaluated `compaction-weave-v080` and `compaction-weave-v071`)
+  - Verbatim report & sanitized summary: [Full Verbatim Report `../benchmarks/v0.8.1-full-small-window/report.md`](../benchmarks/v0.8.1-full-small-window/report.md) · [Sanitized Summary JSON `../benchmarks/v0.8.1-full-small-window/summary.json`](../benchmarks/v0.8.1-full-small-window/summary.json)
+
+| Capability Profile (`v0.8.1` · `full`) | 2D Pareto Frontier (`v0.8.1` · `full`) |
+| :---: | :---: |
+| ![Capability Radar — GPT-6.1 Sol (high)](../benchmarks/v0.8.1-full-small-window/charts-en/capability-radar-gpt-6.1-sol.svg) | ![2D Pareto Scatter — GPT-6.1 Sol (high)](../benchmarks/v0.8.1-full-small-window/charts-en/pareto-scatter-gpt-6.1-sol.svg) |
+| ![Capability Radar — DeepSeek-V4.1-Flash (high)](../benchmarks/v0.8.1-full-small-window/charts-en/capability-radar-deepseek-v4.1-flash.svg) | ![2D Pareto Scatter — DeepSeek-V4.1-Flash (high)](../benchmarks/v0.8.1-full-small-window/charts-en/pareto-scatter-deepseek-v4.1-flash.svg) |
+
+#### GPT-6.1 Sol (`varai-test`, `high`) — All-Signal Leaderboard (12 suites, 110 tasks)
+
+| Rank | Arm | Pareto Role | Completed % | Pooled Acc % | Pooled Ret. % | Official-Only Ret. % | Macro RoM % | Weighted R (Cum.) | Mean Post Tok | Comp Wall | E2E (s) | Total Cost |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1** | **`compaction-weave-v081`** | **★ Frontier (Quality Leader)** | **100.00%** | **86.63%** | **101.71%** | **101.75%** | **113.75%** | **2.52× (5.55×)** | 8.4k | **29.0 s** | **68.1 s** | **\$13.84** |
+| 2 | `compaction-weave-v080` | — | 100.00% | 82.39% | 96.73% | 96.66% | 105.76% | 2.29× (5.00×) | 9.1k | 39.3 s | 81.5 s | \$14.78 |
+| 3 | `compaction-weave-v071` | — | 89.79% | 64.69% | 75.96% | 75.43% | 91.17% | 2.27× (4.60×) | 9.6k | 45.0 s | 82.5 s | \$15.19 |
+| 4 | `dsh-basic` `[Below Viability]` | — | 92.38% | 51.99% | 61.04% | 60.19% | 80.47% | 2.28× (4.97×) | 8.1k | 69.6 s | 104.7 s | \$24.19 |
+| 5 | `naive-summary` `[Below Viability]` | — | 100.00% | 42.21% | 49.56% | 49.50% | 62.94% | 2.69× (6.14×) | 6.8k | 58.4 s | 93.0 s | \$14.05 |
+| 6 | `sliding-window` `[Below Viability]` | — | 100.00% | 19.76% | 23.20% | 23.70% | 31.50% | **5.23×** (11.58×) | 3.8k | 13 ms | 30.8 s | \$2.54 |
+
+- **Head-to-Head vs `dsh-basic`**: Bench **`7W-5T-2L`** (Task **`47W-58T-5L`**), **ΔAcc `+34.64 pp`** (Official-Only **`+35.28 pp`**), ΔR **`+0.25×`**, ΔCache **`+3.30 pp`**, ΔComp **`-41.1 s`**, E2E **`-34.8 s (-33.2%)`**, Total Cost **`-20.8%`** (steps `+45.5%`).
+- **vs same-run `v0.8.0`**: **`+4.98 pp`** retention, **`+0.23×`** compression ratio, **`-26.4%`** compaction wall, **`-6.4%`** total cost (`$13.84` vs `$14.78`).
+
+#### DeepSeek-V4.1-Flash (`varai-test`, `high`) — All-Signal Leaderboard (12 suites, 110 tasks)
+
+| Rank | Arm | Pareto Role | Completed % | Pooled Acc % | Pooled Ret. % | Official-Only Ret. % | Macro RoM % | Weighted R (Cum.) | Mean Post Tok | Comp Wall | E2E (s) | Total Cost |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1** | **`compaction-weave-v081`** | **★ Frontier (Quality Leader)** | **99.52%** | **78.12%** | **97.29%** | **97.55%** | **109.73%** | 2.95× (6.40×) | 7.5k | **44.5 s** | **73.5 s** | \$2.14 |
+| 2 | `compaction-weave-v080` | — | 99.05% | 71.78% | 89.40% | 89.15% | 101.58% | 2.79× (5.73×) | 8.1k | 62.8 s | 105.6 s | \$2.37 |
+| 3 | `compaction-weave-v071` | — | 89.79% | 67.93% | 84.61% | 84.25% | 96.25% | 2.52× (5.42×) | 8.2k | 89.0 s | 129.6 s | \$2.56 |
+| 4 | `dsh-basic` `[Below Viability]` | — | 94.28% | 49.69% | 61.88% | 61.00% | 82.64% | 3.24× (7.12×) | 5.9k | 75.9 s | 101.7 s | **\$1.99** |
+| 5 | `naive-summary` `[Below Viability]` | — | 100.00% | 49.50% | 61.65% | 60.76% | 77.63% | 4.05× (9.10×) | 5.2k | 140.8 s | 190.8 s | \$3.08 |
+| 6 | `sliding-window` `[Below Viability]` | — | 100.00% | 19.22% | 23.93% | 24.37% | 26.94% | **10.52×** (23.26×) | 2.6k | 5 ms | 37.8 s | \$0.44 |
+
+- **Head-to-Head vs `dsh-basic`**: Bench **`8W-5T-1L`** (Official-Only **`8W-5T-0L`**, Task **`43W-55T-12L`**), **ΔAcc `+28.43 pp`** (Official-Only **`+29.21 pp`**), ΔComp **`-31.9 s`**, E2E **`-35.7 s (-36.0%)`**, ΔCache **`+3.39 pp`**, Total Cost `+4.2%` (steps `+32.5%`, ΔR `-0.36×`).
+- **vs same-run `v0.8.0`**: **`+7.89 pp`** retention, **`-29.1%`** compaction wall, **`-30.4%`** E2E wall, **`-9.7%`** total cost (`$2.14` vs `$2.37`).
+
+> **Small-Window Failure & Audit-Retry Disclosure**:
+> - `compaction-weave-v081` finished **`0` failures** on GPT and hit only **`1` failure** on DeepSeek (`B12 / P20-CASE-001/d45`, `CONTEXT_LENGTH_EXCEEDED` `11,773 > 10,000` in the ultra-tight 10K window)—down from `2` on `v0.8.0`, `4` on `dsh-basic`, and `12` on `v0.7.1`.
+> - Informational completed `AUDIT_RETRY` notices: `26` on `v0.8.1` (`13` GPT + `13` DeepSeek) vs `37` on `v0.8.0` and `37` on `v0.7.1`.
+
+---
+
+### B. 100K Long-Horizon Chained Multi-Task Benchmark (`long-100k-8arm-all-varai-v081-b469113-c24-b11b12rejudged-high`)
+
+- **Run metadata & independent verification**:
+  - Generated at `2026-12-05T10:59:22.726Z` | Pre-report checks: **`[SELF-CHECK PASS]` (352 paired assertions)** | **`0` missing baseline tasks / `0` drift alerts**
+  - Profile: `long-100k` (`window = 100,000` / `thresholdRatio = 0.80` / `retainRatio = 0.10` / `--strict-window` / `reasoningEffort: high` / `concurrency: 24` / **12 suites, 70 multi-task chains**), **all 8 arms** (including `billion-context`, `v0.8.0`, and `v0.7.1`)
+  - Verbatim report & sanitized summary: [Full Verbatim Report `../benchmarks/v0.8.1-long-100k/report.md`](../benchmarks/v0.8.1-long-100k/report.md) · [Sanitized Summary JSON `../benchmarks/v0.8.1-long-100k/summary.json`](../benchmarks/v0.8.1-long-100k/summary.json)
+
+| 5D Engineering Trade-offs (`v0.8.1` · 100K) | 2D Pareto Frontier (`v0.8.1` · 100K) |
+| :---: | :---: |
+| ![Engineering Trade-off Radar — 100K GPT-6.1 Sol (high)](../benchmarks/v0.8.1-long-100k/charts-en/engineering-radar-gpt-6.1-sol.svg) | ![2D Pareto Scatter — 100K GPT-6.1 Sol (high)](../benchmarks/v0.8.1-long-100k/charts-en/pareto-scatter-gpt-6.1-sol.svg) |
+| ![Engineering Trade-off Radar — 100K DeepSeek-V4.1-Flash (high)](../benchmarks/v0.8.1-long-100k/charts-en/engineering-radar-deepseek-v4.1-flash.svg) | ![2D Pareto Scatter — 100K DeepSeek-V4.1-Flash (high)](../benchmarks/v0.8.1-long-100k/charts-en/pareto-scatter-deepseek-v4.1-flash.svg) |
+
+#### GPT-6.1 Sol (`varai-test`, `high`) — 100K Leaderboard (12 suites, 70 chains, 0 failures on Weave v0.8.0 / v0.8.1)
+
+| Rank | Arm | Pareto Role | Completed % | Pooled Acc % | Pooled Ret. % | Official-Only Ret. % | Macro RoM % | Weighted R (Cum.) | Mean Post Tok | Comp Wall | E2E (s / Δ%) | Total Cost |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | `compaction-weave-v080` | ★ Frontier (Quality Leader) | **100.00%** | **82.07%** | **93.51%** | **93.30%** | **93.42%** | 5.00× (7.52×) | 20.0k | 17.7 s | 519.1 s (+0.7%) | \$31.55 |
+| **2** | **`compaction-weave-v081`** | **★ Frontier (Balanced)** | **100.00%** | **81.43%** | **92.79%** | **92.55%** | **92.97%** | **5.12× (7.73×)** | 19.2k | **13.7 s** | **406.9 s (-21.1%)** | **\$29.98 (-3.4% vs base)** |
+| 3 | `dsh-basic` | ★ Frontier (High R) | 100.00% | 61.68% | 70.28% | 69.28% `[Below Viability]` | 77.11% | **6.41×** (10.00×) | 13.1k | 27.6 s | 476.2 s (-7.6%) | \$27.73 |
+| 4 | `naive-summary` | — | 100.00% | 61.44% | 70.01% | 69.97% `[Below Viability]` | 75.23% | 5.39× (8.42×) | 15.7k | 51.3 s | 511.4 s (-0.8%) | \$27.61 |
+| 5 | `compaction-weave-v071` `[Below Viability]` | — | 80.21% (18 failed) | 59.39% | 67.68% | 66.59% | 73.09% | 4.49× (6.59×) | 21.1k | 27.4 s | 383.9 s (-4.9%) | \$24.00 |
+| 6 | `sliding-window` `[Below Viability]` | — | 100.00% | 45.71% | 52.08% | 51.55% | 56.52% | **10.64×** (16.40×) | 8.1k | 10 ms | 433.9 s (-15.8%) | \$16.70 |
+| 7 | `billion-context` `[Below Viability]` | — | 76.78% (19 failed) | 44.35% | 50.53% | 51.90% | 52.15% | 2.67× (5.56×) | 24.9k | N/A (inline) | 683.7 s (-0.4%) | \$32.87 |
+
+- **Head-to-Head vs `dsh-basic`**: Bench **`6W-1T-5L`** (Official-Only **`6W-0T-5L`**, Task **`32W-23T-15L`**), **ΔAcc `+19.75 pp`** (Official-Only **`+20.33 pp`**), ΔComp **`-13.9 s`**, E2E **`-69.3 s (-14.6%)`**; trade-offs: ΔR `-1.29×`, ΔCache `-0.56 pp`, Total Cost `+8.1%` (steps `+1.4%`).
+
+#### DeepSeek-V4.1-Flash (`varai-test`, `high`) — 100K Leaderboard (12 suites, 70 chains, 0 failures on Weave v0.8.0 / v0.8.1)
+
+| Rank | Arm | Pareto Role | Completed % | Pooled Acc % | Pooled Ret. % | Official-Only Ret. % | Macro RoM % | Weighted R (Cum.) | Mean Post Tok | Comp Wall | E2E (s / Δ%) | Total Cost |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | `compaction-weave-v080` | ★ Frontier (Quality Leader) | **100.00%** | **78.75%** | **99.16%** | **99.47%** | **100.50%** | 5.13× (7.77×) | 19.2k | 25.2 s | 537.1 s (-5.0%) | \$3.64 |
+| **2** | **`compaction-weave-v081`** | **★ Frontier (Balanced)** | **100.00%** | **78.43%** | **98.76%** | **98.71%** | **99.95%** | **5.23× (8.01×)** | 18.6k | **24.3 s** | **288.3 s (-49.0%)** | \$3.72 |
+| 3 | `naive-summary` | ★ Frontier (High R) | 100.00% | 57.17% | 71.98% | 70.94% | 80.04% | **7.16×** (11.25×) | 12.1k | 67.9 s | 612.5 s (+8.3%) | \$3.91 |
+| 4 | `dsh-basic` `[Below Viability]` | — | 100.00% | 53.83% | 67.78% | 66.58% | 76.32% | 7.14× (11.23×) | 11.7k | 31.1 s | 534.0 s (-5.5%) | **\$3.06** |
+| 5 | `compaction-weave-v071` `[Below Viability]` | — | 77.99% (20 failed) | 51.06% | 64.29% | 62.96% | 72.39% | 4.50× (6.12×) | 22.5k | 35.8 s | 334.0 s (+11.4%) | \$2.82 |
+| 6 | `sliding-window` `[Below Viability]` | — | 100.00% | 44.57% | 56.12% | 56.27% | 59.69% | 10.96× (17.12×) | 7.8k | 17 ms | 543.1 s (-3.9%) | \$2.40 |
+| 7 | `billion-context` `[Below Viability]` | — | 78.24% (19 failed) | 41.59% | 52.37% | 50.59% | 62.55% | 2.08× (5.03×) | 27.1k | N/A (inline) | 730.0 s (-5.0%) | \$4.53 |
+
+- **Head-to-Head vs `dsh-basic`**: Bench **`7W-2T-3L`** (Official-Only **`7W-1T-3L`**, Task **`39W-18T-13L`**), **ΔAcc `+24.60 pp`** (Official-Only **`+25.32 pp`**), ΔComp **`-7.5 s`**, E2E **`-245.8 s (-46.0%)`**, ΔCache **`+3.96 pp`**; trade-offs: ΔR `-1.88×`, Total Cost `+21.4%` (steps `+8.8%`).
+
+> **100K Reliability & Version Trade-Off Disclosure**:
+> - `compaction-weave-v081` completed **140 / 140 chains (`100.00%`, `0` failures, `0` drift alerts)** across both models—compared with **`38` failures** on `v0.7.1` and **`38` `CONTEXT_LENGTH_EXCEEDED` failures** on `billion-context`.
+> - **vs same-run `v0.8.0`**: `v0.8.1` runs **21.6% faster on GPT** (`406.9s` vs `519.1s`) with **5.0% lower cost** (`$29.98` vs `$31.55`, beating uncompressed by `-3.4%`) and **46.3% faster on DeepSeek** (`288.3s` vs `537.1s`) at slightly higher `R=5.23×`, trading `0.40–0.72 pp` run variance while staying at `92.79%` / `98.76%` frontier retention. Completed `AUDIT_RETRY` notices: `31` (`14` GPT + `17` DeepSeek) vs `36` on `v0.8.0` and `33` on `v0.7.1`.
+
+---
+
+## 0.8.1 Engineering Test Baseline (2026-12-05)
+
+Under Windows / Node.js `v24.19.0` (release baseline `b469113`):
+
+| Verification gate | Scope & conditions | Result | Reference |
+| --- | --- | --- | --- |
+| **Static & DAG topology (`npm run check`)** | `368` release files, package `0.8.1`, relative links/images, personal-path gate, bundle SHA-256 sync | **93 non-client ESM modules, 0 cycles passed** | [../../scripts/check.mjs](../../scripts/check.mjs) |
+| **Offline unit suites (`npm test`)** | Separate child processes + isolated temp `DSH_HOME` (legacy prose regex specs archived in [`test/archived-regex/`](../../test/archived-regex/README.md)) | **129 suites, 1,759 checks passed, 0 failures** | [../test-results.json](../test-results.json), [../../test/v081-b13-chrono-precision-and-open-turn-hardwall.mjs](../../test/v081-b13-chrono-precision-and-open-turn-hardwall.mjs) |
+| **Real DSH host integration (`npm run test:host`)** | `--host-modules` against DSH host runtime (`0.2.2-rc.1`) | **9 host suites + 129 offline = 138 suites, 1,894 checks passed, 0 failures** | [../test-results.json](../test-results.json), [../../.github/workflows/ci.yml](../../.github/workflows/ci.yml) |
+| **Release bundle verification (`npm run pack:release`)** | `0.8.1` tarball, `dsh-compaction-weave.tgz`, source tarball, `SHA256SUMS.txt` | **Passed (`181` runtime files / `368` source files, 0 leaks)** | [../../scripts/release.mjs](../../scripts/release.mjs) |
+
+---
+
+## Historical Release Comparison (0.8.0 / 0.7.1 / 0.7.0)
+
+<details>
+<summary>Expand <code>0.8.0</code> Dual-Regime Benchmark & Test Baseline (2026-12-03 / 2026-12-04)</summary>
+
+### 0.8.0 Dual-Regime 7-Arm Dual-Model Open Benchmark Evaluation (2026-12-03, agent-compaction-bench)
 
 Completed full dual-regime dual-model evaluation on the standalone open-source harness [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) across both **strict small-window stress (`full`)** and **100K long-horizon chained multi-task runs (`long-100k`)**. All reports run with `--strict-window` and Metrics v2 common-denominator accounting (failed tasks scored as `0`, incomplete baselines paired strictly to completed baseline `taskIds`, and total USD includes every failed/retried attempt):
 
@@ -119,14 +237,12 @@ Under Windows / Node.js `v24.19.0` (covering final `v0.8.0` architecture, Issue 
 | --- | --- | --- | --- |
 | **Static & DAG topology (`npm run check`)** | `361` release files, `package.json`, relative links/images, personal-path gate, bundle SHA-256 sync | **93 non-client ESM modules, 0 cycles passed** | [../../scripts/check.mjs](../../scripts/check.mjs) |
 | **Offline unit suites (`npm test`)** | Separate child processes + isolated temp `DSH_HOME` (legacy prose regex specs archived in [`test/archived-regex/`](../../test/archived-regex/README.md)) | **122 suites, 1,704 checks passed, 0 failures** | [../test-results.json](../test-results.json)、[../../test/v080-issue36-window-fallback.mjs](../../test/v080-issue36-window-fallback.mjs) |
-| **Real DSH host integration (`npm run test:host`)** | `--host-modules` against DSH host runtime (`0.2.2-rc.1`, including `host/v080-b2-host-probe.mjs` probes) | **9 host suites + 122 offline suites = 1,839 checks passed, 0 failures** | [../test-results.json](../test-results.json)、[../../.github/workflows/ci.yml](../../.github/workflows/ci.yml) |
+| **Real DSH host integration (`npm run test:host`)** | `--host-modules` against DSH host runtime (`0.2.2-rc.1`, including `host/v080-b2-host-probe.mjs` probes) | **9 host suites + 122 offline suites = 1,839 checks passed, 0 failures** | [../../.github/workflows/ci.yml](../../.github/workflows/ci.yml) |
 
----
-
-## Historical Release Comparison (0.7.1 / 0.7.0)
+</details>
 
 <details>
-<summary>Expand <code>0.7.1</code> Full 4-Arm Benchmark Record (12 suites, 2026-12-01)</summary>
+<summary>Expand <code>0.7.1 / 0.7.0</code> Full 4-Arm Benchmark Record (12 suites, 2026-12-01)</summary>
 
 ### 0.7.1 Full 4-Arm Dual-Model Open Benchmark Evaluation (2026-12-01, agent-compaction-bench)
 
@@ -268,7 +384,7 @@ Under Windows / Node.js `v24.19.0`, `0.7.0` delivers dispatch-level `ctx.llm.str
 
 To let community reviewers independently verify Weave across long-horizon memory, multi-turn instruction following, multi-file engineering fixes, tool-heavy loops, conflict resolution, and prompt-injection defenses, the complete model-agnostic benchmark harness (`P0 + B01–B14` adapters, `long-100k` chained track, full `summary.json` / interactive `report.html`, and SVG chart pipeline) is published in [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) (the legacy local `benchmarks/` copy is excluded from release tarballs via `scripts/files.mjs`).
 
-> **Evaluation Status**: Dual-regime `v0.8.0` live evaluations (`15`-suite strict small-window `full` + `12`-suite `long-100k`) are complete and verified via `[SELF-CHECK PASS]`; see the top sections and [`../benchmarks/v0.8.0-full-small-window/report.md`](../benchmarks/v0.8.0-full-small-window/report.md) / [`../benchmarks/v0.8.0-long-100k/report.md`](../benchmarks/v0.8.0-long-100k/report.md).
+> **Evaluation Status**: Dual-regime `v0.8.1` same-harness live evaluations (`15`-suite strict small-window `full` 7-arm + `12`-suite `long-100k` 8-arm) are complete and verified via `[SELF-CHECK PASS]`; see the top sections and [`../benchmarks/v0.8.1-full-small-window/report.md`](../benchmarks/v0.8.1-full-small-window/report.md) / [`../benchmarks/v0.8.1-long-100k/report.md`](../benchmarks/v0.8.1-long-100k/report.md) (historical `0.8.0` and `0.7.1` archives remain under `docs/benchmarks/`).
 
 ### 1. Authoritative Upstream Datasets & Licenses (`P0` + `B01–B14`)
 

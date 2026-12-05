@@ -47,13 +47,13 @@ test/                    Active regression suites and fixtures
   archived-regex/        Archived legacy prose regex & domain-wordlist suites (retired in v0.8.0 A1 cleanup)
 benchmarks/              Legacy in-repo benchmark harness (excluded from release tarballs; standalone harness maintained in agent-compaction-bench)
 scripts/                 Tests, static/bundle SHA-256 checks (check.mjs), bundle builder (build-bundles.mjs), and release packaging
-docs/                    Bilingual guides & benchmark archives (v0.8.0 dual-regime + v0.7.1 historical comparison)
+docs/                    Bilingual guides & benchmark archives (v0.8.1 dual-regime + v0.8.0 / v0.7.1 historical comparison)
   en/                    English guides
 .github/workflows/       Windows and Linux CI and automated release workflows
 cordis.patch.yml         DSH plugin bundle entry
 ```
 
-`.local/`, `dist/`, and `benchmarks/.cache/` (runtime-downloaded upstream datasets) are ignored by Git, and `benchmarks/` is excluded from `npm run pack:release` archives. See the standalone open-source benchmark repository [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) and [Testing](testing.md) for full **`v0.8.0` dual-regime (`full` 15-suite + `long-100k` 12-suite 7-arm)** results, upstream dataset sources, licenses, and Metrics v2 invariants.
+`.local/`, `dist/`, and `benchmarks/.cache/` (runtime-downloaded upstream datasets) are ignored by Git, and `benchmarks/` is excluded from `npm run pack:release` archives. See the standalone open-source benchmark repository [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) and [Testing](testing.md) for full **`v0.8.1` dual-regime (`full` 15-suite 7-arm + `long-100k` 12-suite 8-arm)** results, upstream dataset sources, licenses, and Metrics v2 invariants.
 
 The CI workflow runs offline tests, source checks, packaging, and an isolated host matrix against DSH `0.2.2-rc.1` and `0.2.2-rc.3` on Windows and Linux using Node.js 24 (and maintainers verify both `0.2.2-rc.3` and `0.2.3-alpha.2` locally via `--host-modules`), and pushing a matching `v<version>` tag triggers the automated npm + GitHub Release workflow.
 
@@ -71,17 +71,22 @@ The CI workflow runs offline tests, source checks, packaging, and an isolated ho
 
 The runtime package follows `package.json.files`; the source archive uses the explicit allowlist in [scripts/files.mjs](../../scripts/files.mjs) (excluding `scripts/phase2-v070-experiments.mjs`, `scripts/acon-prompt-eval.mjs`, `.local/`, `dist/`, and local scratch artifacts). Local reports, raw sessions, previous deliveries, and local configuration are kept out of both artifacts.
 
-## `v0.8.0` Landed Architecture & `v0.8.1` Roadmap
+## `v0.8.0 / v0.8.1` Landed Architecture & `v0.9.0` Roadmap
 
-Final dispositions from the `v0.7.0` observation pool into `v0.8.0`:
+Final dispositions from the `v0.7.0` observation pool through `v0.8.0` and `v0.8.1`:
 
 1. **Landed in `v0.8.0`**:
    - $O(1)$ inverted index and real `sourcePartCoordinates` restoration in `lib/memory-policy.js` (eliminating $O(P^2)$ long-session stalls);
    - **A1 deterministic audit trimming** (physically removing prose NLP regexes and `lib/audit-verifier.js`, archiving legacy regex specs to `test/archived-regex/`), **v2 four-section compact checkpoints** (via unified `lib/checkpoint-compile.js` with bidirectional v1 compat), and promoting `sessionMemoryMode` default to **`'jit'`** (`DEFAULT_BG_MAX_TOKENS = 8192`);
    - **Hysteretic Stage-1 cleanup**, `microcompact.js` canonical `cwd` dedup, unsigned `reasoning` projection in standalone compact summaries, dual-view metering, `cache-health.js` calibration, and Issue `#36` `windowProviderMap` `provider/*` / `missing-window` observability;
    - **Self-contained HMR single-file bundles** (`build-bundles.mjs`, `bundle-index.mjs`, `bundle-engine.mjs` + `globalThis` reload-safe shared state).
-2. **Confirmed NO-GO items**: `persisted-output` remains conservatively at `32768` chars, and DSH host probing confirmed **`B2-3` live `assistant/message` surface mutation is NO-GO**.
-3. **Deferred to `v0.8.1`**: Issue `#36` **Tier 3 Settings GUI forms** for editing `windowProviderMap` / `windowFallback` directly in Settings.
+2. **Landed in `v0.8.1`**:
+   - Issue `#36` **Tier 3 Settings GUI forms** for hot-editing `windowProviderMap` / `windowFallback` with live fallback status hints;
+   - Issue `#38` **unified manual `/compact` tail retention & `/compact --all`**: adds `manualRetainRatio` / `manualRetainTokens`, one-shot `--all` full folds, and `firstSurfaceSeq`/`lastSurfaceSeq` archive bounds;
+   - **ADR-039 / ADR-040 summarization contracts**: zero-text reasoning self-healing retries, conditional tool isolation (`flattenToolInputForIsolation`), and local checkpoint budget telemetry;
+   - **Wave 1 / 2D & B13 hardening**: unidirectional bounded BPE drift calibration and inclusive `cacheReadTokens` dedup, Stage-1 open-turn unread recall protection with non-inverted `hardWallTokens`, `tryOpenTurnToolRescue` oldest-first rescue, `history_search` `order: 'chronological'` exact-hit stratification with `totalMatches`, plus cross-repo recovery, lock, re-injection, redaction, and clause bounds hardening.
+3. **Confirmed NO-GO items**: `persisted-output` remains conservatively at `32768` chars, DSH host probing confirmed **`B2-3` live `assistant/message` surface mutation is NO-GO**, and the experimental tail-slice disclaimer (Wave 3) was tripped and reverted cleanly.
+4. **Deferred to `v0.9.0` backlog**: Open-turn hysteresis margin redesign ahead of Stage-2 protection relaxation (ensuring rescue reduces cleanly to `reductionTarget` with safe margin rather than stopping near `thresholdTokens` as in `fea74ab`).
 
 ## Release process
 

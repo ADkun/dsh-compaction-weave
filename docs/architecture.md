@@ -8,12 +8,12 @@
 
 Weave 在 DSH 的会话维护阶段整理上下文。一次压缩按以下顺序执行：
 
-1. 读取当前消息表，测量输入规模；在开启归档、历史检索工具可用且开启 `observationMaskingEnabled` 时，由滞回 Stage-1 优先把近期热尾之外超过 4000 字的非报错工具输出存入归档并折叠为首尾预览（`observation-mask.js`），若重新实测空间已降到触发线和目标内则直接结束、免调摘要模型，并附带 `history_read` 回查指针。
-2. 仍超水位时由规划期统一决策选出工具调用配对完整且边界合法的历史区间；默认 `sessionMemoryMode: 'jit'`（90% 高水位 + 步末预热）可直接复用兼容预热，否则在保留热尾与压缩目标的前提下，当摘要路由与主对话一致且预算允许时启用 `preservePrefixCache` 原样前缀复用（并在独立紧凑摘要中投影省略无签名 `reasoning` 块）。
+1. 读取当前消息表，测量输入规模（`engine/routing-budget.js` 结合实测返回用量做单向有界 BPE 漂移校准，并对包含式 `cacheReadTokens` 去重防双算）；在开启归档、历史检索工具可用且开启 `observationMaskingEnabled` 时，由滞回 Stage-1（`observation-mask.js` / `microcompact.js`）优先把近期热尾之外超过 4000 字的非报错工具输出存入归档并折叠为首尾预览（在存在前序可压历史且未达非倒挂 `hardWallTokens` 时保护当前未闭合轮次最新未读 `history_search`/`history_read` 结果，必要时由 `engine/fallback-guards.js` `tryOpenTurnToolRescue` 执行“清旧保新”掩码救生），若重新实测空间已降到触发线和目标内则直接结束、免调摘要模型，并附带 `history_read` 回查指针。
+2. 仍超水位时由规划期统一决策选出工具调用配对完整且边界合法的历史区间（`engine.js` / `command-compact.js` 对手动 `/compact` 应用统一尾部保留规则及 `--all` 一键全量折叠，并支持 `summary.js` / `summary-budget.js` / `region.js` / `engine/span-commit.js` 落地 ADR-039 零正文思考自愈与 ADR-040 条件性 `flattenToolInputForIsolation` 工具隔离及局部检查点预算）；默认 `sessionMemoryMode: 'jit'`（90% 高水位 + 步末预热）可直接复用兼容预热，否则在保留热尾与压缩目标的前提下，当摘要路由与主对话一致且预算允许时启用 `preservePrefixCache` 原样前缀复用（并在独立紧凑摘要中投影省略无签名 `reasoning` 块）。
 3. 从原始消息提取有效要求、近期原话锚点、XML 通道隔离元数据（`source-provenance.js` / `instruction-source.js` / `reference-input.js`：`user` 与 `<untrusted_reference>` / `<channel-provenance>`）和最新工作报告，建立来源引用。
 4. 通过 `singleTarget: true`（`CAP03`）向单一主摘要目标请求 v2 四节候选；大段历史可受控分块（`thresholdTokens > 160000` 时应用 48 条用户消息波次封顶），适用容量问题可进入后台分页接续。
-5. 由 `checkpoint-compile.js` 统一编译完整检查点并校验结构、要求、进度与双重严格缩小（支持 `cacheDynamicFallback` 正确解包 `SUMMARY_ALL_FAILED`），失败时按需局部重建或触发受控瞬时 Pin 兜底；合格后归档选区原文与附件，并附上 `History archive: <compactionId>` 指针与涉及文件列表。
-6. 核验事务条件，单趟拷贝兼哈希备份并持久化替换，写入成功决定后发布检查点；后续对话从更新后的上下文继续。
+5. 由 `checkpoint-compile.js` 统一编译完整检查点并校验结构、要求、进度与双重严格缩小（支持 `cacheDynamicFallback` 正确解包 `SUMMARY_ALL_FAILED`），失败时按需局部重建或触发受控瞬时 Pin 兜底；合格后归档选区原文与附件（`history.js` 同步记录表面序 `firstSurfaceSeq`/`lastSurfaceSeq`），并附上 `History archive: <compactionId>` 指针与涉及文件列表。
+6. 核验事务条件，单趟拷贝兼哈希备份并持久化替换，写入成功决定后发布检查点；后续对话从更新后的上下文继续。`v0.8.1` Wave 2D 同步对事务恢复（`engine/recovery.js`）、并发备份锁（`session-backup.js`）、磁盘活性校验（`disk-liveness.js`）、工作区重注入边界（`file-reinject.js`）、线性脱敏与 ReDoS/Unicode 边界（`redact.js`）、审计子句正则边界（`audit/clauses.js`）及策略恢复（`memory-policy.js`）完成安全与故障恢复加固；设置页（`client.js` / `summary-config.js`）支持热编辑 `windowFallback` 与 `windowProviderMap`。
 
 常规多块流程逐块提交，后块失败时前块可能已经完成。分页接续保存已接受页面用于恢复，完整候选通过后才替换主历史。
 
@@ -58,7 +58,7 @@ Weave 在 DSH 的会话维护阶段整理上下文。一次压缩按以下顺序
 
 ## 归档、HMR 单文件打包与提交
 
-归档以消息区间组织，写入前先对凭据脱敏并执行 `32 MiB` 未压缩字节预检，保存原始事件、消息块和工具关系，默认通过 Node.js 24 原生 `zstd` 无损压缩存储。`history-search.js` 提供纯 JS BM25F 多字段检索（CJK 双字 + 英文词干 + 子模去冗余 Top-K + 2-hop 关联 + 按 span 失效的有界 LRU 缓存；超过 `8 MiB` 时切换为带全局统计的候选流式归约），`tools.js` 支持 `history_search(queries[])` 最多 `4` 条并行批查、连续回查连击刹车与批量 `history_read({ seqs })`。
+归档以消息区间组织，写入前先对凭据脱敏并执行 `32 MiB` 未压缩字节预检，保存原始事件、消息块和工具关系（并在索引记录 `firstSurfaceSeq`/`lastSurfaceSeq`），默认通过 Node.js 24 原生 `zstd` 无损压缩存储。`history-search.js` 与 `history.js` 提供纯 JS BM25F 多字段检索（CJK 双字 + 英文词干 + 子模去冗余 Top-K + 2-hop 关联 + 按 span 失效的有界 LRU 缓存；超过 `8 MiB` 时切换为带全局统计的候选流式归约，且 `order: 'chronological'` 采用精确命中分层聚焦与噪声淘汰并透出 `totalMatches`），`tools.js` 支持 `history_search(queries[])` 最多 `4` 条并行批查、连续回查连击刹车与批量 `history_read({ seqs })`。
 
 事务适配器对经审查的 DSH `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3` 与 `0.2.3-alpha.2` 宿主方法做指纹核验，按“单趟拷贝兼哈希备份、持久化替换、持久化成功决定、发布”的顺序提交。默认 `strictHostFingerprints: false` 时，确认无未恢复原子日志后平顺降级至公开 `Session.append(replace)` + `sessions.flush()` 安全提交。`state.js` 与 `session-memory.js` 的跨工作线程锁绑定 `threadId`、`(dev, ino)` 与原子 `.reclaim` 门禁，`session-backup.js` 执行排他锁。
 

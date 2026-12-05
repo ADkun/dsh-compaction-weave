@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="760" height="440" role="img" aria-label="2D Pareto Frontier: Pooled Ret. % vs Compression — GPT-6.1 Sol (varai-test, high)">
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; fill: #0F172A; font-variant-numeric: tabular-nums; }
+.sub { fill: #475569; font-size: 11.5px; }
+.ax-title { fill: #334155; font-size: 11.5px; font-weight: 600; }
+.tick { fill: #64748B; font-size: 10.5px; }
+.pt-lbl { font-size: 10.5px; font-weight: 700; }
+.pt-lbl-norm { font-size: 10.5px; font-weight: 600; }
+.leg-txt { fill: #334155; font-size: 10.8px; }
+</style>
+<rect x="0" y="0" width="760" height="440" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+<text x="24" y="30" font-size="16" font-weight="700">2D Pareto Frontier: Pooled Ret. % vs Compression — GPT-6.1 Sol (varai-test, high)</text>
+<text x="24" y="49" class="sub">Top-right is ideal (higher retention × higher Token Savings %); dashed hull links usable (≥70%) ★ Frontier arms (±3.0% dead-zone)</text>
+<line x1="68" y1="323.1" x2="734" y2="323.1" stroke="#E2E8F0" stroke-width="1"/>
+<text x="60" y="326.6" text-anchor="end" class="tick">20%</text>
+<line x1="68" y1="273.3" x2="734" y2="273.3" stroke="#E2E8F0" stroke-width="1"/>
+<text x="60" y="276.8" text-anchor="end" class="tick">40%</text>
+<line x1="68" y1="223.5" x2="734" y2="223.5" stroke="#E2E8F0" stroke-width="1"/>
+<text x="60" y="227.0" text-anchor="end" class="tick">60%</text>
+<line x1="68" y1="173.6" x2="734" y2="173.6" stroke="#E2E8F0" stroke-width="1"/>
+<text x="60" y="177.1" text-anchor="end" class="tick">80%</text>
+<line x1="68" y1="123.8" x2="734" y2="123.8" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="60" y="127.3" text-anchor="end" class="tick">100%</text>
+<line x1="68" y1="74.0" x2="734" y2="74.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="60" y="77.5" text-anchor="end" class="tick">120%</text>
+<line x1="68" y1="198.5" x2="734" y2="198.5" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="74.0" y="194.0" text-anchor="start" font-size="9.5" fill="#64748B">Usable gate 70%</text>
+<text x="730.0" y="118.8" text-anchor="end" font-size="10" fill="#64748B">uncompressed baseline (0% / 1×, 100%)</text>
+<line x1="142.0" y1="74" x2="142.0" y2="348" stroke="#F1F5F9" stroke-width="1"/>
+<text x="142.0" y="364" text-anchor="middle" class="tick">50% (2×)</text>
+<line x1="290.0" y1="74" x2="290.0" y2="348" stroke="#F1F5F9" stroke-width="1"/>
+<text x="290.0" y="364" text-anchor="middle" class="tick">60% (2.5×)</text>
+<line x1="388.7" y1="74" x2="388.7" y2="348" stroke="#F1F5F9" stroke-width="1"/>
+<text x="388.7" y="364" text-anchor="middle" class="tick">67% (3×)</text>
+<line x1="512.0" y1="74" x2="512.0" y2="348" stroke="#F1F5F9" stroke-width="1"/>
+<text x="512.0" y="364" text-anchor="middle" class="tick">75% (4×)</text>
+<line x1="586.0" y1="74" x2="586.0" y2="348" stroke="#F1F5F9" stroke-width="1"/>
+<text x="586.0" y="364" text-anchor="middle" class="tick">80% (5×)</text>
+<line x1="660.0" y1="74" x2="660.0" y2="348" stroke="#F1F5F9" stroke-width="1"/>
+<text x="660.0" y="364" text-anchor="middle" class="tick">85% (6.7×)</text>
+<line x1="734.0" y1="74" x2="734.0" y2="348" stroke="#F1F5F9" stroke-width="1"/>
+<text x="734.0" y="364" text-anchor="middle" class="tick">90% (10×)</text>
+<line x1="68" y1="74" x2="68" y2="348" stroke="#CBD5E1" stroke-width="1.2"/>
+<line x1="68" y1="348" x2="734" y2="348" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="401.0" y="384" text-anchor="middle" class="ax-title">Token Savings % (Geo R)</text>
+<text x="18" y="211.0" text-anchor="middle" transform="rotate(-90 18 211.0)" class="ax-title">Pooled Ret. %</text>
+<circle cx="232.9" cy="220.9" r="5.2" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<circle cx="235.7" cy="132.0" r="5.8" fill="#FFFFFF" stroke="#059669" stroke-width="2.2"/>
+<circle cx="230.1" cy="183.7" r="5.8" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.2"/>
+<circle cx="331.9" cy="249.5" r="5.2" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<circle cx="599.0" cy="315.1" r="5.2" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.9" stroke-dasharray="2.5 2" opacity="0.9"/>
+<circle cx="294.7" cy="119.6" r="9.5" fill="none" stroke="#D97706" stroke-width="1.5" stroke-opacity="0.32"/>
+<circle cx="294.7" cy="119.6" r="6.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1.8"/>
+<g data-arm="dsh-basic" data-label-box="240.0,196.7,391.0,212.7">
+<rect x="240.0" y="196.7" width="151" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="245.5" cy="204.7" r="3.1" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="252.0" y="208.3" text-anchor="start" class="pt-lbl-norm" style="fill:#1c4bb3;">dsh-basic [Sub-Usable]</text>
+</g>
+<g data-arm="compaction-weave-v080" data-label-box="70.1,107.2,228.1,123.2">
+<rect x="70.1" y="107.2" width="158" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="75.6" cy="115.2" r="3.1" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+<text x="82.1" y="118.8" text-anchor="start" class="pt-lbl-norm" style="fill:#047250;">compaction-weave-v080</text>
+</g>
+<g data-arm="compaction-weave-v071" data-label-box="240.9,175.7,395.9,191.7">
+<rect x="240.9" y="175.7" width="155" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="246.4" cy="183.7" r="3.1" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+<text x="252.9" y="187.3" text-anchor="start" class="pt-lbl-norm" style="fill:#a71d1d;">compaction-weave-v071</text>
+</g>
+<g data-arm="naive-summary" data-label-box="339.0,225.3,519.0,241.3">
+<rect x="339.0" y="225.3" width="180" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="344.5" cy="233.3" r="3.1" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="351.0" y="236.9" text-anchor="start" class="pt-lbl-norm" style="fill:#5e2cb4;">naive-summary [Sub-Usable]</text>
+</g>
+<g data-arm="sliding-window" data-label-box="409.8,307.1,588.8,323.1">
+<rect x="409.8" y="307.1" width="179" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="415.3" cy="315.1" r="3.1" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5" stroke-dasharray="1.8 1.4"/>
+<text x="421.8" y="318.7" text-anchor="start" class="pt-lbl-norm" style="fill:#066e87;">sliding-window [Sub-Usable]</text>
+</g>
+<g data-arm="compaction-weave-v081" data-label-box="302.6,94.4,470.6,110.4">
+<rect x="302.6" y="94.4" width="168" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.86"/>
+<circle cx="308.1" cy="102.4" r="3.1" fill="#D97706" stroke="#D97706" stroke-width="1.5"/>
+<text x="314.6" y="106.0" text-anchor="start" class="pt-lbl" style="fill:#945104;">★ compaction-weave-v081</text>
+</g>
+<rect x="24" y="396" width="712" height="28" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+<circle cx="46" cy="410" r="5.2" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="57" y="414" class="leg-txt">★ Pareto Frontier (≥70%, solid + hull)</text>
+<circle cx="304" cy="410" r="4.8" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+<text x="315" y="414" class="leg-txt">Non-Frontier / Base / Sub-Usable (&lt;70%)</text>
+<line x1="600" y1="405.5" x2="609" y2="414.5" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+<line x1="609" y1="405.5" x2="600" y2="414.5" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+<text x="617" y="414" class="leg-txt">Window-Incompat</text>
+</svg>

@@ -22,9 +22,9 @@
 
 <br/>
 
-<img src="docs/benchmarks/v0.8.0-full-small-window/charts/hero-benchmark-zh.svg" alt="v0.8.0 双工况开放基准总览（极限小窗 full + 100K 大窗 long-100k）" width="920"/>
+<img src="docs/benchmarks/v0.8.1-full-small-window/charts/hero-benchmark-zh.svg" alt="v0.8.1 双工况开放基准总览（极限小窗 full + 100K 大窗 long-100k）" width="920"/>
 
-<p><sub><a href="#测试与验证">查看双工况主榜</a> · <a href="docs/benchmarks/v0.8.0-full-small-window/report.md">极限小窗报告</a> · <a href="docs/benchmarks/v0.8.0-long-100k/report.md">100K 大窗报告</a> · <a href="https://github.com/NightFrost42/agent-compaction-bench">agent-compaction-bench</a></sub></p>
+<p><sub><a href="#测试与验证">查看双工况主榜</a> · <a href="docs/benchmarks/v0.8.1-full-small-window/report.md">极限小窗报告</a> · <a href="docs/benchmarks/v0.8.1-long-100k/report.md">100K 大窗报告</a> · <a href="https://github.com/NightFrost42/agent-compaction-bench">agent-compaction-bench</a></sub></p>
 
 </div>
 
@@ -32,7 +32,7 @@
 
 长对话会逐步积累工具输出、日志、旧方案和重复讨论。在 `v0.8.1` 默认配置下，DSH Compaction Weave 采用**滞回分层整理策略**——先以滞回 Stage-1 零开销折叠旧的大体积工具输出、只读命令与无签名推理轨迹（并在高阈值工况下保护当前未闭合轮次唯一/最新未读回查结果），在 ≥90% 高水位间隙自动启用默认 **`jit` 步末预热**；不够时通过 `checkpoint-compile` 生成**紧凑 v2 四节检查点**（`## 4` 由引擎确定性填入近期用户原话，同时双向兼容存量 v1 九节；支持同模型大思考自愈与条件性工具隔离），配合 **A1 确定性审计红线与瞬时 Pin 兜底**守住有效约束，并把被替换的原始消息与附件完整写入本地 `zstd` 归档，支持 BM25F 批量 `queries[]` 与精确分层的 `chronological` 时间序精准回查：
 
-- **双工况强悍表现与缓存友好**：极限小窗 `full`（7 臂 / `15` 题库）双模型双夺 **#1 ★ Frontier (质量领先)**——GPT **`100.00%` 零失败**、池化均分 `86.63%` / 保持率 **`101.71%`** / 总费 `\$13.84`（vs `dsh-basic` `ΔAcc +34.64 pp`、成本 **`-20.8%`**），DeepSeek **`99.52%`**、池化均分 `78.12%` / 保持率 **`97.29%`** / 端到端 **`-36.0%`**；**100K 大窗 `long-100k`（8 臂 / `70` 串联长链）双模型 `100.00%`（70/70）零失败获 `★ Frontier (均衡)`**——GPT `81.43% / 92.79% Ret / R=5.12× / \$29.98`（**-3.4% vs 裸跑**，E2E **`-21.1%`**），DeepSeek `78.43% / 98.76% Ret / R=5.23×`（E2E **`-49.0%`**）。
+- **双工况强悍表现与缓存友好**：极限小窗 `full`（7 臂 / `15` 题库）双模型双夺 **#1 ★ Frontier (质量领先)**——GPT **`100.00%` 零失败**、池化均分 `86.63%` / 保持率 **`101.71%`** / 总费 `$13.84`（vs `dsh-basic` `ΔAcc +34.64 pp`、成本 **`-20.8%`**），DeepSeek **`99.52%`**、池化均分 `78.12%` / 保持率 **`97.29%`** / 端到端 **`-36.0%`**；**100K 大窗 `long-100k`（8 臂 / `70` 串联长链）双模型 `100.00%`（70/70）零失败获 `★ Frontier (均衡)`**——GPT `81.43% / 92.79% Ret / R=5.12× / $29.98`（**-3.4% vs 裸跑**，E2E **`-21.1%`**），DeepSeek `78.43% / 98.76% Ret / R=5.23×`（E2E **`-49.0%`**）。
 - **紧凑 v2 四节编译、A1 确定性审计与来源隔离**：彻底移除 `audit-verifier.js` 额外 LLM 二审与臃肿散文正则，收敛为高信噪比机器级红线（布尔开关、`--flag`、精确标量/单位、硬极性与 `[seq N]` 溯源）；依据宿主通道与 XML 标签隔离外部参考，在重读近期工作区文件前自动剔除敏感路径并脱敏凭据；超长历史支持基于设置页可视化配置的 `windowFallback` / `windowProviderMap`（含 `provider/*` 与 `missing-window` 可观测）锁窗及 `160k` 波次封顶。
 - **单文件 HMR 入口、中断续传与无损精准回查**：以自包含单文件 `bundle-index.mjs` / `bundle-engine.mjs` 及 `globalThis` 共享状态彻底解决原地热更新冲突；手动 `/compact` 统一留尾并新增 `/compact --all`；超长跨度支持断点持久化续传，并通过 `history_list`、`history_search(queries[], order: 'chronological')` 与 `history_read` 按需精准取回归档原文。
 
@@ -41,7 +41,7 @@
 当上下文接近阈值、闲置超时或收到 `/compact` 时，插件先按路由锁窗（`provider/model > 适配器声明 > provider/* > windowFallback`）与双视图计量评估容量，随后尝试滞回 Stage-1 零 LLM 减重；若仍需摘要，再复用 `jit` 预热候选或按合法边界选出工具配对完整区间编译 v2 四节检查点并填入 `## 4` 近期原话（默认 `4` 条 / `960` token）。通过 A1 确定性审计与双体积缩小门禁后，先写盘 `zstd` WAL 归档，再原子提交历史替换。完整原理与边界见 [压缩原理与示意图](docs/principles.md)。
 
 <p align="center">
-  <img src="docs/benchmarks/v0.8.0-full-small-window/charts/pipeline-overview-zh.svg" alt="Weave v0.8.0 五阶段分层压缩、确定性审计与无损归档架构全景" width="920"/>
+  <img src="docs/benchmarks/v0.8.1-full-small-window/charts/pipeline-overview-zh.svg" alt="Weave v0.8.1 分层压缩、确定性审计与时间序精准回查架构全景" width="920"/>
 </p>
 
 ## 安装与升级
@@ -159,30 +159,30 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
 | **DeepSeek-V4.1-Flash** | #5 `compaction-weave-v071` `[<70%]` | — | 77.99% (`20` 失败) | 51.06% / 64.29% | 62.96% | `4.50×` | 35.8 s / 334.0 s | `$2.82` | 密集链容量阻塞 |
 | **DeepSeek-V4.1-Flash** | #7 `billion-context` `[<70%]` | — | 78.24% (`19` 超限) | 41.59% / 52.37% | 50.59% | `2.08×` | — / 730.0 s | `$4.53` | 多链超限失败 |
 
-> `v0.8.0` 架构/帕累托图表档案见 [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) 与 [`docs/benchmarks/v0.8.0-long-100k/report.md`](docs/benchmarks/v0.8.0-long-100k/report.md)（历史 `v0.7.1` 归档见 [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)）。
+> 完整 `v0.8.1` 双工况逐题报告与图表档案见 [`docs/benchmarks/v0.8.1-full-small-window/report.md`](docs/benchmarks/v0.8.1-full-small-window/report.md) 与 [`docs/benchmarks/v0.8.1-long-100k/report.md`](docs/benchmarks/v0.8.1-long-100k/report.md)（历史 `v0.8.0` / `v0.7.1` 归档见 [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) 与 [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)）。
 
 <table>
   <thead>
     <tr>
-      <th align="center">极限小窗帕累托前沿 (`v0.8.0` 架构档案 · GPT-6.1 Sol)</th>
-      <th align="center">极限小窗帕累托前沿 (`v0.8.0` 架构档案 · DeepSeek-V4.1-Flash)</th>
+      <th align="center">极限小窗帕累托前沿 (`v0.8.1` · GPT-6.1 Sol)</th>
+      <th align="center">极限小窗帕累托前沿 (`v0.8.1` · DeepSeek-V4.1-Flash)</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td align="center">
-        <img src="docs/benchmarks/v0.8.0-full-small-window/charts/pareto-scatter-gpt-6.1-sol.svg" alt="极限小窗帕累托前沿 (GPT-6.1 Sol)" width="440"/>
+        <img src="docs/benchmarks/v0.8.1-full-small-window/charts/pareto-scatter-gpt-6.1-sol.svg" alt="极限小窗帕累托前沿 (v0.8.1 · GPT-6.1 Sol)" width="440"/>
       </td>
       <td align="center">
-        <img src="docs/benchmarks/v0.8.0-full-small-window/charts/pareto-scatter-deepseek-v4.1-flash.svg" alt="极限小窗帕累托前沿 (DeepSeek-V4.1-Flash)" width="440"/>
+        <img src="docs/benchmarks/v0.8.1-full-small-window/charts/pareto-scatter-deepseek-v4.1-flash.svg" alt="极限小窗帕累托前沿 (v0.8.1 · DeepSeek-V4.1-Flash)" width="440"/>
       </td>
     </tr>
     <tr>
       <td align="center">
-        <img src="docs/benchmarks/v0.8.0-long-100k/charts/capability-radar-gpt-6.1-sol.svg" alt="100K 能力维度画像 (GPT-6.1 Sol)" width="440"/>
+        <img src="docs/benchmarks/v0.8.1-long-100k/charts/capability-radar-gpt-6.1-sol.svg" alt="100K 能力维度画像 (v0.8.1 · GPT-6.1 Sol)" width="440"/>
       </td>
       <td align="center">
-        <img src="docs/benchmarks/v0.8.0-long-100k/charts/capability-radar-deepseek-v4.1-flash.svg" alt="100K 能力维度画像 (DeepSeek-V4.1-Flash)" width="440"/>
+        <img src="docs/benchmarks/v0.8.1-long-100k/charts/capability-radar-deepseek-v4.1-flash.svg" alt="100K 能力维度画像 (v0.8.1 · DeepSeek-V4.1-Flash)" width="440"/>
       </td>
     </tr>
   </tbody>
