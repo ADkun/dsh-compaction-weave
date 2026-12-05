@@ -30,11 +30,11 @@
 
 ## 用途与能力
 
-长对话会逐步积累工具输出、日志、旧方案和重复讨论。在 `v0.8.0` 默认配置下，DSH Compaction Weave 采用**滞回分层整理策略**——先以滞回 Stage-1 零开销折叠超大工具输出、只读命令与无签名推理轨迹，并在 ≥90% 高水位间隙自动启用默认 **`jit` 步末预热**；不够时通过 `checkpoint-compile` 生成**紧凑 v2 四节检查点**（`## 4` 由引擎确定性填入近期用户原话，同时双向兼容存量 v1 九节），配合 **A1 确定性审计红线与瞬时 Pin 兜底**守住有效约束，并把被替换的原始消息与附件完整写入本地 `zstd` 归档，支持 BM25F 批量 `queries[]` 精准回查：
+长对话会逐步积累工具输出、日志、旧方案和重复讨论。在 `v0.8.1` 默认配置下，DSH Compaction Weave 采用**滞回分层整理策略**——先以滞回 Stage-1 零开销折叠旧的大体积工具输出、只读命令与无签名推理轨迹（并在高阈值工况下保护当前未闭合轮次唯一/最新未读回查结果），在 ≥90% 高水位间隙自动启用默认 **`jit` 步末预热**；不够时通过 `checkpoint-compile` 生成**紧凑 v2 四节检查点**（`## 4` 由引擎确定性填入近期用户原话，同时双向兼容存量 v1 九节；支持同模型大思考自愈与条件性工具隔离），配合 **A1 确定性审计红线与瞬时 Pin 兜底**守住有效约束，并把被替换的原始消息与附件完整写入本地 `zstd` 归档，支持 BM25F 批量 `queries[]` 与精确分层的 `chronological` 时间序精准回查：
 
-- **双工况强悍表现与缓存友好**：极限小窗（`15` 题库）保持率达 **`93.83%`（GPT）/ `94.96%`（DeepSeek）**，相比 `v0.7.1` 提升 `+11.2 pp` 且压缩提速 `2.17×`；**100K 大窗（`12` 题库 `70` 串联长链）双模型 `100.00%` 零失败完成**，保持率达 **`98.43%–99.14%`** 且端到端比未压缩裸跑更快（`-4.1% / -5.0%`）。
-- **紧凑 v2 四节编译、A1 确定性审计与来源隔离**：彻底移除 `audit-verifier.js` 额外 LLM 二审与臃肿散文正则，收敛为高信噪比机器级红线（布尔开关、`--flag`、精确标量/单位、硬极性与 `[seq N]` 溯源）；依据宿主通道与 XML 标签隔离外部参考，在重读近期工作区文件前自动剔除敏感路径并脱敏凭据；超长历史支持基于 `provider/*` 与 `missing-window` 可观测的路由锁窗及 `160k` 波次封顶。
-- **单文件 HMR 入口、中断续传与无损批量回查**：以自包含单文件 `bundle-index.mjs` / `bundle-engine.mjs` 及 `globalThis` 共享状态彻底解决原地热更新冲突；超长跨度支持断点持久化续传，并通过 `history_list`、`history_search(queries[])` 与 `history_read` 按需精准取回归档原文。
+- **双工况强悍表现与缓存友好**：极限小窗 `full`（7 臂 / `15` 题库）双模型双夺 **#1 ★ Frontier (质量领先)**——GPT **`100.00%` 零失败**、池化均分 `86.63%` / 保持率 **`101.71%`** / 总费 `\$13.84`（vs `dsh-basic` `ΔAcc +34.64 pp`、成本 **`-20.8%`**），DeepSeek **`99.52%`**、池化均分 `78.12%` / 保持率 **`97.29%`** / 端到端 **`-36.0%`**；**100K 大窗 `long-100k`（8 臂 / `70` 串联长链）双模型 `100.00%`（70/70）零失败获 `★ Frontier (均衡)`**——GPT `81.43% / 92.79% Ret / R=5.12× / \$29.98`（**-3.4% vs 裸跑**，E2E **`-21.1%`**），DeepSeek `78.43% / 98.76% Ret / R=5.23×`（E2E **`-49.0%`**）。
+- **紧凑 v2 四节编译、A1 确定性审计与来源隔离**：彻底移除 `audit-verifier.js` 额外 LLM 二审与臃肿散文正则，收敛为高信噪比机器级红线（布尔开关、`--flag`、精确标量/单位、硬极性与 `[seq N]` 溯源）；依据宿主通道与 XML 标签隔离外部参考，在重读近期工作区文件前自动剔除敏感路径并脱敏凭据；超长历史支持基于设置页可视化配置的 `windowFallback` / `windowProviderMap`（含 `provider/*` 与 `missing-window` 可观测）锁窗及 `160k` 波次封顶。
+- **单文件 HMR 入口、中断续传与无损精准回查**：以自包含单文件 `bundle-index.mjs` / `bundle-engine.mjs` 及 `globalThis` 共享状态彻底解决原地热更新冲突；手动 `/compact` 统一留尾并新增 `/compact --all`；超长跨度支持断点持久化续传，并通过 `history_list`、`history_search(queries[], order: 'chronological')` 与 `history_read` 按需精准取回归档原文。
 
 ## 压缩是怎样工作的
 
@@ -53,17 +53,17 @@
 > - **混用 Issue 不予受理**：停用同类插件或还原供应商 `baseUrl` 后请务必**彻底重启 DSH** 以释放内存钩子与代理端口；因同时启用多个压缩插件、未彻底重启或在自带压缩引擎的第三方预设下混用导致的任何异常、命令失效或上下文异常，本项目一律不予受理。
 > - 切换回 Weave 单一引擎并彻底重启 DSH 后，可使用 `/compact migrate` 先备份原始会话再安全转换旧记录。
 
-支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。正式版已发布至 **[npm（`latest`）](https://www.npmjs.com/package/dsh-compaction-weave)** 与 [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest)：优先推荐通过 npm 安装 `dsh-compaction-weave`，也可手动使用无版本号 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.0.tgz`。
+支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。正式版已发布至 **[npm（`latest`）](https://www.npmjs.com/package/dsh-compaction-weave)** 与 [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest)：优先推荐通过 npm 安装 `dsh-compaction-weave`，也可手动使用无版本号 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.1.tgz`。
 
-> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.0`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
+> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.1`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
 
 ### 桌面端
 
 - **通过 npm / 插件市场安装（推荐，可自动获取更新）**：在 `dsh-market` 搜索或点击安装 `dsh-compaction-weave`（或使用 **插件 → 添加插件** 安装 npm 包名 `dsh-compaction-weave`），后续将自动跟踪 npm `latest` 标签提示升级。
 - **通过离线 `.tgz` 手动安装 / 升级**：
-  1. 从 [Releases 页面](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.0.tgz`。
+  1. 从 [Releases 页面](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.1.tgz`。
   2. 升级安装时，先在 **插件** 页面卸载旧版 Weave，保留独立存储目录中的历史归档与设置；首次安装可跳过此步。
-  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.0.tgz`），完成安装并启用。
+  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.1.tgz`），完成安装并启用。
   4. **重启 DSH**，在插件详情页确认版本号已更新。
 
 ### 命令行
@@ -77,7 +77,7 @@ dsh plugin --profile web add dsh-compaction-weave
 如需离线安装或手动指定版本 `.tgz` 包，也可改用本地文件路径：
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.0.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
 ```
 
 请将 `web` 替换为实际使用的命令行 profile 名称，完成后重新启动该 profile。桌面端用户请参考上方的插件管理页流程。
@@ -86,7 +86,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.0.tgz
 
 插件启用后即可正常对话。默认情况下，Weave 跟随当前会话模型生成摘要，并在上下文接近阈值时自动规划压缩（自动模式以释放至少 **20%** 输入空间为规划目标）。
 
-- **手动触发**：在对话框输入 `/compact` 立即尝试压缩，或使用 `/compact <focus>` 传入单次聚焦指令；也可使用 `/compact resume`、`/compact cancel`、`/compact discard` 与 `/compact reset` 控制续压、暂停与重置熔断计数器。
+- **手动触发**：在对话框输入 `/compact`（默认按留尾策略增量压缩）、`/compact --all`（清空可压表面历史全量压缩）或 `/compact <focus>` 传入单次聚焦指令；也可使用 `/compact resume`、`/compact cancel`、`/compact discard` 与 `/compact reset` 控制续压、暂停与重置熔断计数器。
 - **实时进度与中断续压**：压缩或迁移期间，对话输入框上方会显示与输入框等宽的实时进度卡片（含总进度、当前分块与并发度），支持随时点击 **`[暂停]`**；主动暂停或意外崩溃重启后均自动保留断点，打开会话可见 **`[继续压缩]`** / **`[继续转换]`** 与 **`[放弃]`**，继续发送新消息也会自动从断点接续压缩（不重复已提交分块；若期间调整了压缩策略，自动续压会主动暂停等待确认 `CONTINUATION_PENDING_POLICY_CHANGED`，防止静默重跑已付费页面）。
 - **`billion-context` 兼容迁移与完整备份还原**：仅在检测到会话存在 `billion-context` 折叠块时，卡片出现「兼容转换为 Weave」入口；转换前自动拍下不可变 SHA-256 完整会话基线备份并支持多波次滚雪球迁移，后续可随时在卡片内按本地时间选择快照还原。
 - **阶段收尾申请**：可让模型在完成阶段任务后调用 `context_compact` 提交申请。工具返回 `queued` 表示已进入队列，插件会在当前工具批次结束后的安全步骤检查上下文增长与可压缩区间，满足条件时执行压缩并返回 `compacted`、`partial` 或 `failed`，不满足条件或插件已停止时返回 `skipped`、`blocked` 等最终回执；查看后续回执即可确认结果。
@@ -96,12 +96,12 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.0.tgz
 | --- | --- |
 | `context_compact` | 在阶段任务边界排队申请仅限增量的安全上下文压缩（无合法增量区时不重写前缀检查点） |
 | `history_list` | 查看已归档的历史消息区间 |
-| `history_search` | 对已归档事件正文与附件索引做纯 JS BM25F 搜索，支持 `queries[]` 多关键词批量并行检索、返回命中行号与短条目内联 |
+| `history_search` | 对已归档事件正文与附件索引做纯 JS BM25F 搜索，支持 `queries[]` 批查、`order: 'chronological'` 时间升序精确分层检索、`totalMatches` 统计、命中行号与短条目内联 |
 | `history_read` | 按统一物理 `[L#]` 行号 / 字面子串切片或分页读取原始消息与附件内容 |
 
 ## 基本设置
 
-在 **设置 → 上下文压缩（Weave）**（或插件详情页）顶部提供 3 档热保存体验预设（**均衡推荐 `balanced`**，默认启用 `jit` 临门单次预热、`≥ 90%` 触发且每周期最多 1 次；**省费优先 `cost-control`**，关闭后台预热；**长会话极速 `fast-long`**，切换预设从不修改摘要模型或放宽来源/要求审计）。修改任意项并**保存后无需重启 DSH，后续操作立即生效；进行中的压缩保留原设置**；未知模型窗口映射 `windowProviderMap`（支持 `provider/model` 与显式 `provider/*` 通配）目前在插件 `cordis.patch.yml` 中配置。
+在 **设置 → 上下文压缩（Weave）**（或插件详情页）顶部提供 3 档热保存体验预设（**均衡推荐 `balanced`**，默认启用 `jit` 临门单次预热、`≥ 90%` 触发且每周期最多 1 次；**省费优先 `cost-control`**，关闭后台预热；**长会话极速 `fast-long`**，切换预设从不修改摘要模型或放宽来源/要求审计），并内置 **`windowFallback` 与 `windowProviderMap` 窗口治理可视化表单**。修改任意项并**保存后无需重启 DSH，后续操作立即生效；进行中的压缩保留原设置**。
 
 | 设置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -123,45 +123,49 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.0.tgz
 
 ## 测试与验证
 
-`v0.8.0` 已完成全量静态拓扑检查（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **122 套离线回归（`1,704` 项）+ 9 套 DSH 真实宿主集成测试（共 `1,839` 项 100% 通过）**，并在独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 完成 **`full` 极限小窗（15 题库）** 与 **`long-100k` 100K 大窗（12 题库 / 70 串联长链 / 完整 7 臂含 `billion-context`）** 双工况严格窗口基准评测（含 `328 + 304` 项配对前置自检全过及 `v080-jit-ab-gate` 默认 `jit` A/B 门禁辅证）：
+`v0.8.1`（封版基线 `b469113`）已通过全量静态拓扑检查（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **129 套离线回归（`1,759` 项）+ 9 套 DSH 真实宿主集成测试（共 `1,894` 项 100% 通过）**，并在独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 完成 **`full` 极限小窗（15 题库 / 7 臂同源评测）** 与 **`long-100k` 100K 大窗（12 题库 / 70 串联长链 / 完整 8 臂含 `billion-context`）** 双工况严格窗口基准评测（含 `390 + 352` 项前置自检全部通过）：
 
-### 1. 极限小窗全套基准（`full` · 15 题库 `P0 + B01–B14` · 6 有效臂 · `--strict-window` · `high`）
+### 1. 极限小窗全套基准（`full` · 15 题库 `P0 + B01–B14` · 7 臂 · `--strict-window` · `high` · `390` 自检全过）
 
-> 完整报告：[`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) · 脱敏汇总：[`summary.json`](docs/benchmarks/v0.8.0-full-small-window/summary.json)（总计 `17,325` 请求 / `$109.43` / `328` 自检全过）
-
-| 模型 (`high`) | 排名 & 方案 | 帕累托角色 | 完成率 | 池化均分 / 保持率 | Official-Only 保持率 | 几何 R (累计) | 压缩 / E2E 耗时 | 总费用 | 关键对比 (`dsh-basic` / `v0.7.1`) |
+| 模型 (`high`) | 排名 & 方案 | 帕累托角色 | 完成率 | 池化均分 / 保持率 | Official-Only 保持率 | 几何 R (累计) | 压缩 / E2E 耗时 | 总费用 | 相对 `dsh-basic` 对比 |
 | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
-| **GPT-6.1 Sol** | **#1 `compaction-weave-v080`** | **★ Frontier (质量领先)** | **99.05%** | **75.12% / 93.83%** | **93.68%** | `2.36×` (`5.06×`) | **96.6 s** / **222.8 s** | **`$13.11`** | vs `dsh-basic`: **8W-6T-0L** (ΔAcc **`+38.65 pp`**, E2E `-22.3%`, 费用 `-11.3%`)；vs `v0.7.1`: 保持 **`+11.21 pp`**, 压缩 **`-53.8%`**, 费用 **`-28.8%`** |
-| **GPT-6.1 Sol** | #2 `compaction-weave-v071` | — | 92.89% | 66.23% / 82.62% | 82.20% | `2.23×` (`4.91×`) | 209.4 s / 327.2 s | `$18.42` | 上代对照（17 次容量阻塞 / 4 次超限） |
-| **GPT-6.1 Sol** | #3 `naive-summary` | ★ Frontier (高压缩) | 100.00% | 40.09% / 49.60% | 48.40% | **`2.63×`** | 222.2 s / 323.2 s | `$15.00` | 无审计与归档基线 |
-| **GPT-6.1 Sol** | #4 `dsh-basic` | —（被支配） | 90.00% | 36.47% / 45.49% | 44.19% | `2.50×` | 197.2 s / 316.0 s | `$20.38` | 官方内置基线 |
-| **DeepSeek-V4.1-Flash** | **#1 `compaction-weave-v080`** | **★ Frontier (质量领先)** | **99.05%** | **72.54% / 94.96%** | **94.84%** | `2.79×` (`5.73×`) | **62.8 s** / 105.6 s | `$2.37` | vs `dsh-basic`: **6W-6T-2L** (ΔAcc **`+26.29 pp`**, E2E `-10.1%`, 费用 `+13.0%`)；vs `v0.7.1`: 保持 **`+11.20 pp`**, 压缩 **`-29.5%`**, 费用 **`-7.4%`** |
-| **DeepSeek-V4.1-Flash** | #2 `compaction-weave-v071` | — | 89.79% | 63.98% / 83.76% | 83.36% | `2.52×` (`5.56×`) | 89.0 s / 129.6 s | `$2.56` | 上代对照 |
-| **DeepSeek-V4.1-Flash** | #3 `dsh-basic` | —（被支配） | 94.28% | 46.24% / 60.54% | 59.58% | `3.24×` | 75.9 s / **101.7 s** | **`$1.99`** | 最低小窗成本，但丢分严重 |
-| **DeepSeek-V4.1-Flash** | #4 `naive-summary` | ★ Frontier (高压缩) | 100.00% | 46.14% / 60.40% | 59.43% | **`4.05×`** | 140.8 s / 190.8 s | `$3.08` | 极高单步压缩但质量大幅落后 |
+| **GPT-6.1 Sol** | **#1 `compaction-weave-v081`** | **★ Frontier (质量领先)** | **100.00%** (0 失败) | **86.63% / 101.71%** | **101.75%** | `2.52×` (`5.55×`) | **29.0 s / 68.1 s** | **`$13.84`** | **7W-5T-2L** (`ΔAcc` **`+34.64 pp`**, E2E `-33.2%`, 费用 **`-20.8%`**) |
+| **GPT-6.1 Sol** | #2 `compaction-weave-v080` | — | 100.00% | 82.39% / 96.73% | 96.66% | `2.29×` (`5.00×`) | 39.3 s / 81.5 s | `$14.78` | 6W-5T-3L (`ΔAcc` `+30.40 pp`, 费用 `-15.1%`) |
+| **GPT-6.1 Sol** | #3 `compaction-weave-v071` | — | 89.79% (`17` 失败) | 64.69% / 75.96% | 75.43% | `2.27×` (`4.60×`) | 45.0 s / 82.5 s | `$15.19` | 上代对照（17 次失败） |
+| **GPT-6.1 Sol** | #4 `dsh-basic` `[<70%]` | — | 92.38% (`16` 失败) | 51.99% / 61.04% | 60.19% | `2.28×` (`4.97×`) | 69.6 s / 104.7 s | `$24.19` | 官方内置基线 |
+| **GPT-6.1 Sol** | #5 `naive-summary` `[<70%]` | — | 100.00% | 42.21% / 49.56% | 49.50% | `2.69×` (`6.14×`) | 58.4 s / 93.0 s | `$14.05` | 无审计摘要基线 |
+| **GPT-6.1 Sol** | #6 `sliding-window` `[<70%]` | — | 100.00% | 19.76% / 23.20% | 23.70% | **`5.23×`** (`11.58×`) | 13 ms / 30.8 s | `$2.54` | 截断基线（丢分严重） |
+| **DeepSeek-V4.1-Flash** | **#1 `compaction-weave-v081`** | **★ Frontier (质量领先)** | **99.52%** (`1` 超限) | **78.12% / 97.29%** | **97.55%** | `2.95×` (`6.40×`) | **44.5 s / 73.5 s** | `$2.14` | **8W-5T-1L** (`ΔAcc` **`+28.43 pp`**, E2E **`-36.0%`**, 费用 `+4.2%`) |
+| **DeepSeek-V4.1-Flash** | #2 `compaction-weave-v080` | — | 99.05% (`2` 失败) | 71.78% / 89.40% | 89.15% | `2.79×` (`5.73×`) | 62.8 s / 105.6 s | `$2.37` | 6W-6T-2L (`ΔAcc` `+22.09 pp`, 费用 `+13.0%`) |
+| **DeepSeek-V4.1-Flash** | #3 `compaction-weave-v071` | — | 89.79% (`12` 失败) | 67.93% / 84.61% | 84.25% | `2.52×` (`5.42×`) | 89.0 s / 129.6 s | `$2.56` | 上代对照 |
+| **DeepSeek-V4.1-Flash** | #4 `dsh-basic` `[<70%]` | — | 94.28% (`4` 失败) | 49.69% / 61.88% | 61.00% | `3.24×` (`7.12×`) | 75.9 s / 101.7 s | **`$1.99`** | 最低小窗成本但低于可用线 |
+| **DeepSeek-V4.1-Flash** | #5 `naive-summary` `[<70%]` | — | 100.00% | 49.50% / 61.65% | 60.76% | `4.05×` (`9.10×`) | 140.8 s / 190.8 s | `$3.08` | 极慢且低于可用线 |
+| **DeepSeek-V4.1-Flash** | #6 `sliding-window` `[<70%]` | — | 100.00% | 19.22% / 23.93% | 24.37% | **`10.52×`** (`23.26×`) | 5 ms / 37.8 s | `$0.44` | 截断基线 |
 
-### 2. 100K 大窗长程串联基准（`long-100k` · 12 题库 70 链 · 完整 7 臂 · `100k` `--strict-window`）
-
-> 完整报告：[`docs/benchmarks/v0.8.0-long-100k/report.md`](docs/benchmarks/v0.8.0-long-100k/report.md) · 脱敏汇总：[`summary.json`](docs/benchmarks/v0.8.0-long-100k/summary.json)（`0` 基线缺题 / `98,709` 请求 / `>3.9B` 输入 tokens / `$376.35` / `304` 自检全过）
+### 2. 100K 大窗长程串联基准（`long-100k` · 12 题库 70 链 · 完整 8 臂 · `--strict-window` · `high` · `352` 自检全过）
 
 | 模型 (`high`) | 排名 & 方案 | 帕累托角色 | 完成率 | 池化均分 / 保持率 | Official-Only 保持率 | 几何 R (累计) | 压缩 / E2E 耗时 | 总费用 | 相对 `dsh-basic` & 裸跑 |
 | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
-| **GPT-6.1 Sol** | **#1 `compaction-weave-v080`** | **★ Frontier (质量领先)** | **100.00%** (0 失败) | **80.41% / 98.43%** | **98.37%** | `5.09×` (`7.61×`) | **46.1 s / 1295.4 s (`-4.1%` vs 裸跑)** | `$39.86` | **8W-1T-3L**（ΔAcc **`+21.66 pp`**, E2E `-66.4 s`, 总费 `+20.9%`） |
-| **GPT-6.1 Sol** | #2 `naive-summary` | — | 100.00% | 60.39% / 73.93% | 72.98% | `5.33×` (`8.16×`) | 336.5 s / 1577.4 s | `$33.18` | 摘要极其缓慢 |
-| **GPT-6.1 Sol** | #3 `dsh-basic` | ★ Frontier (高压缩) | 100.00% | 58.75% / 71.92% | 70.90% | **`6.71×`** | 112.9 s / 1361.9 s | **`$32.96`** | 高压缩参照基线 |
-| **GPT-6.1 Sol** | #4 `compaction-weave-v071` `[低于可用线]` | — | 79.51% (18 失败) | 56.44% / 69.08% | 67.96% | `4.46×` | 85.1 s / 1091.6 s | `$30.86` | `v0.7.1` 大跨度阻塞（`v0.8.0` 已清零） |
-| **GPT-6.1 Sol** | #6 `billion-context` `[<70%]` | — | 75.37% (20 超限) | 45.10% / 55.20% | 53.58% | `2.57×` | — / 1463.4 s | `$35.55` | `20` 次 `CONTEXT_LENGTH_EXCEEDED` |
-| **DeepSeek-V4.1-Flash** | **#1 `compaction-weave-v080`** | **★ Frontier (质量领先)** | **100.00%** (0 失败) | **77.20% / 98.84%** | **`99.14%`（全场唯一 ≥70%）** | `5.13×` (`7.77×`) | **25.2 s / 537.1 s (`-5.0%` vs 裸跑)** | `$3.64` | **8W-1T-3L**（ΔAcc **`+24.16 pp`** / Official **`+25.14 pp`**, 总费 `+18.7%`） |
-| **DeepSeek-V4.1-Flash** | #2 `naive-summary` `[<70% Off.]` | ★ Frontier (高压缩) | 100.00% | 55.46% / 71.00% | 69.90% | **`7.16×`** | 67.9 s / 612.5 s | `$3.91` | Official-Only 跌破 70% 可用线 |
-| **DeepSeek-V4.1-Flash** | #3 `dsh-basic` `[低于可用线]` | — | 100.00% | 53.04% / 67.91% | 66.69% | `7.14×` | 31.1 s / 534.0 s | **`$3.06`** | 全榜低于 70% 可用线 |
-| **DeepSeek-V4.1-Flash** | #4 `compaction-weave-v071` `[低于可用线]` | — | 77.99% (20 失败) | 48.95% / 62.67% | 61.25% | `4.50×` | 35.8 s / 334.0 s | `$2.82` | 多链触发容量拦截 |
-| **DeepSeek-V4.1-Flash** | #6 `billion-context` `[<70%]` | — | 78.24% (19 超限) | 41.94% / 53.69% | 51.93% | `2.08×` | — / 730.0 s | `$4.53` | `19` 次 `CONTEXT_LENGTH_EXCEEDED` |
+| **GPT-6.1 Sol** | #1 `compaction-weave-v080` | ★ Frontier (质量领先) | **100.00%** (0 失败) | **82.07% / 93.51%** | **93.30%** | `5.00×` (`7.52×`) | 17.7 s / 519.1 s (`+0.7%`) | `$31.55` | 7W-1T-4L (`ΔAcc` `+20.39 pp`, 总费 `+13.8%`) |
+| **GPT-6.1 Sol** | **#2 `compaction-weave-v081`** | **★ Frontier (均衡)** | **100.00%** (`70/70`) | **81.43% / 92.79%** | **92.55%** | **`5.12×`** (`7.73×`) | **13.7 s / 406.9 s (`-21.1%` vs 裸跑)** | **`$29.98` (`-3.4%` vs 裸跑)** | 6W-1T-5L (`ΔAcc` **`+19.75 pp`**, E2E `-14.6%`) |
+| **GPT-6.1 Sol** | #3 `dsh-basic` | ★ Frontier (高压缩) | 100.00% | 61.68% / 70.28% | 69.28% `[<70%]` | **`6.41×`** (`10.00×`) | 27.6 s / 476.2 s | `$27.73` | 高压缩参照基线 |
+| **GPT-6.1 Sol** | #4 `naive-summary` | — | 100.00% | 61.44% / 70.01% | 69.97% `[<70%]` | `5.39×` (`8.42×`) | 51.3 s / 511.4 s | `$27.61` | 摘要耗时高 |
+| **GPT-6.1 Sol** | #5 `compaction-weave-v071` `[<70%]` | — | 80.21% (`18` 失败) | 59.39% / 67.68% | 66.59% | `4.49×` | 27.4 s / 383.9 s | `$24.00` | 上代大跨度阻塞 |
+| **GPT-6.1 Sol** | #7 `billion-context` `[<70%]` | — | 76.78% (`19` 超限) | 44.35% / 50.53% | 51.90% | `2.67×` | — / 683.7 s | `$32.87` | 多链超限失败 |
+| **DeepSeek-V4.1-Flash** | #1 `compaction-weave-v080` | ★ Frontier (质量领先) | **100.00%** (0 失败) | **78.75% / 99.16%** | **99.47%** | `5.13×` (`7.77×`) | 25.2 s / 537.1 s (`-5.0%`) | `$3.64` | 8W-1T-3L (`ΔAcc` `+24.92 pp`) |
+| **DeepSeek-V4.1-Flash** | **#2 `compaction-weave-v081`** | **★ Frontier (均衡)** | **100.00%** (`70/70`) | **78.43% / 98.76%** | **98.71%** | **`5.23×`** (`8.01×`) | **24.3 s / 288.3 s (`-49.0%` vs 裸跑)** | `$3.72` | 7W-2T-3L (`ΔAcc` **`+24.60 pp`**, E2E `-46.0%`, 缓存 `+3.96 pp`) |
+| **DeepSeek-V4.1-Flash** | #3 `naive-summary` | ★ Frontier (高压缩) | 100.00% | 57.17% / 71.98% | 70.94% | **`7.16×`** (`11.25×`) | 67.9 s / 612.5 s | `$3.91` | 压缩较激进且质量显著落后 |
+| **DeepSeek-V4.1-Flash** | #4 `dsh-basic` `[<70%]` | — | 100.00% | 53.83% / 67.78% | 66.58% | `7.14×` | 31.1 s / 534.0 s | **`$3.06`** | 低于 70% 可用线 |
+| **DeepSeek-V4.1-Flash** | #5 `compaction-weave-v071` `[<70%]` | — | 77.99% (`20` 失败) | 51.06% / 64.29% | 62.96% | `4.50×` | 35.8 s / 334.0 s | `$2.82` | 密集链容量阻塞 |
+| **DeepSeek-V4.1-Flash** | #7 `billion-context` `[<70%]` | — | 78.24% (`19` 超限) | 41.59% / 52.37% | 50.59% | `2.08×` | — / 730.0 s | `$4.53` | 多链超限失败 |
+
+> `v0.8.0` 架构/帕累托图表档案见 [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) 与 [`docs/benchmarks/v0.8.0-long-100k/report.md`](docs/benchmarks/v0.8.0-long-100k/report.md)（历史 `v0.7.1` 归档见 [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)）。
 
 <table>
   <thead>
     <tr>
-      <th align="center">极限小窗帕累托前沿 (GPT-6.1 Sol)</th>
-      <th align="center">极限小窗帕累托前沿 (DeepSeek-V4.1-Flash)</th>
+      <th align="center">极限小窗帕累托前沿 (`v0.8.0` 架构档案 · GPT-6.1 Sol)</th>
+      <th align="center">极限小窗帕累托前沿 (`v0.8.0` 架构档案 · DeepSeek-V4.1-Flash)</th>
     </tr>
   </thead>
   <tbody>
@@ -185,9 +189,8 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.0.tgz
 </table>
 
 - **诚实口径与工程权衡披露**：
-  - **100K 大窗费用 vs 保持率权衡**：`v0.8.0` 在 100K 大窗主动保留约 `19.2k–19.6k` 压后上下文（`R ≈ 5.1×`），因此相对极致压到 `~12k` 的 `dsh-basic`（`R ≈ 6.7–7.1×`）多付约 **`+18.7%–20.9%`** 费用，换取 **`+21.7 ~ +25.1 pp`** 的质量代差保持（接近无压缩基线 `98.4%–99.1%`）以及**比未压缩裸跑更快的端到端速度（`-4.1% / -5.0%`）**；DeepSeek 小窗因多轮高准确步数增加（`+39.9%`），总费比 `dsh-basic` 高 `+13.0%`。
-  - **基线对齐与边缘异常披露**：极限小窗中 `uncompressed` 在 GPT `B03` 仅完成 `3/5`（`BASELINE_INCOMPLETE`，保持率分母已严格对齐至基线已完成集合）；`v0.8.0` 在极限小窗仍有 `4` 例极端小窗 `B12` 失败（`3` 次 `CONTEXT_LENGTH_EXCEEDED` + `1` 次 `CONTINUATION_TOO_LARGE`）与 `2` 例 `B05` DeepSeek 完成态 `WINDOW_OVERFLOW` 告警（对比 `v0.7.1` `21` 例失败、`dsh-basic` `23` 例失败）。`long-100k` 中 `v0.8.0` **140/140 条长链全部完成（`0` 失败）**，仅 GPT `B06` 出现 `1` 例完成态 `WINDOW_OVERFLOW` 告警（`v0.7.1` 为 `38` 例失败、`billion-context` 为 `39` 例超限失败）。
-  - **复现与详细记录**：完整评测台与交互式报告生成器开源于 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)；全量逐题库表、雷达图、帕累托图与 JIT A/B 门禁详情见 [测试记录](docs/testing.md)（历史 `v0.7.1` 归档见 [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)）。
+  - **100K 大窗速度、费用与保持率表现**：`v0.8.1` 在 `long-100k` 中以 `R=5.12×`（GPT）/`5.23×`（DeepSeek）实现 **140/140 条长链全部完成（`0` 失败、`0` 阈值未触发漂移）**；得益于同轮回查保护与 `history_search` 精度分层，GPT 端到端比未压缩裸跑快 **`-21.1%`** 且总费 **`$29.98`（`-3.4%` vs 裸跑）**，DeepSeek 端到端比未压缩裸跑快 **`-49.0%`**。相对极致压缩的 `dsh-basic`，`v0.8.1` 多保留至 `~18.6k–19.2k` 压后上下文以换取 **`+19.75 ~ +24.60 pp`** 准确率领先（总费对 `dsh-basic` 为 `+8.1%` / `+21.4%`）。
+  - **边缘异常与对齐披露**：`full` 极限小窗中，GPT `v0.8.1` 达 **100.00%（0 失败）**；DeepSeek `v0.8.1` 达 `99.52%`，仅在极窄 10K 窗口 `B12 / P20-CASE-001/d45` 出现 `1` 例 `CONTEXT_LENGTH_EXCEEDED`（对比 `v0.8.0` `2` 例、`dsh-basic` `4` 例、`v0.7.1` `12` 例）。`full` 基线 `uncompressed` 在 GPT 侧完整完成所有有效信号对比（仅 `P0` 之外按基线完成集对齐）；完整逐题库报告与自检体系开源于 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)，历史版本明细见 [测试记录](docs/testing.md)。
 
 > **启发式与正则防线有界边界说明**：`lib/redact.js` 的凭据/私钥脱敏、`lib/file-reinject.js` 的工作区敏感路径黑名单与 `lib/audit/*` 的机器级确定性约束/溯源审计均为面向常见真实格式与 DSH 原生输出的有界规则防线，不承诺穷尽所有非标准编码或开放域自然语言变体；详见 [代码导航](docs/architecture.md)。
 

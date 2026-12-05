@@ -1,6 +1,6 @@
 {
   "name": "dsh-compaction-weave",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "type": "module",
   "main": "./lib/bundle-index.mjs",
   "description": "面向 DeepSeek Harness 的上下文压缩插件：缓存友好的增量摘要、要求与进度保留、历史回查和失败重试。",

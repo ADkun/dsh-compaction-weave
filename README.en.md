@@ -30,11 +30,11 @@ Incremental compaction · Requirement retention · History lookup · Audit check
 
 ## Why Weave?
 
-Long sessions accumulate tool outputs, logs, superseded plans, and repeated discussion. Out of the box in `v0.8.0`, DSH Compaction Weave runs a **hysteretic tiered compaction strategy**—first shrinking oversized tool outputs, idempotent read-only commands, and unsigned reasoning blocks with zero LLM calls, pre-warming read-only snapshots at `≥ 90%` capacity with **`sessionMemoryMode: 'jit'` enabled by default**, then compiling a **compact v2 4-section checkpoint** via `checkpoint-compile.js` (deterministically engine-filled `## 4` verbatim user anchors, with seamless bidirectional support for legacy v1 9-section checkpoints), enforced by **A1 slim deterministic redlines + instant verbatim pinning** with lossless `zstd` archiving and batch `queries[]` BM25F lookup:
+Long sessions accumulate tool outputs, logs, superseded plans, and repeated discussion. Out of the box in `v0.8.1`, DSH Compaction Weave runs a **hysteretic tiered compaction strategy**—first shrinking oversized older tool outputs, idempotent read-only commands, and unsigned reasoning blocks with zero LLM calls (while sparing the sole/newest unread open-turn recall output under high-threshold regimes), pre-warming read-only snapshots at `≥ 90%` capacity with **`sessionMemoryMode: 'jit'` enabled by default**, then compiling a **compact v2 4-section checkpoint** via `checkpoint-compile.js` (deterministically engine-filled `## 4` verbatim user anchors, bidirectional support for legacy v1 9-section checkpoints, zero-text reasoning self-healing, and conditional tool isolation), enforced by **A1 slim deterministic redlines + instant verbatim pinning** with lossless `zstd` archiving and stratified `queries[]` / `chronological` BM25F lookup:
 
-- **Strong across extreme small-window and 100K regimes**: Holds **`93.83%` (GPT) / `94.96%` (DeepSeek)** retention on small-window `full` (`+11.2 pp` over `v0.7.1`, `2.17×` faster compaction, `-28.8%` GPT spend) and **`100.00%` zero-failure completion across all 140 chains in `long-100k` (100K)** with **`98.43%–99.14%` retention** and **faster E2E than running uncompressed (`-4.1% / -5.0%`)**.
-- **Compact v2 compile, A1 deterministic audit & isolation**: Retires `audit-verifier.js` (and `auditSemanticVerifier`) and trims bloated prose regexes by >72% into high-signal machine redlines (boolean `key=val`, CLI `--flag`, exact scalars/units, hard polarity flips, and `[seq N]` provenance), isolates external references via host channels and XML wrappers, strips sensitive paths and redacts secrets before re-injecting workspace files, and supports `provider/*` wildcards with `missing-window` observability plus `160k` / `48`-message wave caps on 1M migrations.
-- **Self-contained HMR bundles & lossless batch recall**: Ships single-file `bundle-index.mjs` and `bundle-engine.mjs` sharing `globalThis` locks across live reloads, persists resumable continuation checkpoints, and supports `history_list`, `history_search(queries[])`, and `history_read`.
+- **Frontier across both extreme small-window and 100K regimes**: Ranked **#1 ★ Frontier (Quality Leader)** on both models in small-window `full` (7 arms / `15` suites)—GPT **`100.00%` zero failures**, `86.63%` Pooled Acc / **`101.71%`** Ret. / `\$13.84` (vs `dsh-basic`: `ΔAcc +34.64 pp`, Cost **`-20.8%`**) and DeepSeek **`99.52%`**, `78.12%` / **`97.29%`** Ret. / E2E **`-36.0%`**; and **`100.00%` (70/70) zero-failure `★ Frontier (Balanced)`** on both models in 100K `long-100k` (8 arms)—GPT `81.43% / 92.79% Ret / R=5.12× / \$29.98` (**-3.4% vs uncompressed**, E2E **`-21.1%`**) and DeepSeek `78.43% / 98.76% Ret / R=5.23×` (E2E **`-49.0%`**).
+- **Compact v2 compile, A1 deterministic audit & isolation**: Retires `audit-verifier.js` (and `auditSemanticVerifier`) and trims bloated prose regexes by >72% into high-signal machine redlines (boolean `key=val`, CLI `--flag`, exact scalars/units, hard polarity flips, and `[seq N]` provenance), isolates external references via host channels and XML wrappers, strips sensitive paths and redacts secrets before re-injecting workspace files, and supports Settings UI governance for `windowFallback` / `windowProviderMap` (`provider/*` wildcards + `missing-window` observability) plus `160k` / `48`-message wave caps on 1M migrations.
+- **Self-contained HMR bundles & lossless stratified recall**: Ships single-file `bundle-index.mjs` and `bundle-engine.mjs` sharing `globalThis` locks across live reloads, unifies manual `/compact` tail retention with `/compact --all`, persists resumable continuation checkpoints, and supports `history_list`, `history_search(queries[], order: 'chronological')` with `totalMatches`, and `history_read`.
 
 ## How compaction works
 
@@ -53,17 +53,17 @@ When context reaches the trigger threshold, resumes after idle time, or receives
 > - **Mixed-engine issues are not accepted**: Any error, broken `/compact` command, or context anomaly caused by enabling multiple compaction plugins together, failing to **fully restart DSH** to clear leftover in-memory hooks and local proxy listeners, or mixing Weave with a third-party preset's built-in compaction engine will not be accepted.
 > - Existing legacy sessions can be backed up and safely converted afterwards via `/compact migrate` after switching back to single-engine Weave and restarting DSH.
 
-Supports **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`** (verified across multiple host releases and Desktop RPC setups on **Node.js 24.9+**). Stable releases are published to **[npm (`latest`)](https://www.npmjs.com/package/dsh-compaction-weave)** and [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest): installing `dsh-compaction-weave` from npm is recommended, while manual installs via `dsh-compaction-weave.tgz` (versionless latest asset) or `dsh-compaction-weave-0.8.0.tgz` are also supported.
+Supports **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`** (verified across multiple host releases and Desktop RPC setups on **Node.js 24.9+**). Stable releases are published to **[npm (`latest`)](https://www.npmjs.com/package/dsh-compaction-weave)** and [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest): installing `dsh-compaction-weave` from npm is recommended, while manual installs via `dsh-compaction-weave.tgz` (versionless latest asset) or `dsh-compaction-weave-0.8.1.tgz` are also supported.
 
-> **Upgrade notice (`0.7.0 / 0.7.1` -> `0.8.0`)**: If an in-place update fails in Plugin Manager, disable and uninstall the older Weave version -> fully restart DSH -> install `0.8.0`. Starting in `0.7.2`, Weave ships self-contained single-file runtime bundles (`bundle-index.mjs` / `bundle-engine.mjs`) to prevent HMR submodule cache mismatches on future in-place upgrades.
+> **Upgrade notice (`0.7.0 / 0.7.1` -> `0.8.1`)**: If an in-place update fails in Plugin Manager, disable and uninstall the older Weave version -> fully restart DSH -> install `0.8.1`. Starting in `0.7.2`, Weave ships self-contained single-file runtime bundles (`bundle-index.mjs` / `bundle-engine.mjs`) to prevent HMR submodule cache mismatches on future in-place upgrades.
 
 ### Desktop
 
 - **Install from npm / plugin market (recommended for automatic updates)**: install `dsh-compaction-weave` via `dsh-market` (or enter package name `dsh-compaction-weave` under **Plugins → Add plugin**) to track the npm `latest` release channel.
 - **Manual `.tgz` install / upgrade**:
-  1. Download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.0.tgz` from [Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest).
+  1. Download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.1.tgz` from [Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest).
   2. When upgrading, uninstall the existing Weave package on the **Plugins** page first while keeping archives and settings in the independent storage directory. Skip this step for a fresh installation.
-  3. Open **Plugins → Add plugin**, enter the absolute path to the package (for example `C:/Downloads/dsh-compaction-weave-0.8.0.tgz`), then install and enable it.
+  3. Open **Plugins → Add plugin**, enter the absolute path to the package (for example `C:/Downloads/dsh-compaction-weave-0.8.1.tgz`), then install and enable it.
   4. **Restart DSH** and verify the version on the plugin details page.
 
 ### Command line
@@ -77,7 +77,7 @@ dsh plugin --profile web add dsh-compaction-weave
 For offline or manual tarball installation, pass a local `.tgz` path instead:
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.0.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
 ```
 
 Replace `web` with your command-line profile name and restart that profile afterwards. Desktop users should follow the plugin manager steps above.
@@ -86,7 +86,7 @@ Replace `web` with your command-line profile name and restart that profile after
 
 Once enabled, chat normally. By default, Weave uses the active conversation model for summarization and automatically plans compaction as context approaches the trigger threshold (targeting at least a **20%** input reduction on automatic runs).
 
-- **Manual compaction**: Type `/compact` in chat to compact immediately or resume an interrupted run, or pass `/compact <focus>` for a one-shot focus instruction; `/compact resume`, `/compact cancel`, `/compact discard`, and `/compact reset` control breakpoints and breaker counters directly.
+- **Manual compaction**: Type `/compact` (incremental compaction preserving the configured tail), `/compact --all` (compact all eligible surface history), or pass `/compact <focus>` for a one-off focus instruction; `/compact resume`, `/compact cancel`, `/compact discard`, and `/compact reset` control breakpoints and breaker counters directly.
 - **Live progress & resumable compaction**: While compacting or migrating, a composer-aligned progress card above the input box displays monotonic total progress, active chunk counts, and concurrency, with an immediate **`[Pause]`** button. Pausing or crashing persists checkpoints safely—reopening the session shows **`[Resume]`** / **`[Discard]`**, and sending your next message automatically resumes from the checkpoint without redoing committed chunks (pausing cleanly with `CONTINUATION_PENDING_POLICY_CHANGED` for explicit confirmation if compaction policy changed in the meantime so paid pages and call budgets are never silently reset).
 - **`billion-context` backup & migration**: When foreign `billion-context` folded nodes are detected in a session, the card offers a conditional one-click compatibility migration that snapshots an immutable SHA-256 baseline backup before rolling-wave compaction, with local-timezone snapshot restore built in.
 - **Phase wrap-up request**: Ask the model to call `context_compact` after finishing a task phase. The tool returns `queued` to record the request; at the next safe step after the current tool batch finishes, Weave checks context growth and eligible span conditions, then either runs compaction (`compacted`, `partial`, or `failed`) or returns a non-compacting receipt such as `skipped` or `blocked`. Check the follow-up receipt for the outcome.
@@ -96,12 +96,12 @@ Once enabled, chat normally. By default, Weave uses the active conversation mode
 | --- | --- |
 | `context_compact` | Queue incremental-only context compaction at a task boundary without rewriting prior prefix checkpoints |
 | `history_list` | List archived message ranges |
-| `history_search` | Pure-JS BM25F search across archived event bodies and attachment metadata, supporting batched `queries[]`, line numbers, and inline short entries |
+| `history_search` | Pure-JS BM25F search across archived event bodies and attachment metadata, supporting batched `queries[]`, exact-stratified `order: 'chronological'`, `totalMatches`, line numbers, and inline short entries |
 | `history_read` | Slice or paginate original archived messages and attachments by 1-based `[L#]` line numbers or literal substring filter |
 
 ## Basic settings
 
-Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at `>= 90%` enabled by default / **Cost Control** disabling background pre-warm / **Fast Long-Horizon**, switching presets never alters your summary model/route or relaxes provenance/requirement audits) sit at the top of **Settings → Context Compaction (Weave)**. **Saving applies immediately to subsequent operations without restarting DSH; an in-flight compaction keeps its original settings.** `windowProviderMap` (`provider/model` and explicit `provider/*` wildcards) is currently configured in `cordis.patch.yml`.
+Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at `>= 90%` enabled by default / **Cost Control** disabling background pre-warm / **Fast Long-Horizon**, switching presets never alters your summary model/route or relaxes provenance/requirement audits) and visual **`windowFallback` / `windowProviderMap`** governance controls sit at the top of **Settings → Context Compaction (Weave)**. **Saving applies immediately to subsequent operations without restarting DSH; an in-flight compaction keeps its original settings.**
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -123,45 +123,49 @@ Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at
 
 ## Tests and verification
 
-`v0.8.0` passes all static topology checks (`93` non-client ESM modules, `0`-cycle DAG) and **122 offline unit suites (`1,704` checks) + 9 DSH host integration suites (`1,839` total passing checks)**, and completes dual-regime `--strict-window` evaluation via [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) across **`full` small-window (15 suites)** and **`long-100k` 100K long-horizon (12 suites / 70 concatenated chains / all 7 arms including `billion-context`)** with `328 + 304` paired pre-report self-checks passing (plus `v080-jit-ab-gate` validating default `jit` promotion):
+`v0.8.1` (release baseline `b469113`) passes all static topology checks (`93` non-client ESM modules, `0`-cycle DAG) and **129 offline unit suites (`1,759` checks) + 9 DSH host integration suites (`1,894` total passing checks)**, and completes paired `--strict-window` (`high`) evaluation via [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) across **`full` small-window (15 suites / all 7 arms)** and **`long-100k` 100K long-horizon (12 suites / 70 concatenated chains / all 8 arms including `billion-context`)** with all `390 + 352` pre-report paired self-checks passing:
 
-### 1. Small-Window Full Benchmark (`full` · 15 Suites `P0 + B01–B14` · 6 Valid Arms · `--strict-window` · `high`)
+### 1. Small-Window Full Benchmark (`full` · 15 Suites `P0 + B01–B14` · 7 Arms · `--strict-window` · `high` · `390` Self-Checks)
 
-> Full report: [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) · Sanitized summary: [`summary.json`](docs/benchmarks/v0.8.0-full-small-window/summary.json) (`17,325` requests / `$109.43` / `328` self-checks passed)
-
-| Model (`high`) | Rank & Arm | Pareto Role | Completed | Pooled Acc / Ret. % | Official-Only Ret. % | GeoMean R (Cum. R) | Comp / E2E Wall | Total Cost | Key Delta (`dsh-basic` / `v0.7.1`) |
+| Model (`high`) | Rank & Arm | Pareto Role | Completed | Pooled Acc / Ret. % | Official-Only Ret. % | GeoMean R (Cum. R) | Comp / E2E Wall | Total Cost | vs `dsh-basic` |
 | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
-| **GPT-6.1 Sol** | **#1 `compaction-weave-v080`** | **★ Frontier (Quality Leader)** | **99.05%** | **75.12% / 93.83%** | **93.68%** | `2.36×` (`5.06×`) | **96.6 s** / **222.8 s** | **`$13.11`** | vs `dsh-basic`: **8W-6T-0L** (`ΔAcc` **`+38.65 pp`**, E2E `-22.3%`, Cost `-11.3%`); vs `v0.7.1`: Ret **`+11.21 pp`**, Comp **`-53.8%`**, Cost **`-28.8%`** |
-| **GPT-6.1 Sol** | #2 `compaction-weave-v071` | — | 92.89% | 66.23% / 82.62% | 82.20% | `2.23×` (`4.91×`) | 209.4 s / 327.2 s | `$18.42` | Prior release (`17` capacity blocks / `4` over-limit) |
-| **GPT-6.1 Sol** | #3 `naive-summary` | ★ Frontier (High R) | 100.00% | 40.09% / 49.60% | 48.40% | **`2.63×`** | 222.2 s / 323.2 s | `$15.00` | Unaudited summary baseline |
-| **GPT-6.1 Sol** | #4 `dsh-basic` | — (Dominated) | 90.00% | 36.47% / 45.49% | 44.19% | `2.50×` | 197.2 s / 316.0 s | `$20.38` | Built-in DSH baseline |
-| **DeepSeek-V4.1-Flash** | **#1 `compaction-weave-v080`** | **★ Frontier (Quality Leader)** | **99.05%** | **72.54% / 94.96%** | **94.84%** | `2.79×` (`5.73×`) | **62.8 s** / 105.6 s | `$2.37` | vs `dsh-basic`: **6W-6T-2L** (`ΔAcc` **`+26.29 pp`**, E2E `-10.1%`, Cost `+13.0%`); vs `v0.7.1`: Ret **`+11.20 pp`**, Comp **`-29.5%`**, Cost **`-7.4%`** |
-| **DeepSeek-V4.1-Flash** | #2 `compaction-weave-v071` | — | 89.79% | 63.98% / 83.76% | 83.36% | `2.52×` (`5.56×`) | 89.0 s / 129.6 s | `$2.56` | Prior release |
-| **DeepSeek-V4.1-Flash** | #3 `dsh-basic` | — (Dominated) | 94.28% | 46.24% / 60.54% | 59.58% | `3.24×` | 75.9 s / **101.7 s** | **`$1.99`** | Lowest small-window spend; severe retention drop |
-| **DeepSeek-V4.1-Flash** | #4 `naive-summary` | ★ Frontier (High R) | 100.00% | 46.14% / 60.40% | 59.43% | **`4.05×`** | 140.8 s / 190.8 s | `$3.08` | Aggressive compression at large quality loss |
+| **GPT-6.1 Sol** | **#1 `compaction-weave-v081`** | **★ Frontier (Quality Leader)** | **100.00%** (`0` failed) | **86.63% / 101.71%** | **101.75%** | `2.52×` (`5.55×`) | **29.0 s / 68.1 s** | **`$13.84`** | **7W-5T-2L** (`ΔAcc` **`+34.64 pp`**, E2E `-33.2%`, Cost **`-20.8%`**) |
+| **GPT-6.1 Sol** | #2 `compaction-weave-v080` | — | 100.00% | 82.39% / 96.73% | 96.66% | `2.29×` (`5.00×`) | 39.3 s / 81.5 s | `$14.78` | 6W-5T-3L (`ΔAcc` `+30.40 pp`, Cost `-15.1%`) |
+| **GPT-6.1 Sol** | #3 `compaction-weave-v071` | — | 89.79% (`17` failed) | 64.69% / 75.96% | 75.43% | `2.27×` (`4.60×`) | 45.0 s / 82.5 s | `$15.19` | Prior release (`17` failures) |
+| **GPT-6.1 Sol** | #4 `dsh-basic` `[<70%]` | — | 92.38% (`16` failed) | 51.99% / 61.04% | 60.19% | `2.28×` (`4.97×`) | 69.6 s / 104.7 s | `$24.19` | Built-in DSH baseline |
+| **GPT-6.1 Sol** | #5 `naive-summary` `[<70%]` | — | 100.00% | 42.21% / 49.56% | 49.50% | `2.69×` (`6.14×`) | 58.4 s / 93.0 s | `$14.05` | Unaudited summary baseline |
+| **GPT-6.1 Sol** | #6 `sliding-window` `[<70%]` | — | 100.00% | 19.76% / 23.20% | 23.70% | **`5.23×`** (`11.58×`) | 13 ms / 30.8 s | `$2.54` | Truncation baseline |
+| **DeepSeek-V4.1-Flash** | **#1 `compaction-weave-v081`** | **★ Frontier (Quality Leader)** | **99.52%** (`1` 400-over) | **78.12% / 97.29%** | **97.55%** | `2.95×` (`6.40×`) | **44.5 s / 73.5 s** | `$2.14` | **8W-5T-1L** (`ΔAcc` **`+28.43 pp`**, E2E **`-36.0%`**, Cost `+4.2%`) |
+| **DeepSeek-V4.1-Flash** | #2 `compaction-weave-v080` | — | 99.05% (`2` failed) | 71.78% / 89.40% | 89.15% | `2.79×` (`5.73×`) | 62.8 s / 105.6 s | `$2.37` | 6W-6T-2L (`ΔAcc` `+22.09 pp`, Cost `+13.0%`) |
+| **DeepSeek-V4.1-Flash** | #3 `compaction-weave-v071` | — | 89.79% (`12` failed) | 67.93% / 84.61% | 84.25% | `2.52×` (`5.42×`) | 89.0 s / 129.6 s | `$2.56` | Prior release |
+| **DeepSeek-V4.1-Flash** | #4 `dsh-basic` `[<70%]` | — | 94.28% (`4` failed) | 49.69% / 61.88% | 61.00% | `3.24×` (`7.12×`) | 75.9 s / 101.7 s | **`$1.99`** | Lowest small-window spend; below 70% threshold |
+| **DeepSeek-V4.1-Flash** | #5 `naive-summary` `[<70%]` | — | 100.00% | 49.50% / 61.65% | 60.76% | `4.05×` (`9.10×`) | 140.8 s / 190.8 s | `$3.08` | Slow summary & below 70% threshold |
+| **DeepSeek-V4.1-Flash** | #6 `sliding-window` `[<70%]` | — | 100.00% | 19.22% / 23.93% | 24.37% | **`10.52×`** (`23.26×`) | 5 ms / 37.8 s | `$0.44` | Truncation baseline |
 
-### 2. 100K Long-Horizon Multi-Task Benchmark (`long-100k` · 12 Suites / 70 Chains · All 7 Arms · `--strict-window`)
-
-> Full report: [`docs/benchmarks/v0.8.0-long-100k/report.md`](docs/benchmarks/v0.8.0-long-100k/report.md) · Sanitized summary: [`summary.json`](docs/benchmarks/v0.8.0-long-100k/summary.json) (`0` missing base tasks / `98,709` requests / `>3.9B` input tokens / `$376.35` / `304` self-checks passed)
+### 2. 100K Long-Horizon Multi-Task Benchmark (`long-100k` · 12 Suites / 70 Chains · All 8 Arms · `--strict-window` · `high` · `352` Self-Checks)
 
 | Model (`high`) | Rank & Arm | Pareto Role | Completed | Pooled Acc / Ret. % | Official-Only Ret. % | GeoMean R (Cum. R) | Comp / E2E Wall | Total Cost | vs `dsh-basic` & Uncompressed |
 | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
-| **GPT-6.1 Sol** | **#1 `compaction-weave-v080`** | **★ Frontier (Quality Leader)** | **100.00%** (`0` failed) | **80.41% / 98.43%** | **98.37%** | `5.09×` (`7.61×`) | **46.1 s / 1295.4 s (`-4.1%` vs base)** | `$39.86` | **8W-1T-3L** (`ΔAcc` **`+21.66 pp`**, E2E `-66.4 s`, Cost `+20.9%`) |
-| **GPT-6.1 Sol** | #2 `naive-summary` | — | 100.00% | 60.39% / 73.93% | 72.98% | `5.33×` (`8.16×`) | 336.5 s / 1577.4 s | `$33.18` | Very slow summarization |
-| **GPT-6.1 Sol** | #3 `dsh-basic` | ★ Frontier (High R) | 100.00% | 58.75% / 71.92% | 70.90% | **`6.71×`** | 112.9 s / 1361.9 s | **`$32.96`** | High-compression reference baseline |
-| **GPT-6.1 Sol** | #4 `compaction-weave-v071` `[<70%]` | — | 79.51% (`18` failed) | 56.44% / 69.08% | 67.96% | `4.46×` | 85.1 s / 1091.6 s | `$30.86` | Blocked on long spans (fixed in `v0.8.0`) |
-| **GPT-6.1 Sol** | #6 `billion-context` `[<70%]` | — | 75.37% (`20` 400-over) | 45.10% / 55.20% | 53.58% | `2.57×` | — / 1463.4 s | `$35.55` | `20` × `CONTEXT_LENGTH_EXCEEDED` |
-| **DeepSeek-V4.1-Flash** | **#1 `compaction-weave-v080`** | **★ Frontier (Quality Leader)** | **100.00%** (`0` failed) | **77.20% / 98.84%** | **`99.14%` (sole ≥70% arm)** | `5.13×` (`7.77×`) | **25.2 s / 537.1 s (`-5.0%` vs base)** | `$3.64` | **8W-1T-3L** (`ΔAcc` **`+24.16 pp`** / Official **`+25.14 pp`**, Cost `+18.7%`) |
-| **DeepSeek-V4.1-Flash** | #2 `naive-summary` `[<70% Off.]` | ★ Frontier (High R) | 100.00% | 55.46% / 71.00% | 69.90% | **`7.16×`** | 67.9 s / 612.5 s | `$3.91` | Falls below 70% threshold on Official-Only |
-| **DeepSeek-V4.1-Flash** | #3 `dsh-basic` `[<70%]` | — | 100.00% | 53.04% / 67.91% | 66.69% | `7.14×` | 31.1 s / 534.0 s | **`$3.06`** | Below 70% threshold across both views |
-| **DeepSeek-V4.1-Flash** | #4 `compaction-weave-v071` `[<70%]` | — | 77.99% (`20` failed) | 48.95% / 62.67% | 61.25% | `4.50×` | 35.8 s / 334.0 s | `$2.82` | Capacity blocks on dense chains |
-| **DeepSeek-V4.1-Flash** | #6 `billion-context` `[<70%]` | — | 78.24% (`19` 400-over) | 41.94% / 53.69% | 51.93% | `2.08×` | — / 730.0 s | `$4.53` | `19` × `CONTEXT_LENGTH_EXCEEDED` |
+| **GPT-6.1 Sol** | #1 `compaction-weave-v080` | ★ Frontier (Quality Leader) | **100.00%** (`0` failed) | **82.07% / 93.51%** | **93.30%** | `5.00×` (`7.52×`) | 17.7 s / 519.1 s (`+0.7%`) | `$31.55` | 7W-1T-4L (`ΔAcc` `+20.39 pp`, Cost `+13.8%`) |
+| **GPT-6.1 Sol** | **#2 `compaction-weave-v081`** | **★ Frontier (Balanced)** | **100.00%** (`70/70`) | **81.43% / 92.79%** | **92.55%** | **`5.12×`** (`7.73×`) | **13.7 s / 406.9 s (`-21.1%` vs base)** | **`$29.98` (`-3.4%` vs base)** | 6W-1T-5L (`ΔAcc` **`+19.75 pp`**, E2E `-14.6%`) |
+| **GPT-6.1 Sol** | #3 `dsh-basic` | ★ Frontier (High R) | 100.00% | 61.68% / 70.28% | 69.28% `[<70%]` | **`6.41×`** (`10.00×`) | 27.6 s / 476.2 s | `$27.73` | High-compression baseline |
+| **GPT-6.1 Sol** | #4 `naive-summary` | — | 100.00% | 61.44% / 70.01% | 69.97% `[<70%]` | `5.39×` (`8.42×`) | 51.3 s / 511.4 s | `$27.61` | High summarization overhead |
+| **GPT-6.1 Sol** | #5 `compaction-weave-v071` `[<70%]` | — | 80.21% (`18` failed) | 59.39% / 67.68% | 66.59% | `4.49×` | 27.4 s / 383.9 s | `$24.00` | Blocked on long spans |
+| **GPT-6.1 Sol** | #7 `billion-context` `[<70%]` | — | 76.78% (`19` 400-over) | 44.35% / 50.53% | 51.90% | `2.67×` | — / 683.7 s | `$32.87` | Multi-chain overflow failures |
+| **DeepSeek-V4.1-Flash** | #1 `compaction-weave-v080` | ★ Frontier (Quality Leader) | **100.00%** (`0` failed) | **78.75% / 99.16%** | **99.47%** | `5.13×` (`7.77×`) | 25.2 s / 537.1 s (`-5.0%`) | `$3.64` | 8W-1T-3L (`ΔAcc` `+24.92 pp`) |
+| **DeepSeek-V4.1-Flash** | **#2 `compaction-weave-v081`** | **★ Frontier (Balanced)** | **100.00%** (`70/70`) | **78.43% / 98.76%** | **98.71%** | **`5.23×`** (`8.01×`) | **24.3 s / 288.3 s (`-49.0%` vs base)** | `$3.72` | 7W-2T-3L (`ΔAcc` **`+24.60 pp`**, E2E `-46.0%`, Cache `+3.96 pp`) |
+| **DeepSeek-V4.1-Flash** | #3 `naive-summary` | ★ Frontier (High R) | 100.00% | 57.17% / 71.98% | 70.94% | **`7.16×`** (`11.25×`) | 67.9 s / 612.5 s | `$3.91` | Aggressive compression at large quality gap |
+| **DeepSeek-V4.1-Flash** | #4 `dsh-basic` `[<70%]` | — | 100.00% | 53.83% / 67.78% | 66.58% | `7.14×` | 31.1 s / 534.0 s | **`$3.06`** | Below 70% threshold |
+| **DeepSeek-V4.1-Flash** | #5 `compaction-weave-v071` `[<70%]` | — | 77.99% (`20` failed) | 51.06% / 64.29% | 62.96% | `4.50×` | 35.8 s / 334.0 s | `$2.82` | Capacity blocks on dense chains |
+| **DeepSeek-V4.1-Flash** | #7 `billion-context` `[<70%]` | — | 78.24% (`19` 400-over) | 41.59% / 52.37% | 50.59% | `2.08×` | — / 730.0 s | `$4.53` | Multi-chain overflow failures |
+
+> Visual chart & detailed architecture archives (`v0.8.0`): [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) and [`docs/benchmarks/v0.8.0-long-100k/report.md`](docs/benchmarks/v0.8.0-long-100k/report.md) (`v0.7.1` archive: [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)).
 
 <table>
   <thead>
     <tr>
-      <th align="center">Small-Window Pareto Frontier (GPT-6.1 Sol)</th>
-      <th align="center">Small-Window Pareto Frontier (DeepSeek-V4.1-Flash)</th>
+      <th align="center">Small-Window Pareto Frontier (`v0.8.0` Chart Archive · GPT-6.1 Sol)</th>
+      <th align="center">Small-Window Pareto Frontier (`v0.8.0` Chart Archive · DeepSeek-V4.1-Flash)</th>
     </tr>
   </thead>
   <tbody>
@@ -185,9 +189,8 @@ Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at
 </table>
 
 - **Transparent trade-offs & anomaly disclosure**:
-  - **100K cost vs retention trade-off**: In `long-100k`, `v0.8.0` preserves ~`19.2k–19.6k` post-compaction context (`R ≈ 5.1×`) rather than aggressively crushing down to `~12k` like `dsh-basic` (`R ≈ 6.7–7.1×`), costing **`+18.7%–20.9%`** more USD in exchange for **`+21.7 to +25.1 pp` higher retention** (`98.4%–99.1%` of uncompressed) and **faster E2E latency than running uncompressed (`-4.1% / -5.0%`)**. On small-window DeepSeek, higher task completion steps (`+39.9%`) add `+13.0%` cost over `dsh-basic`.
-  - **Aligned denominator & residual edge anomalies**: On small-window `full`, `uncompressed` completed `3/5` on GPT `B03` (`BASELINE_INCOMPLETE`), so retention denominators align strictly to completed baseline tasks; `v0.8.0` logged `4` extreme-small-window `B12` failures (`3` `CONTEXT_LENGTH_EXCEEDED` + `1` `CONTINUATION_TOO_LARGE`) and `2` completed `B05` DeepSeek `WINDOW_OVERFLOW` warnings (vs `21` failures on `v0.7.1` and `23` on `dsh-basic`). On `long-100k`, `v0.8.0` achieved **140/140 chain completion (`0` failures)** with only `1` completed `B06` GPT `WINDOW_OVERFLOW` warning (vs `38` failures on `v0.7.1` and `39` on `billion-context`).
-  - **Open reproduction**: Harness code and generators live at [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench); complete per-suite tables, radar/Pareto charts, and JIT A/B gate evidence appear in [Testing](docs/en/testing.md) (with `v0.7.1` archived at [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)).
+  - **100K latency, cost & retention**: On `long-100k`, `v0.8.1` achieves **140/140 chain completion (`0` failures, `0` drift alerts)** at `R=5.12×` (GPT) / `5.23×` (DeepSeek), finishing **21.1% faster than uncompressed on GPT while costing `$29.98` (`-3.4%` vs uncompressed)** and **49.0% faster on DeepSeek**. Relative to aggressively compacting `dsh-basic`, `v0.8.1` retains `~18.6k–19.2k` post-compaction context to deliver **`+19.75 to +24.60 pp` higher accuracy** (`+8.1%` / `+21.4%` total USD vs `dsh-basic`).
+  - **Edge anomalies & alignment**: On extreme small-window `full`, `v0.8.1` reaches **100.00% completion (`0` failures)** on GPT and `99.52%` on DeepSeek with only `1` tight 10K-window `CONTEXT_LENGTH_EXCEEDED` on `B12 / P20-CASE-001/d45` (vs `2` failures on `v0.8.0`, `4` on `dsh-basic`, and `12` on `v0.7.1`). Harness generators and audit code live at [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench); see [Testing](docs/en/testing.md) for historical notes.
 
 > **Bounded scope of regex & heuristic guards**: Credential/PEM redaction (`lib/redact.js`), workspace sensitive-path denylisting (`lib/file-reinject.js`), and deterministic machine-level auditing (`lib/audit/*`) are bounded defenses tuned for common real-world formats and native DSH tool outputs; they do not claim exhaustive coverage of arbitrary custom encodings or arbitrary open-world natural-language paraphrases. See [Architecture](docs/en/architecture.md).
 

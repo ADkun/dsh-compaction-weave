@@ -1,11 +1,24 @@
 # 更新记录
 
-## [Unreleased]
+## [0.8.1] - 2026-12-05
 
+- **同轮回查保护、`hardWallTokens` 倒挂修复与 `history_search` 时间序精度分层（[microcompact.js](lib/microcompact.js)、[history-search.js](lib/history-search.js)、[history.js](lib/history.js)、[routing-budget.js](lib/engine/routing-budget.js)、[fallback-guards.js](lib/engine/fallback-guards.js)）**：
+  - **Stage-1 本轮回查保护与 `hardWallTokens` 修正（[microcompact.js](lib/microcompact.js)）**：`estimateStage1Sweep` Pass 1 跳过当前活跃 `openTurn` 内回查结果（`history_list` / `history_search` / `history_read`）；修正 `hardWallTokens = floor(messageBudgetTokens * 0.92)` 在高阈值/大输出预留工况（如 `100K / 16384 / 0.80` 时 `76,926 < thresholdTokens 80,000`）倒挂问题，当 `hardWallTokens <= thresholdTokens` 时上移至阈值与 `messageBudgetTokens` 之间安全线（`81,808`），并当 Stage-2 存在实质可压前序历史时禁止 Pass 2 抢先掩码本轮唯一或最新未读回查结果；
+  - **`history_search` 时间序排序与两档精度分层（[history-search.js](lib/history-search.js)、[history.js](lib/history.js)、[tools.js](lib/tools.js)、[client.js](lib/client.js)）**：`history_search` 新增 `order: 'chronological'`（按 `seq` 升序）与精确去重总命中数 `totalMatches`；主索引 `CompactBM25FIndex.search` 与流式路径 `prepareStreamingSpanCandidate` / `CompactionArchive.search` 实施精确命中与部分词噪声分层——存在精确命中时不混入低重叠 `bm25Candidates` 挤占前排 `seq` 槽位，无精确命中时施加多面覆盖/高分精度护栏，流式跨段淘汰优先保留含精确命中的段落；
+  - **单向有界 BPE 漂移校准与小窗/不可切分突发收口（[routing-budget.js](lib/engine/routing-budget.js)、[cache-policy.js](lib/cache-policy.js)、[fallback-guards.js](lib/engine/fallback-guards.js)、[validate.js](lib/validate.js)）**：按 `tokenMeter` 对齐工具定义与本地比较分母、扣除官方 DeepSeek 剥离前轮无签名思考占位、小窗门槛保底 `4,000` tokens 并防止包含式 OpenAI `usage.cacheReadTokens` 双重计数；过滤物理不可行的极小局部预算、低于阈值免无留尾 `continuation` 强切、超阈值放开 `protectOpenTurn` 前置锚点、不可切分并发 `openTurn` 工具组由 `tryOpenTurnToolRescue` 保新压旧救援，并接受标题末尾无害括号附注。
+- **Issue #36 设置页窗口可视化治理（[client.js](lib/client.js)、[summary-config.js](lib/summary-config.js)、[index.js](lib/index.js)）**：
+  - 设置页支持可视化查看锁定窗口与配置 `windowFallback`、`windowProviderMap`（含热保存与脱敏状态回传，严格保持 `client.js` 零顶层 ESM `import`/`export` 与零对话原文泄露）。
+- **Issue #38（ADR-038）手动 `/compact` 留尾统一与 `/compact --all`（[command-compact.js](lib/command-compact.js)、[engine.js](lib/engine.js)、[history.js](lib/history.js)）**：
+  - 统一普通手动 `/compact` 留尾语义并新增 `/compact --all` 全量压缩开关；归档 `index.jsonl` 补充记录 `firstSurfaceSeq` / `lastSurfaceSeq` 表面边界元数据。
 - **L2 摘要调用契约治理：同模型大思考自愈、条件性工具隔离与局部预算遥测（ADR-039 / ADR-040，Issue #39 / Issue #40；感谢 [`@Klektic`](https://github.com/Klektic) 贡献思路与反馈）**：
   - **`SummaryAssembler` 精准计量与流失败遥测（[meter.js](lib/meter.js)、[summary.js](lib/summary.js)、[failure-diagnostics.js](lib/failure-diagnostics.js)）**：合并 `block-end` 思考长度不再重复累计 delta、兼容 `type: 'usage'` 与 `finish.usage` 多别名字段；非取消/非 HTTP 4xx 全失败出口统一挂载 `{ zeroTextReasoning, textChars, reasoningChars, reasoningTokens, attemptedMaxTokens, effectiveReasoningEffort }`，`failure-diagnostics.js` 新增 `reasoningTokens` / `attemptedMaxTokens` 与 `attempts[].effort`，并在中文诊断文案中优先解释零正文长思考耗时问题；
   - **高置信 `reasoningExhausted` 同模型四步自愈 + 1 次单跨度减压兜底（[summary.js](lib/summary.js)、[summary-budget.js](lib/summary-budget.js)、[engine/span-commit.js](lib/engine/span-commit.js)）**：置前于通用重试（保留既有非零思考/普通截断 `8192→16384→32768` 不变），组合降思考、先定输出上限再按真实 `tokenRequestLimit` 派生请求级局部容量校验、活跃流放宽至 `Math.max(timeoutMs, Math.min(360000, timeoutMs * 2))` 并配 60 秒无进展僵死计时与尾部思考刹车提示；60 分钟限容 128 路由缓存仅在校验通过后写入；前台单跨度兜底至多 1 次 `stripUnsignedReasoning: true` `reselect`（不影响 `continuation` / 并发 / 后台记忆）；
   - **条件性轻量工具隔离与局部检查点预算参考（[region.js](lib/region.js)、[summary.js](lib/summary.js)、[summary-budget.js](lib/summary-budget.js)、[engine/span-commit.js](lib/engine/span-commit.js)）**：流完成前拦截未产正文的 `SUMMARY_TOOL_CALL` 并写入 30 分钟违纪路由缓存，按需触发 `rebuildIsolatedInput` 确定性文本化 `tool-call` / `tool/result` 且同步移除 `tools` 与 `toolHistory`，隔离重试不污染 `cacheHealth`；单跨度匹配时在请求尾部 `fixedText` 附加 `localCheckpointBudgetTokens`（不进入分块与 `continuation` 页）。
+- **Wave 2D 全仓安全与故障恢复加固（[recovery.js](lib/engine/recovery.js)、[session-backup.js](lib/session-backup.js)、[disk-liveness.js](lib/disk-liveness.js)、[audit/clauses.js](lib/audit/clauses.js)、[memory-policy.js](lib/memory-policy.js)、[microcompact.js](lib/microcompact.js)、[file-reinject.js](lib/file-reinject.js)、[redact.js](lib/redact.js)）**：
+  - 加固事务异常回滚恢复、正则 ReDoS 与 Unicode 边界、多模态历史回放校验与工作区重注入敏感路径隔离。
+- **同源全量双档基准验证与工程测试门禁**：
+  - [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 双档严格窗口评测（`b469113` 封版基线）：**`full` 极限小窗（7 臂 / `390` 自检全过）** 双模型双夺 **#1 ★ Frontier (质量领先)**——GPT **`100.00%` 零失败 / 池化均分 `86.63%` / 保持率 `101.71%` / `R=2.52×` / 总费 `\$13.84`（vs `dsh-basic` `ΔAcc +34.64 pp`、成本 `-20.8%`）**，DeepSeek **`99.52%` / 池化均分 `78.12%` / 保持率 `97.29%` / `R=2.95×` / 总费 `\$2.14`（vs `dsh-basic` `ΔAcc +28.43 pp`、端到端 `-36.0%`）**；**`long-100k` 100K 大窗（8 臂 / 70 长链 / `352` 自检全过）** 双模型 **`100.00%`（70/70 零失败）`★ Frontier (均衡)`**——GPT **`81.43%` / 保持率 `92.79%` / `R=5.12×` / E2E `406.9 s (-21.1%)` / 总费 `\$29.98 (-3.4% vs 裸跑)`**，DeepSeek **`78.43%` / 保持率 `98.76%` / `R=5.23×` / E2E `288.3 s (-49.0%)` / 总费 `\$3.72`**；
+  - 通过静态拓扑校验（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **129 套离线回归（`1,759` 项）+ 9 套真实 DSH 宿主集成（共 `1,894` 项 100% 通过）**。
 
 ## [0.8.0] - 2026-12-04
 
