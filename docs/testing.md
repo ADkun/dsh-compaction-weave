@@ -4,7 +4,12 @@
 
 ## 0.8.1 双工况 7/8 臂双模型同源开放基准评测（2026-12-05，agent-compaction-bench）
 
-基于独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由同一作者 `NightFrost42` 从本仓库早期 `benchmarks/` 脚手架拆出并独立维护；数据集来源与复现方式见下文“公开复现评测框架与权威基准数据集来源”）完成 **`v0.8.1`（封版基线 `b469113`）双工况全谱系（极限小窗 `full` 7 臂 + 100K 大窗长程串联 `long-100k` 8 臂）** 同源双模型实测，所有报告均由评测台开启 `--strict-window` 与 Metrics v2 校验生成，全样本同分母计算（失败计 0、总费用计入全部真实消耗）：
+基于独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由同一作者 `NightFrost42` 从本仓库早期 `benchmarks/` 脚手架拆出并独立维护；详细数据集来源清单与本地复现命令见文末“公开复现评测框架与权威基准数据集来源”）完成 **`v0.8.1`（封版基线 `b469113`）双工况全谱系（极限小窗 `full` 7 臂 + 100K 大窗长程串联 `long-100k` 8 臂）** 同源双模型实测，所有报告均由评测台开启 `--strict-window` 与 Metrics v2 校验生成，全样本同分母计算（失败计 0、总费用计入全部真实消耗）：
+
+> **公正性与零特调作弊担保（作者担保 · 欢迎独立审计与盲测）**：
+> 1. **零题目特调与零过拟合**：本人以 `dsh-compaction-weave` 与 `agent-compaction-bench` 两份仓库的**全部开源源码与完整 Git 历史**作保——插件 `lib/` 运行逻辑、摘要提示词（`lib/prompt.js`）、确定性红线（`lib/audit/`）与检索选区中，绝无针对任何 benchmark、数据集或题目 ID 的专用分支、答案格式投机或暗箱绕过（所有验证未通过护栏的实验改动，例如 Wave 3 尾窗声明，均已公开 `git revert`）。
+> 2. **零挑题与同口径对齐**：所有对比臂均使用开箱默认配置、同源子进程严格隔离（`PLUGIN_COEXISTENCE_FORBIDDEN`）与一致的 `--strict-window` 阈值预算同台跑完，不做 cherry-picking，任何超时、拒载与失败任务一律按 `0` 分计入总表并如实披露。
+> 3. **公开源码检验 · 欢迎随时来测**：热烈欢迎社区与第三方开发者直接审阅双仓库代码、使用 `--sampling random --seed <seed>` 抽样盲测、或在其它模型、窗口与第三方评测框架中独立复测；如有任何出入或质疑，欢迎随时开 [GitHub Issue](https://github.com/NightFrost42/dsh-compaction-weave/issues/new/choose) 公开对质验证。
 
 ![v0.8.1 双工况基准总览（极限小窗 15 题库 × 100K 长程串联 12 题库）](benchmarks/v0.8.1-full-small-window/charts/hero-benchmark-zh.svg)
 
@@ -384,7 +389,7 @@
 
 为让社区和第三方开发者独立核查并复现 Weave 在真实多轮对话、复杂指令遵循、多文件工程修复、多工具长程调用、长程记忆冲突消解与提示词注入防线上的表现，完整模型无关、子进程严格隔离的评测框架（含 `P0 + B01–B14` 适配器、`long-100k` 长程串联赛道、全量 `summary.json` / 交互式 `report.html` 生成与 SVG 图表管线）已由同一作者（`NightFrost42`）从本仓库早期 `benchmarks/` 脚手架拆出，并以 **MIT** 协议单独开源维护于 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（本仓库内保留的早期 `benchmarks/` 副本同样不随 `npm run pack:release` 分发，完整 7/8 臂双模型及 `long-100k` 复现以独立评测库为准）。
 
-> **实测交付状态**：`v0.8.1` 同源双工况全谱系（极限小窗 `15` 题库 `full` 7 臂 + `100K` 大窗 `12` 题库 `long-100k` 8 臂）实盘评测均已完成并通过 `[SELF-CHECK PASS]` 一致性校验，完整结果见本文顶部与 [`benchmarks/v0.8.1-full-small-window/report.md`](benchmarks/v0.8.1-full-small-window/report.md)、[`benchmarks/v0.8.1-long-100k/report.md`](benchmarks/v0.8.1-long-100k/report.md)（历史 `0.8.0` / `0.7.1` 归档保留于对应目录）。
+> **实测交付状态**：`v0.8.1` 同源双工况全谱系（极限小窗 `15` 题库 `full` 7 臂 + `100K` 大窗 `12` 题库 `long-100k` 8 臂）实盘评测均已完成并通过 `[SELF-CHECK PASS]` 一致性校验，完整结果见本文顶部与 [`benchmarks/v0.8.1-full-small-window/report.md`](benchmarks/v0.8.1-full-small-window/report.md)、[`benchmarks/v0.8.1-long-100k/report.md`](benchmarks/v0.8.1-long-100k/report.md)（历史 `0.8.0` / `0.7.1` 归档保留于对应目录；作者零特调作弊担保与公开复测承诺见本文顶部）。
 
 ### 1. 权威上游数据集清单与开源许可（`P0` + `B01–B14`）
 

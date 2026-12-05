@@ -28,6 +28,8 @@
 
 </div>
 
+> **评测库来源与零特调作弊担保（作者担保 · 欢迎来测）**：下文全部基准基于同作者 [`NightFrost42`](https://github.com/NightFrost42) 独立开源维护的 MIT 评测台 [**`https://github.com/NightFrost42/agent-compaction-bench`**](https://github.com/NightFrost42/agent-compaction-bench)（运行时原样拉取 13 项 HuggingFace / GitHub 官方公开数据集 + 2 项内置校准器）。本人以双仓库**全部开源代码与完整 Git 提交历史担保**：插件运行时、提示词、审计规则与检索逻辑中**无任何针对基准集或题目的特调、过拟合旁路或作弊行为**，全程开箱默认配置、同子进程隔离且 `--strict-window` 对齐运行、失败一律按 `0` 分计入。**热烈欢迎代码审计、随机种子盲测（`--sampling random --seed <any>`）与第三方实盘复测**，如有任何质疑或异常请随时提 [Issue](https://github.com/NightFrost42/dsh-compaction-weave/issues/new/choose)。
+
 ## 用途与能力
 
 长对话会逐步积累工具输出、日志、旧方案和重复讨论。在 `v0.8.1` 默认配置下，DSH Compaction Weave 采用**滞回分层整理策略**——先以滞回 Stage-1 零开销折叠旧的大体积工具输出、只读命令与无签名推理轨迹（并在高阈值工况下保护当前未闭合轮次唯一/最新未读回查结果），在 ≥90% 高水位间隙自动启用默认 **`jit` 步末预热**；不够时通过 `checkpoint-compile` 生成**紧凑 v2 四节检查点**（`## 4` 由引擎确定性填入近期用户原话，同时双向兼容存量 v1 九节；支持同模型大思考自愈与条件性工具隔离），配合 **A1 确定性审计红线与瞬时 Pin 兜底**守住有效约束，并把被替换的原始消息与附件完整写入本地 `zstd` 归档，支持 BM25F 批量 `queries[]` 与精确分层的 `chronological` 时间序精准回查：
@@ -125,6 +127,10 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
 
 `v0.8.1`（封版基线 `b469113`）已通过全量静态拓扑检查（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **129 套离线回归（`1,759` 项）+ 9 套 DSH 真实宿主集成测试（共 `1,894` 项 100% 通过）**，并在独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由同一作者 [`NightFrost42`](https://github.com/NightFrost42) 从本仓库早期 `benchmarks/` 脚手架拆分独立维护）完成 **`full` 极限小窗（15 题库 / 7 臂同源评测）** 与 **`long-100k` 100K 大窗（12 题库 / 70 串联长链 / 完整 8 臂含 `billion-context`）** 双工况严格窗口基准评测（含 `390 + 352` 项前置自检全部通过）：
 
+> **评测库链接、数据集来源与零特调作弊担保（作者担保 · 欢迎来测）**：
+> - **评测台与上游来源**：完整评测台开源于 [**`https://github.com/NightFrost42/agent-compaction-bench`**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由 `NightFrost42` 独立维护，按模型无关、子进程严格隔离方式运行）。除 `P0` 与 `B04` 为内置合成校准器外，其余 13 项外部基准均由评测台在运行时直接从 HuggingFace / GitHub 官方仓库拉取（含 `LongMemEval`、`Complex-IF`、`Compact-Bench`、`Terminal-Bench`、`SWE-bench Verified`、`Multi-SWE-bench`、`SWE-bench Pro`、`AppWorld`、`tau2-bench`、`LoCoMo`、`Ornn8`、`OpenAI MRCR`、`MemoryAgentBench`；其中 `B02` 叠加长审核日志填充与格式校验，已在下表 `Official-Only` 列剔除以单独对照纯官方原题）。全部上游仓库链接、开源协议与本地复现命令见 [测试记录](docs/testing.md)。
+> - **公正性与零特调作弊担保**：本人以 `dsh-compaction-weave` 与 `agent-compaction-bench` 双仓库**全部开源源码及完整 Git 提交历史**担保——`lib/` 核心运行逻辑、`lib/prompt.js` 摘要提示词、`lib/audit/` 确定性红线规则及 `history_search` 检索选区中**不存在任何针对基准测试集、题目 ID、数据源或答案格式的硬编码特调、过拟合旁路或作弊逻辑**（验证未过护栏的实验改动如 Wave 3 尾窗声明亦已公开 `git revert`）。所有评测臂均以开箱默认配置、同子进程隔离与一致的 `--strict-window` 对齐预算同台运行，**不做挑题（cherry-picking），失败题一律按 `0` 分计入并公开原始异常明细**。**欢迎随时审计源码、跑 `--sampling random --seed <any>` 随机盲测或接入第三方模型/评测台来测**，有疑问请提 [GitHub Issue](https://github.com/NightFrost42/dsh-compaction-weave/issues/new/choose) 公开核验。
+
 ### 1. 极限小窗全套基准（`full` · 15 题库 `P0 + B01–B14` · 7 臂 · `--strict-window` · `high` · `390` 自检全过）
 
 | 模型 (`high`) | 排名 & 方案 | 帕累托角色 | 完成率 | 池化均分 / 保持率 | Official-Only 保持率 | 几何 R (累计) | 压缩 / E2E 耗时 | 总费用 | 相对 `dsh-basic` 对比 |
@@ -160,8 +166,6 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
 | **DeepSeek-V4.1-Flash** | #7 `billion-context` `[<70%]` | — | 78.24% (`19` 超限) | 41.59% / 52.37% | 50.59% | `2.08×` | — / 730.0 s | `$4.53` | 多链超限失败 |
 
 > 完整 `v0.8.1` 双工况逐题报告与图表档案见 [`docs/benchmarks/v0.8.1-full-small-window/report.md`](docs/benchmarks/v0.8.1-full-small-window/report.md) 与 [`docs/benchmarks/v0.8.1-long-100k/report.md`](docs/benchmarks/v0.8.1-long-100k/report.md)（历史 `v0.8.0` / `v0.7.1` 归档见 [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) 与 [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)）。
->
-> **评测库链接与数据集来源说明**：本次基准所用的完整评测台开源于 [**`https://github.com/NightFrost42/agent-compaction-bench`**](https://github.com/NightFrost42/agent-compaction-bench)（MIT 协议，由同一作者 `NightFrost42` 从本仓库早期 `benchmarks/` 脚手架拆出独立维护，按模型无关、子进程严格隔离方式运行）。除 `P0` 与 `B04` 为内置合成校准器外，其余 13 项外部基准均由评测台在运行时直接从 HuggingFace / GitHub 官方仓库拉取（含 `LongMemEval`、`Complex-IF`、`Compact-Bench`、`Terminal-Bench`、`SWE-bench Verified`、`Multi-SWE-bench`、`SWE-bench Pro`、`AppWorld`、`tau2-bench`、`LoCoMo`、`Ornn8`、`OpenAI MRCR`、`MemoryAgentBench`；其中 `B02` 叠加长审核日志填充与格式校验，已在 `Official-Only` 列剔除以单独对照纯官方原题）。全部上游仓库链接、开源协议与本地复现命令见 [测试记录](docs/testing.md)。
 
 <table>
   <thead>

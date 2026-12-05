@@ -1,6 +1,6 @@
 # `dsh-compaction-weave` Open Benchmark Suite
 
-> **Legacy in-repo snapshot (`P0 + B01–B11`, excluded from release tarballs)**: The actively maintained standalone **MIT** benchmark harness (`P0 + B01–B14` + `long-100k` chained multi-task runs, multi-arm subprocess isolation, and official HuggingFace/GitHub dataset fetching, spun out from this directory and maintained by the same author `NightFrost42`) lives at [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench).
+> **Legacy in-repo snapshot (`P0 + B01–B11`, excluded from release tarballs)**: The actively maintained standalone **MIT** benchmark harness (`P0 + B01–B14` + `long-100k` chained multi-task runs, multi-arm subprocess isolation, and official HuggingFace/GitHub dataset fetching, spun out from this directory and maintained by the same author `NightFrost42`) lives at [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench). Backed by the open source code and full Git history of both repositories, the author guarantees **zero benchmark-specific tuning or cheating** and warmly welcomes independent audits and `--sampling random --seed <seed>` blind testing.
 
 Reproducible, model-agnostic agent & context-compaction benchmark harness (`P0` smoke calibration + `B01–B11` suite) supporting arbitrary OpenAI-compatible APIs, deterministic sampling, controlled dual concurrency, hardened Docker Tier-2 toolchains, and distortion-free **Metrics v2** reporting.
 
