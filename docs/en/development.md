@@ -53,7 +53,7 @@ docs/                    Bilingual guides & benchmark archives (v0.8.1 dual-regi
 cordis.patch.yml         DSH plugin bundle entry
 ```
 
-`.local/`, `dist/`, and `benchmarks/.cache/` (runtime-downloaded upstream datasets) are ignored by Git, and `benchmarks/` is excluded from `npm run pack:release` archives. See the standalone open-source benchmark repository [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) and [Testing](testing.md) for full **`v0.8.1` dual-regime (`full` 15-suite 7-arm + `long-100k` 12-suite 8-arm)** results, upstream dataset sources, licenses, and Metrics v2 invariants.
+`.local/`, `dist/`, and `benchmarks/.cache/` (runtime-downloaded upstream datasets) are ignored by Git, and `benchmarks/` is excluded from `npm run pack:release` archives. See the standalone MIT open-source benchmark repository [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) (spun out from this repo's early `benchmarks/` scaffold and maintained by the same author `NightFrost42`, fetching 13 official HuggingFace/GitHub datasets verbatim + 2 built-in calibrators) and [Testing](testing.md) for full **`v0.8.1` dual-regime (`full` 15-suite 7-arm + `long-100k` 12-suite 8-arm)** results, upstream dataset sources, licenses, and Metrics v2 invariants.
 
 The CI workflow runs offline tests, source checks, packaging, and an isolated host matrix against DSH `0.2.2-rc.1` and `0.2.2-rc.3` on Windows and Linux using Node.js 24 (and maintainers verify both `0.2.2-rc.3` and `0.2.3-alpha.2` locally via `--host-modules`), and pushing a matching `v<version>` tag triggers the automated npm + GitHub Release workflow.
 

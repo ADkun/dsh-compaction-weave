@@ -123,7 +123,7 @@ Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at
 
 ## Tests and verification
 
-`v0.8.1` (release baseline `b469113`) passes all static topology checks (`93` non-client ESM modules, `0`-cycle DAG) and **129 offline unit suites (`1,759` checks) + 9 DSH host integration suites (`1,894` total passing checks)**, and completes paired `--strict-window` (`high`) evaluation via [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) across **`full` small-window (15 suites / all 7 arms)** and **`long-100k` 100K long-horizon (12 suites / 70 concatenated chains / all 8 arms including `billion-context`)** with all `390 + 352` pre-report paired self-checks passing:
+`v0.8.1` (release baseline `b469113`) passes all static topology checks (`93` non-client ESM modules, `0`-cycle DAG) and **129 offline unit suites (`1,759` checks) + 9 DSH host integration suites (`1,894` total passing checks)**, and completes paired `--strict-window` (`high`) evaluation via [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) (MIT; independently open-sourced and maintained by the same author [`NightFrost42`](https://github.com/NightFrost42), spun out from this repo's early `benchmarks/` scaffold) across **`full` small-window (15 suites / all 7 arms)** and **`long-100k` 100K long-horizon (12 suites / 70 concatenated chains / all 8 arms including `billion-context`)** with all `390 + 352` pre-report paired self-checks passing:
 
 ### 1. Small-Window Full Benchmark (`full` · 15 Suites `P0 + B01–B14` · 7 Arms · `--strict-window` · `high` · `390` Self-Checks)
 
@@ -160,6 +160,8 @@ Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at
 | **DeepSeek-V4.1-Flash** | #7 `billion-context` `[<70%]` | — | 78.24% (`19` 400-over) | 41.59% / 52.37% | 50.59% | `2.08×` | — / 730.0 s | `$4.53` | Multi-chain overflow failures |
 
 > Full `v0.8.1` dual-regime reports & chart archives: [`docs/benchmarks/v0.8.1-full-small-window/report.md`](docs/benchmarks/v0.8.1-full-small-window/report.md) and [`docs/benchmarks/v0.8.1-long-100k/report.md`](docs/benchmarks/v0.8.1-long-100k/report.md) (historical `v0.8.0` / `v0.7.1` archives: [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) and [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)).
+>
+> **Benchmark origin & dataset provenance**: The evaluation harness ([**`https://github.com/NightFrost42/agent-compaction-bench`**](https://github.com/NightFrost42/agent-compaction-bench), MIT) is maintained separately by the same author (`NightFrost42`) as a model-agnostic, subprocess-isolated suite. It fetches 13 external public benchmarks verbatim at runtime from official HuggingFace / GitHub sources (`LongMemEval`, `Complex-IF`, `Compact-Bench`, `Terminal-Bench`, `SWE-bench Verified`, `Multi-SWE-bench`, `SWE-bench Pro`, `AppWorld`, `tau2-bench`, `LoCoMo`, `Ornn8`, `OpenAI MRCR`, `MemoryAgentBench`) alongside 2 built-in synthetic calibrators (`P0`, `B04`); `B02` (`Complex-IF`) adds long audit-log padding + format checks and is excluded from the `Official-Only` column. See [Testing](docs/en/testing.md#open-reproducible-benchmark-harness--upstream-dataset-provenance-agent-compaction-bench) for full upstream URLs, licenses, and reproduction commands.
 
 <table>
   <thead>

@@ -4,7 +4,7 @@
 
 ## 0.8.1 Dual-Regime 7/8-Arm Same-Run Dual-Model Open Benchmarks (2026-12-05, agent-compaction-bench)
 
-Completed full same-harness dual-regime evaluation on [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) for **`v0.8.1` (release baseline `b469113`)** across **strict small-window stress (`full`, 7 arms)** and **100K long-horizon chained multi-task runs (`long-100k`, all 8 arms)**. All reports enforce `--strict-window` and Metrics v2 common-denominator accounting (failed tasks scored as `0`, total USD includes every failed/retried attempt):
+Completed full same-harness dual-regime evaluation on [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) (MIT; spun out from this repo's early `benchmarks/` scaffold and independently maintained by the same author `NightFrost42`—see the [Open Reproducible Benchmark Harness & Upstream Dataset Provenance](#open-reproducible-benchmark-harness--upstream-dataset-provenance-agent-compaction-bench) section below) for **`v0.8.1` (release baseline `b469113`)** across **strict small-window stress (`full`, 7 arms)** and **100K long-horizon chained multi-task runs (`long-100k`, all 8 arms)**. All reports enforce `--strict-window` and Metrics v2 common-denominator accounting (failed tasks scored as `0`, total USD includes every failed/retried attempt):
 
 ![v0.8.1 Dual-Regime Benchmark Overview (Small-Window 15 Suites × 100K Chained 12 Suites)](../benchmarks/v0.8.1-full-small-window/charts-en/hero-benchmark-en.svg)
 
@@ -382,13 +382,15 @@ Under Windows / Node.js `v24.19.0`, `0.7.0` delivers dispatch-level `ctx.llm.str
 
 ## Open Reproducible Benchmark Harness & Upstream Dataset Provenance ([agent-compaction-bench](https://github.com/NightFrost42/agent-compaction-bench))
 
-To let community reviewers independently verify Weave across long-horizon memory, multi-turn instruction following, multi-file engineering fixes, tool-heavy loops, conflict resolution, and prompt-injection defenses, the complete model-agnostic benchmark harness (`P0 + B01–B14` adapters, `long-100k` chained track, full `summary.json` / interactive `report.html`, and SVG chart pipeline) is published in [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) (the legacy local `benchmarks/` copy is excluded from release tarballs via `scripts/files.mjs`).
+To let community reviewers independently audit and reproduce Weave across long-horizon memory, multi-turn instruction following, multi-file engineering fixes, tool-heavy loops, conflict resolution, and prompt-injection defenses, the complete model-agnostic, subprocess-isolated benchmark harness (`P0 + B01–B14` adapters, `long-100k` chained track, full `summary.json` / interactive `report.html`, and SVG chart pipeline) was spun out from this repository's early `benchmarks/` scaffold and is open-sourced under the **MIT** license by the same author (`NightFrost42`) at [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) (the legacy local `benchmarks/` snapshot is excluded from release tarballs via `scripts/files.mjs`).
 
 > **Evaluation Status**: Dual-regime `v0.8.1` same-harness live evaluations (`15`-suite strict small-window `full` 7-arm + `12`-suite `long-100k` 8-arm) are complete and verified via `[SELF-CHECK PASS]`; see the top sections and [`../benchmarks/v0.8.1-full-small-window/report.md`](../benchmarks/v0.8.1-full-small-window/report.md) / [`../benchmarks/v0.8.1-long-100k/report.md`](../benchmarks/v0.8.1-long-100k/report.md) (historical `0.8.0` and `0.7.1` archives remain under `docs/benchmarks/`).
 
 ### 1. Authoritative Upstream Datasets & Licenses (`P0` + `B01–B14`)
 
-Except for `P0` and `B04` (built-in generators derived from self-contained rules), all 13 external benchmarks are fetched verbatim from their official HuggingFace or GitHub repositories at runtime by `agent-compaction-bench` without editing task prompts:
+- **Built-in synthetic calibrators**: `P0` and `B04` are self-contained protocol and codebase audit generators bundled inside `agent-compaction-bench`.
+- **Transparent `B02` stress-adaptation disclosure**: `B02` (`Complex-IF`) fetches upstream official prompts from HuggingFace and overlays long audit-log padding plus 4 programmatic formatting checks; to allow apples-to-apples comparison on unmodified upstream prompts, every leaderboard above separates **`Official-Only Ret. %`** (excluding `P0`, `B02`, and `B04`).
+- **Verbatim official upstream suites**: All remaining 12 external benchmarks (`B01`, `B03`, `B05–B14`) are fetched verbatim at runtime from their official HuggingFace or GitHub repositories without rewriting task prompts:
 
 | ID | Benchmark | Tier / Runtime | Official Upstream Dataset Source | License | Focus & Scoring Mode |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -410,31 +412,34 @@ Except for `P0` and `B04` (built-in generators derived from self-contained rules
 
 ### 2. Reproducible Sampling & **Metrics v2** Anti-Distortion Invariants
 
-The harness (`benchmarks/cli.mjs`, `benchmarks/lib/scheduler.mjs`, `benchmarks/lib/report.mjs`) prints the exact sampling parameters and `taskIds` at the top of every JSON/Markdown report, with per-model concurrency scheduling, HTTP 429 backoff, and lock-protected billing telemetry (`billing-events.jsonl`):
+The standalone harness (`agent-compaction-bench/cli.mjs`, `lib/scheduler.mjs`, `lib/report.mjs`) prints exact sampling parameters and `taskIds` at the top of every JSON/Markdown report, with per-model concurrency scheduling, HTTP 429 backoff, and lock-protected billing telemetry (`billing-events.jsonl`):
 
 - **Three Transparent Sampling Modes**:
-  - `--sampling curated` *(default)*: Curated subset from `benchmarks/manifests/curated.json` prioritizing context-heavy multi-file/long-log tasks while excluding trivial 5-step tasks and broken upstream images (`smoke` / `quick` / `full` profiles).
+  - `--sampling curated` *(default)*: Curated subset from `manifests/curated.json` prioritizing context-heavy multi-file/long-log tasks while excluding trivial 5-step tasks and broken upstream images (`smoke` / `quick` / `full` / `long-100k` profiles).
   - `--sampling random --seed <int> --limit <N>`: Deterministic `mulberry32` PRNG shuffle over the full cached upstream dataset pool — identical seeds produce identical blind-test task lists.
   - `--sampling custom --tasks <id1,id2,...>`: Deterministic execution on exact user-selected task IDs.
-- **Four Mandatory Metrics v2 Invariants (`benchmarks/lib/metrics.mjs`, `1e-6` tolerance)**:
+- **Four Mandatory Metrics v2 Invariants (`lib/metrics.mjs`, `1e-6` tolerance)**:
   1. **Paired Macro Retention (`Macro %`) + `Δ pp`**: Computed strictly over tasks where both `uncompressed` and the evaluated arm finished (`status === 'completed'`): $\text{Macro Retention \%} = \frac{\text{pairedArmAcc}}{\text{pairedBaseAcc}} \times 100$. When `pairedBaseAcc === 0`, `macroRetentionPct` is emitted as `null` (`N/A (Floor)`) and excluded from Pareto effective-signal averages (never inflated to `100%`); when `0 < pairedBaseAcc < 15`, `[Low-Base]` flags `Δ pp` as the primary metric.
   2. **Side-by-Side Attempted Disclosure**: Reports `Completed %`, `Attempted %` (incomplete/timed-out/blocked tasks = `0`), and `Attempted Retention %`, marking incomplete arms with `⚠️` to prevent survivorship bias.
   3. **2×2 Paired Flip & Baseline-Solved Fidelity**: Binary benchmarks disclose `1→1 / 1→0 / 0→1 / 0→0` and `keep / (keep + regress)`; continuous benchmarks disclose `↑ / = / ↓ / 0`; Docker/agent suites include `subtestsPassed / subtestsTotal` Partial Credit alongside KV Cache telemetry (`CompSelf%` / `R1%` / `R2-R6%`).
   4. **Three Hard Pre-Report Assertions**: Report generation aborts with a hard error if `pairedBaseAcc === 0 ⇒ macroRetentionPct !== null`, exact ties deviate from `100%`, or improvements above baseline fail `macroRetentionPct > 100`.
 
 ```bash
-# Inspect upstream URLs, local cache status, and dataset licenses
-node benchmarks/cli.mjs prepare --list
+# Clone the standalone MIT benchmark harness and inspect upstream URLs & licenses
+git clone https://github.com/NightFrost42/agent-compaction-bench.git
+cd agent-compaction-bench
+node cli.mjs prepare --list
 
-# Fetch lightweight Tier-1 / Tier-3 JSON datasets (B01, B02, B03, B11)
-node benchmarks/cli.mjs prepare --benchmarks B01,B02,B03,B11
+# Fetch lightweight Tier-1 / Tier-3 JSON datasets (B01, B02, B03, B11–B14)
+node cli.mjs prepare --benchmarks B01,B02,B03,B11,B12,B13,B14
 
-# Run curated quick evaluation or deterministic random-seed blind testing
-node benchmarks/cli.mjs run --config benchmarks/my-config.json --profile quick --sampling curated
-node benchmarks/cli.mjs run --config benchmarks/my-config.json --benchmarks B01,B02 --sampling random --seed 2026 --limit 5
+# Run strict-window full or long-100k evaluation, or deterministic random-seed blind testing
+node cli.mjs run --config ./my-config.json --profile full --strict-window --sampling curated
+node cli.mjs run --config ./my-config.json --profile long-100k --strict-window --sampling curated
+node cli.mjs run --config ./my-config.json --benchmarks B01,B02 --sampling random --seed 2026 --limit 5
 
-# Strictly read-only offline Metrics v2 report regeneration
-node benchmarks/cli.mjs report --results-dir path/to/results --ledger path/to/billing-ledger.json --out-dir benchmarks/runs/my-report
+# Strictly read-only offline Metrics v2 report regeneration (en / zh)
+node cli.mjs report --run-dir runs/<run-id> --lang en --out-dir ./my-report
 ```
 
 ---

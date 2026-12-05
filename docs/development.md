@@ -56,7 +56,7 @@ docs/                    中英文配置、原理、架构、测试、排障与�
 cordis.patch.yml         DSH 插件组合包入口
 ```
 
-`.local/`、`dist/` 与 `benchmarks/.cache/`（运行时拉取的外部公共数据集原件）均已加入 `.gitignore`，`benchmarks/` 本身不进入 `npm run pack:release` 源码或安装压缩包。完整 **`v0.8.1` 双工况（极限小窗 15 题库 7 臂 `full` + 100K 长程串联 12 题库 8 臂 `long-100k`）** 独立公开复现框架见 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)，各上游数据集来源、开源许可及汇总指标见 [测试记录](testing.md)。
+`.local/`、`dist/` 与 `benchmarks/.cache/`（运行时拉取的外部公共数据集原件）均已加入 `.gitignore`，`benchmarks/` 本身不进入 `npm run pack:release` 源码或安装压缩包。完整 **`v0.8.1` 双工况（极限小窗 15 题库 7 臂 `full` + 100K 长程串联 12 题库 8 臂 `long-100k`）** 独立公开复现框架见由同一作者 `NightFrost42` 从本仓库早期 `benchmarks/` 脚手架拆出并维护的 MIT 开源评测库 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（运行时原样拉取 13 项 HuggingFace / GitHub 官方数据集 + 2 项内置合成校准器），各上游数据集来源、开源许可及汇总指标见 [测试记录](testing.md)。
 
 GitHub Actions 在 Windows 与 Linux 上使用 Node.js 24 运行离线测试、项目检查、发布打包，以及针对 DSH `0.2.2-rc.1` 与 `0.2.2-rc.3` 的隔离宿主测试矩阵（本地亦可配合 `--host-modules` 在 `0.2.2-rc.3` 与 `0.2.3-alpha.2` 双版本宿主下复验）；推送 `v<version>` 标签后还会由发布工作流自动执行 npm Trusted Publishing 与 GitHub Release 发布。
 

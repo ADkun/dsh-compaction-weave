@@ -4,7 +4,7 @@
 
 ## 0.8.1 双工况 7/8 臂双模型同源开放基准评测（2026-12-05，agent-compaction-bench）
 
-基于独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 完成 **`v0.8.1`（封版基线 `b469113`）双工况全谱系（极限小窗 `full` 7 臂 + 100K 大窗长程串联 `long-100k` 8 臂）** 同源双模型实测，所有报告均由评测台开启 `--strict-window` 与 Metrics v2 校验生成，全样本同分母计算（失败计 0、总费用计入全部真实消耗）：
+基于独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由同一作者 `NightFrost42` 从本仓库早期 `benchmarks/` 脚手架拆出并独立维护；数据集来源与复现方式见下文“公开复现评测框架与权威基准数据集来源”）完成 **`v0.8.1`（封版基线 `b469113`）双工况全谱系（极限小窗 `full` 7 臂 + 100K 大窗长程串联 `long-100k` 8 臂）** 同源双模型实测，所有报告均由评测台开启 `--strict-window` 与 Metrics v2 校验生成，全样本同分母计算（失败计 0、总费用计入全部真实消耗）：
 
 ![v0.8.1 双工况基准总览（极限小窗 15 题库 × 100K 长程串联 12 题库）](benchmarks/v0.8.1-full-small-window/charts/hero-benchmark-zh.svg)
 
@@ -382,13 +382,15 @@
 
 ## 公开复现评测框架与权威基准数据集来源（[agent-compaction-bench](https://github.com/NightFrost42/agent-compaction-bench)）
 
-为让社区和第三方开发者独立复核 Weave 在真实多轮对话、复杂指令遵循、多文件工程修复、多工具长程调用、长程记忆冲突消解与提示词注入防线上的表现，完整模型无关评测框架（含 `P0 + B01–B14` 适配器、全量 `summary.json` / 交互式 `report.html` 生成与 SVG 图表管线）已开源于 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（本仓库内保留的早期 `benchmarks/` 副本同样不随 `npm run pack:release` 分发，完整 7 臂双模型及 `long-100k` 复现以独立评测库为准）。
+为让社区和第三方开发者独立核查并复现 Weave 在真实多轮对话、复杂指令遵循、多文件工程修复、多工具长程调用、长程记忆冲突消解与提示词注入防线上的表现，完整模型无关、子进程严格隔离的评测框架（含 `P0 + B01–B14` 适配器、`long-100k` 长程串联赛道、全量 `summary.json` / 交互式 `report.html` 生成与 SVG 图表管线）已由同一作者（`NightFrost42`）从本仓库早期 `benchmarks/` 脚手架拆出，并以 **MIT** 协议单独开源维护于 [**https://github.com/NightFrost42/agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（本仓库内保留的早期 `benchmarks/` 副本同样不随 `npm run pack:release` 分发，完整 7/8 臂双模型及 `long-100k` 复现以独立评测库为准）。
 
 > **实测交付状态**：`v0.8.1` 同源双工况全谱系（极限小窗 `15` 题库 `full` 7 臂 + `100K` 大窗 `12` 题库 `long-100k` 8 臂）实盘评测均已完成并通过 `[SELF-CHECK PASS]` 一致性校验，完整结果见本文顶部与 [`benchmarks/v0.8.1-full-small-window/report.md`](benchmarks/v0.8.1-full-small-window/report.md)、[`benchmarks/v0.8.1-long-100k/report.md`](benchmarks/v0.8.1-long-100k/report.md)（历史 `0.8.0` / `0.7.1` 归档保留于对应目录）。
 
 ### 1. 权威上游数据集清单与开源许可（`P0` + `B01–B14`）
 
-除 `P0` 与 `B04` 使用自包含校准器外，其余全部 13 项外部基准均由 `agent-compaction-bench` 在运行时从官方 HuggingFace 或 GitHub 上游原样拉取，不人工改写题面、不打包私改副本：
+- **内置合成校准器**：`P0` 与 `B04` 为 `agent-compaction-bench` 自包含的规则覆盖与工作区代码审计生成器。
+- **`B02` 加压改造透明披露**：`B02`（`Complex-IF`）从 HuggingFace 官方原题拉取后额外叠加长审核日志填充与 4 条程序化格式校验；为方便单独核对纯官方原始题面表现，上文各总榜已单列 **`Official-Only 保持 %`**（剔除 `P0`、`B02` 与 `B04`）。
+- **官方原样拉取套件**：其余全部 12 项外部基准（`B01`、`B03`、`B05–B14`）均由 `agent-compaction-bench` 在运行时从官方 HuggingFace 或 GitHub 上游原样拉取，不人工改写题面、不打包私改副本：
 
 | 编号 | 基准名称 | 层级 / 运行环境 | 上游官方数据集来源（原样拉取） | 协议 | 评测维度与计分方式 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -410,31 +412,34 @@
 
 ### 2. 三档抽样透明性与 **Metrics v2** 反失真不变量
 
-评测运行器（`benchmarks/cli.mjs` / `benchmarks/lib/scheduler.mjs` / `benchmarks/lib/report.mjs`）强制把抽样参数与完整 `taskIds` 写入每份 JSON 与 Markdown 报告顶部，支持双模型错峰并发（`concurrency=2` 时双路独立限流、HTTP 429 自动降速及文件锁保护 `billing-events.jsonl` 计费账本）：
+独立评测台运行器（`agent-compaction-bench/cli.mjs`、`lib/scheduler.mjs`、`lib/report.mjs`）强制把抽样参数与完整 `taskIds` 写入每份 JSON 与 Markdown 报告顶部，支持多模型并行调度与限流降温（HTTP 429 自动降速、`--job-retries` 队尾瞬态重试及文件锁保护 `billing-events.jsonl` 计费账本）：
 
 - **三种透明抽样模式**：
-  - `--sampling curated`（默认）：采用 `benchmarks/manifests/curated.json` 精选重上下文、多文件/长日志任务（剔除过短 5 步简单题与上游损坏镜像），并提供 `smoke` / `quick` / `full` 三档 profile；
+  - `--sampling curated`（默认）：采用 `manifests/curated.json` 精选重上下文、多文件/长日志任务（剔除过短 5 步简单题与上游损坏镜像），并提供 `smoke` / `quick` / `full` / `long-100k` 档位；
   - `--sampling random --seed <int> --limit <N>`：对本地完整上游缓存池使用确定性 `mulberry32` 伪随机洗牌，**相同 `seed` 保证复现完全一致的社区盲测题单**；
   - `--sampling custom --tasks <id1,id2,...>`：指定任意题目子集定向复测。
-- **Metrics v2 四项强制反失真不变量（`benchmarks/lib/metrics.mjs`，容差 `1e-6`）**：
+- **Metrics v2 四项强制反失真不变量（`lib/metrics.mjs`，容差 `1e-6`）**：
   1. **成对交集宏保持率（`Macro %`）+ 绝对差值（`Δ pp`）**：仅在无压缩基线 `uncompressed` 与待测臂均完成（`status === 'completed'`）的交集上计算 $\text{Macro Retention \%} = \frac{\text{pairedArmAcc}}{\text{pairedBaseAcc}} \times 100$；当 `pairedBaseAcc === 0` 时输出 `null`（标注 `N/A (Floor)`）并剔除出 Pareto 有效信号均值，绝不制造虚假 `100%`；当 `0 < pairedBaseAcc < 15` 时强制标出 `[Low-Base]` 提醒改看 `Δ pp`。
   2. **双栏全尝试披露（消除幸存者偏差）**：并列报告 `Completed %`、`Attempted %`（超时 / 被容量或审计阻断 / 未完成一律按 `0` 计）与 `Attempted Retention %`，只要存在未完成题即强制标出 `⚠️`。
   3. **2×2 成对翻转 & 基线解题目保真度**：二值榜公布 `1→1 / 1→0 / 0→1 / 0→0` 与基线保真率 `keep / (keep + regress)`；连续榜公布 `↑ / = / ↓ / 0`；Docker / Agent 榜补充 `subtestsPassed / subtestsTotal` Partial Credit，并全程记录 KV Cache 命中曲线（`CompSelf%` / `R1%` / `R2-R6%`）。
   4. **三项生成前硬断言**：报告输出前校验 `pairedBaseAcc === 0 ⇒ macroRetentionPct === null`、相等时 `|macroRetentionPct - 100| < 1e-6`、超越基线时 `macroRetentionPct > 100`，违背即中止报错。
 
 ```bash
-# 查看公开数据集上游来源、本地缓存状态与许可
-node benchmarks/cli.mjs prepare --list
+# 克隆独立 MIT 评测台并查看公开数据集上游来源、缓存状态与许可
+git clone https://github.com/NightFrost42/agent-compaction-bench.git
+cd agent-compaction-bench
+node cli.mjs prepare --list
 
-# 拉取轻量 Tier-1 / Tier-3 JSON 数据集（B01, B02, B03, B11）
-node benchmarks/cli.mjs prepare --benchmarks B01,B02,B03,B11
+# 拉取轻量 Tier-1 / Tier-3 JSON 数据集（B01, B02, B03, B11–B14）
+node cli.mjs prepare --benchmarks B01,B02,B03,B11,B12,B13,B14
 
-# 按预设精选或固定随机种子开展可复现评测 / 社区盲测
-node benchmarks/cli.mjs run --config benchmarks/my-config.json --profile quick --sampling curated
-node benchmarks/cli.mjs run --config benchmarks/my-config.json --benchmarks B01,B02 --sampling random --seed 2026 --limit 5
+# 按预设严格窗口档位（full / long-100k）或固定随机种子开展可复现评测 / 社区盲测
+node cli.mjs run --config ./my-config.json --profile full --strict-window --sampling curated
+node cli.mjs run --config ./my-config.json --profile long-100k --strict-window --sampling curated
+node cli.mjs run --config ./my-config.json --benchmarks B01,B02 --sampling random --seed 2026 --limit 5
 
-# 离线只读重算已有原始结果与计费账本
-node benchmarks/cli.mjs report --results-dir path/to/results --ledger path/to/billing-ledger.json --out-dir benchmarks/runs/my-report
+# 离线只读重算已有结果并生成中/英文报告（zh / en）
+node cli.mjs report --run-dir runs/<run-id> --lang zh --out-dir ./my-report
 ```
 
 ---

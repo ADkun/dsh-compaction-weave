@@ -123,7 +123,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
 
 ## 测试与验证
 
-`v0.8.1`（封版基线 `b469113`）已通过全量静态拓扑检查（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **129 套离线回归（`1,759` 项）+ 9 套 DSH 真实宿主集成测试（共 `1,894` 项 100% 通过）**，并在独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench) 完成 **`full` 极限小窗（15 题库 / 7 臂同源评测）** 与 **`long-100k` 100K 大窗（12 题库 / 70 串联长链 / 完整 8 臂含 `billion-context`）** 双工况严格窗口基准评测（含 `390 + 352` 项前置自检全部通过）：
+`v0.8.1`（封版基线 `b469113`）已通过全量静态拓扑检查（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **129 套离线回归（`1,759` 项）+ 9 套 DSH 真实宿主集成测试（共 `1,894` 项 100% 通过）**，并在独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由同一作者 [`NightFrost42`](https://github.com/NightFrost42) 从本仓库早期 `benchmarks/` 脚手架拆分独立维护）完成 **`full` 极限小窗（15 题库 / 7 臂同源评测）** 与 **`long-100k` 100K 大窗（12 题库 / 70 串联长链 / 完整 8 臂含 `billion-context`）** 双工况严格窗口基准评测（含 `390 + 352` 项前置自检全部通过）：
 
 ### 1. 极限小窗全套基准（`full` · 15 题库 `P0 + B01–B14` · 7 臂 · `--strict-window` · `high` · `390` 自检全过）
 
@@ -160,6 +160,8 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
 | **DeepSeek-V4.1-Flash** | #7 `billion-context` `[<70%]` | — | 78.24% (`19` 超限) | 41.59% / 52.37% | 50.59% | `2.08×` | — / 730.0 s | `$4.53` | 多链超限失败 |
 
 > 完整 `v0.8.1` 双工况逐题报告与图表档案见 [`docs/benchmarks/v0.8.1-full-small-window/report.md`](docs/benchmarks/v0.8.1-full-small-window/report.md) 与 [`docs/benchmarks/v0.8.1-long-100k/report.md`](docs/benchmarks/v0.8.1-long-100k/report.md)（历史 `v0.8.0` / `v0.7.1` 归档见 [`docs/benchmarks/v0.8.0-full-small-window/report.md`](docs/benchmarks/v0.8.0-full-small-window/report.md) 与 [`docs/benchmarks/v0.7.1-full-4arm/report.md`](docs/benchmarks/v0.7.1-full-4arm/report.md)）。
+>
+> **评测库链接与数据集来源说明**：本次基准所用的完整评测台开源于 [**`https://github.com/NightFrost42/agent-compaction-bench`**](https://github.com/NightFrost42/agent-compaction-bench)（MIT 协议，由同一作者 `NightFrost42` 从本仓库早期 `benchmarks/` 脚手架拆出独立维护，按模型无关、子进程严格隔离方式运行）。除 `P0` 与 `B04` 为内置合成校准器外，其余 13 项外部基准均由评测台在运行时直接从 HuggingFace / GitHub 官方仓库拉取（含 `LongMemEval`、`Complex-IF`、`Compact-Bench`、`Terminal-Bench`、`SWE-bench Verified`、`Multi-SWE-bench`、`SWE-bench Pro`、`AppWorld`、`tau2-bench`、`LoCoMo`、`Ornn8`、`OpenAI MRCR`、`MemoryAgentBench`；其中 `B02` 叠加长审核日志填充与格式校验，已在 `Official-Only` 列剔除以单独对照纯官方原题）。全部上游仓库链接、开源协议与本地复现命令见 [测试记录](docs/testing.md)。
 
 <table>
   <thead>
