@@ -12,6 +12,7 @@ import {
 } from '../lib/engine/routing-budget.js';
 import { hasContinuation } from '../lib/continuation.js';
 import { estimateHostHeuristicMessage } from '../lib/meter.js';
+import { OBSERVATION_MASK_MARKER } from '../lib/observation-mask.js';
 import { withStageTraceContext } from '../lib/stage-trace.js';
 import {
   EN_V2_SECTION_TITLES,
@@ -698,6 +699,168 @@ await test('bug-c-validate-summary-accepts-harmless-parenthetical-heading-notes-
     const res = validateSummaryStructure(sample, { language: 'en', format: 'v2' });
     assert.equal(res.ok, false, `expected ${label} to fail validation`);
     assert.equal(res.code, 'SUMMARY_STRUCTURE_INVALID', `expected SUMMARY_STRUCTURE_INVALID for ${label}`);
+  }
+});
+
+// ── Test 7 (Fix 1): Indivisible parallel open-turn tool burst rescues oldest-first via Stage-1 without continuation wipe ──
+await test('fix1-open-turn-indivisible-parallel-tool-burst-rescued-oldest-first-without-continuation', async () => {
+  const mk = createHarness({
+    windowTokens: 56000,
+    headerMaxTokens: 2048, // messageBudgetTokens = 53,952
+    extraConfig: {
+      thresholdRatio: 0.5, // thresholdTokens = 28,000
+      headroomTokens: 0,
+      retainTokens: 4000,
+      minimumReductionRatio: 0.2,
+      preserveRecentMessages: 1,
+      preserveRecentUserTokens: 100,
+      observationMaskingEnabled: true,
+      observationMaskThresholdChars: 4000,
+      observationMaskHeadChars: 300,
+      observationMaskTailChars: 300,
+      microcompactEnabled: false,
+      continuationEnabled: true,
+      archiveEnabled: true,
+    },
+  });
+  const h = await mk();
+  try {
+    h.addSystem('System baseline.');
+    h.addUser('Historical task prefix prompt: ' + 'archived_context_entry '.repeat(600)); // ~3,500 tokens
+    h.addAssistant('Historical task prefix reply: ' + 'archived_reply_entry '.repeat(600)); // ~3,200 tokens
+
+    h.session.append('turn/start', { turn: 2 });
+    h.addUser('Execute 4 parallel history_read lookups in the current open turn.');
+    const calls = [1, 2, 3, 4].map((i) => ({
+      callId: `call-burst-${i}`,
+      toolName: 'history_read',
+      args: { seq: i },
+    }));
+    h.addAssistant('Issuing parallel history_read batch.', undefined, calls);
+
+    const addDshToolResult = (callId, text) =>
+      h.session.append(
+        'tool/result',
+        {
+          turn: 2,
+          step: 1,
+          message: {
+            id: randomUUID(),
+            role: 'tool',
+            toolCallId: callId,
+            source: { kind: 'tool', callId },
+            content: [{ type: 'text', text }],
+          },
+        },
+        { surfaceOp: 'append' },
+      );
+
+    // 4 parallel tool/result payloads (~10,000 heuristic tokens each => ~40,000 total inside one indivisible tool group)
+    const t1 = addDshToolResult('call-burst-1', 'READ_PAYLOAD_1 ' + 'evidence_alpha_line '.repeat(2000));
+    const t2 = addDshToolResult('call-burst-2', 'READ_PAYLOAD_2 ' + 'evidence_bravo_line '.repeat(2000));
+    const t3 = addDshToolResult('call-burst-3', 'READ_PAYLOAD_3 ' + 'evidence_charlie_line '.repeat(2000));
+    const t4 = addDshToolResult('call-burst-4', 'READ_PAYLOAD_4 ' + 'evidence_delta_line '.repeat(2000));
+
+    const preMeasure = await h.engine._measure(h.session);
+    assert.ok(preMeasure.totalTokens >= 45000, `expected >= 45k tokens before compaction, got ${preMeasure.totalTokens}`);
+
+    const traceEvents = [];
+    const res = await withStageTraceContext(
+      { enabled: true, onEvent: (ev) => traceEvents.push(ev) },
+      () => h.engine.compactIfNeeded(h.agent, 'pressure', new AbortController().signal),
+    );
+    assert.ok(res, 'expected open-turn tool burst compaction/rescue result');
+    assert.equal(res.continuation, undefined, 'must NOT escalate to zero-tail continuation');
+    assert.equal(hasContinuation(h.session), false, 'session surface must NOT contain continuation checkpoint');
+
+    const rescueEv = traceEvents.find((e) => e.stage === 'openTurnToolRescueCommitted');
+    assert.ok(rescueEv, 'expected openTurnToolRescueCommitted telemetry event');
+    assert.equal(rescueEv.count, 2, 'must mask only the oldest 2 necessary tool/results to dip below 28k threshold');
+    assert.ok(rescueEv.afterTokens < 28000, `expected afterTokens < 28000, got ${rescueEv.afterTokens}`);
+
+    const postMeasure = await h.engine._measure(h.session);
+    assert.ok(postMeasure.totalTokens < 28000, `expected final surface < 28000, got ${postMeasure.totalTokens}`);
+
+    // Verify newest 2 tool results stay verbatim on surface while oldest 2 were masked into stubs
+    const liveTexts = h.surface.nodes.map((seq) => {
+      const ev = h.session.eventAt(seq);
+      const msg = h.session.deriveEventMessage(ev);
+      return typeof msg?.content?.[0]?.text === 'string' ? msg.content[0].text : '';
+    });
+    const combinedLive = liveTexts.join('\n');
+    assert.equal(combinedLive.includes('READ_PAYLOAD_3'), true, '3rd (newer) history_read payload must stay verbatim');
+    assert.equal(combinedLive.includes('READ_PAYLOAD_4'), true, '4th (newest) history_read payload must stay verbatim');
+    assert.equal(combinedLive.includes(OBSERVATION_MASK_MARKER), true, 'masked older tool results must carry stub marker');
+    assert.equal(h.surface.nodes.includes(t1.seq), false, 'oldest tool result seq must be replaced');
+    assert.equal(h.surface.nodes.includes(t2.seq), false, 'second-oldest tool result seq must be replaced');
+    assert.equal(h.surface.nodes.includes(t3.seq), true, 'third tool result seq must stay live unreplaced');
+    assert.equal(h.surface.nodes.includes(t4.seq), true, 'newest tool result seq must stay live unreplaced');
+  } finally {
+    await h.cleanup();
+  }
+});
+
+// ── Test 8 (Fix 2): Tight-window threshold <= 16k clamps infeasible localBudget up to minFeasibleLocalBudget ──
+await test('fix2-tight-window-8k-threshold-clamps-infeasible-local-budget-to-min-feasible-floor', async () => {
+  const seqTokens = new Map();
+  const mk = createHarness({
+    windowTokens: 16000,
+    headerMaxTokens: 2048, // messageBudgetTokens = 13,952
+    extraConfig: {
+      maxTokens: 2048,
+      thresholdRatio: 0.5, // thresholdTokens = 8,000 (<= 16,000)
+      headroomTokens: 0,
+      retainTokens: 4500,
+      minimumReductionRatio: 0.33, // reductionTarget = floor(9,400 * 0.67) = 6,298 => localBudget = 898 < minFeasible (1200)
+      preserveRecentMessages: 1,
+      preserveRecentUserTokens: 100,
+      observationMaskingEnabled: false,
+      microcompactEnabled: false,
+      continuationEnabled: true,
+    },
+    measureOverride: (s) => {
+      const nodes = s.surface.nodes.map((seq) => {
+        const tok = seqTokens.get(seq) ?? estimateHostHeuristicMessage(s.deriveEventMessage(s.eventAt(seq)));
+        return { seq, tokens: tok, heuristicTokens: tok };
+      });
+      return { nodes, totalTokens: nodes.reduce((sum, n) => sum + n.tokens, 0) };
+    },
+  });
+  const h = await mk();
+  try {
+    const padA = 'Tight window archived user prompt section entry. '.repeat(100); // > 4096 bytes
+    const padB = 'Tight window archived assistant diagnostic entry. '.repeat(100);
+    const sys = h.addSystem('System.');
+    const u1 = h.addUser(padA);
+    const a1 = h.addAssistant(padB);
+    h.session.append('turn/start', { turn: 2 });
+    const uOpen = h.addUser('Open turn message.');
+    const aOpen = h.addAssistant('Open turn call.', undefined, [{ callId: 'c-tight', toolName: 'history_read', args: { seq: 1 } }]);
+    const tOpen = h.addToolResult('c-tight', 'Open turn result.');
+
+    // Total = 9,400 (< 9,488 messageBudget, >= 8,000 threshold), spanTokens = 4,000, unreplaced = 5,400.
+    // Raw localBudget = 6,298 - 5,400 = 898 (< 1,200 minFeasibleLocalBudget).
+    // Tight-window clamp forces localCheckpointBudgetTokens = 1200 (>= 1200 and < spanTokens 4000).
+    seqTokens.set(sys.seq, 100);
+    seqTokens.set(u1.seq, 2000);
+    seqTokens.set(a1.seq, 2000);
+    seqTokens.set(uOpen.seq, 1800);
+    seqTokens.set(aOpen.seq, 1750);
+    seqTokens.set(tOpen.seq, 1750);
+
+    const res = await h.engine.compactIfNeeded(h.agent, 'pressure', new AbortController().signal);
+    assert.ok(res && typeof res.replacementSeq === 'number', 'tight-window compaction must commit cleanly');
+    assert.equal(h.llmCalls.length, 1, 'must succeed in 1 summary LLM call without SUMMARY_NOT_SMALLER or CONTINUATION_TOO_LARGE');
+    assert.equal(hasContinuation(h.session), false);
+
+    const promptText = JSON.stringify(h.llmCalls[0].messages);
+    const match = /within roughly (\d+) tokens/i.exec(promptText);
+    assert.ok(match, `expected clamped local checkpoint budget prompt, got: ${promptText.slice(-300)}`);
+    const emittedBudget = Number(match[1]);
+    assert.ok(emittedBudget >= 1200 && emittedBudget < 4000, `expected 1200 <= clamped budget < 4000, got ${emittedBudget}`);
+    assert.notEqual(emittedBudget, 898, 'raw infeasible 898 budget must be clamped upward to minFeasibleLocalBudget');
+  } finally {
+    await h.cleanup();
   }
 });
 
