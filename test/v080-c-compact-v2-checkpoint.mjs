@@ -260,12 +260,12 @@ await test('group1-v2-contracts-and-en-zh-compact-section4-quotas', async () => 
 
   const enInstr = buildCompactionInstruction('en');
   const zhInstr = buildCompactionInstruction('zh');
-  for (let i = 0; i < 4; i += 1) {
-    assert.ok(enInstr.includes(`## ${i + 1}. ${EN_V2_SECTION_TITLES[i]}`));
-    assert.ok(zhInstr.includes(`## ${i + 1}. ${ZH_V2_SECTION_TITLES[i]}`));
+  for (let i = 1; i <= 3; i += 1) {
+    assert.ok(enInstr.includes(`<weave_s${i}>`) && enInstr.includes(`</weave_s${i}>`));
+    assert.ok(zhInstr.includes(`<weave_s${i}>`) && zhInstr.includes(`</weave_s${i}>`));
   }
-  assert.equal(enInstr.includes('## 5.'), false);
-  assert.equal(zhInstr.includes('## 5.'), false);
+  assert.equal((enInstr.match(/^## [1-9]\./gm) || []).length, 0);
+  assert.equal((zhInstr.match(/^## [1-9]\./gm) || []).length, 0);
   assert.ok(zhInstr.includes('不要用生成额度抄写原话'));
 
   for (const lang of ['en', 'zh']) {

@@ -31,6 +31,7 @@ import {
   detectLanguage,
   extractLanguageSample,
 } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES, ZH_V2_SECTION_TITLES } from '../lib/validate.js';
 import { projectSummaryMessage } from '../lib/reference-input.js';
 import { collectChildArchiveIds, renderArchivePointer } from '../lib/region.js';
 import { SessionStateStore } from '../lib/state.js';
@@ -59,12 +60,8 @@ async function test(name, fn) {
 const TEST_BASE = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
-const ZH_HEADINGS = buildCompactionInstruction('zh')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const ZH_HEADINGS = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(sections = {}, language = 'en') {
   const headings = language === 'zh' ? ZH_HEADINGS : EN_HEADINGS;

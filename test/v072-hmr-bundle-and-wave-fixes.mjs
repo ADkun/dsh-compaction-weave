@@ -14,6 +14,7 @@ import {
 } from '../lib/engine/shared.js';
 import { resolveConfig } from '../lib/config.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { reconstructDisputedLines } from '../lib/reconstruct.js';
 import { classifyEventChannel } from '../lib/source-provenance.js';
 import {
@@ -44,9 +45,7 @@ async function test(name, fn) {
 }
 
 function makeStructuredSummary(bodyMap = {}) {
-  const headings = buildCompactionInstruction('en')
-    .split('\n')
-    .filter((l) => /^## [1-4]\./.test(l));
+  const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   assert.equal(headings.length, 4, 'expected 4 v2 checkpoint headings');
   return headings
     .map((h, idx) => {

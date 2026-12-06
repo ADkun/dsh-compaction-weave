@@ -22,7 +22,7 @@ import {
 } from '../lib/foreign-fold.js';
 import { buildCompactionInstruction, renderRepairFeedback } from '../lib/prompt.js';
 import { summarizeWithChain } from '../lib/summary.js';
-import { validateSummaryStructure } from '../lib/validate.js';
+import { validateSummaryStructure, EN_V2_SECTION_TITLES } from '../lib/validate.js';
 
 const results = [];
 async function test(name, fn) {
@@ -35,9 +35,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeEnSummary(body = 'Preserved details.') {
   return EN_HEADINGS.map((h, i) => `${h}\n${i === 3 ? '[filled by engine]' : body}`).join('\n\n');

@@ -12,7 +12,7 @@ import { projectSummaryMessage } from '../lib/reference-input.js';
 import { sourcePages } from '../lib/continuation.js';
 import { auditCompaction, auditInstructionProvenance, scalarRequirement } from '../lib/audit.js';
 import { hasPreviousCancellation, selectMemoryMessages, restoreRetiredDecisions, deduplicateNotes } from '../lib/memory-policy.js';
-import { validateSummaryStructure, materializeUserMessageSection, unwrapJsonSectionMap } from '../lib/validate.js';
+import { validateSummaryStructure, materializeUserMessageSection, unwrapJsonSectionMap, EN_V2_SECTION_TITLES, ZH_V2_SECTION_TITLES } from '../lib/validate.js';
 import { actionState, sameAction } from '../lib/action-state.js';
 import { extractProgressFacts, collectProgressFacts, validateProgressFacts } from '../lib/progress-facts.js';
 import { normalizeHostMethodSource } from '../lib/transaction-host.js';
@@ -29,9 +29,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 const makeEnSummary = (body) =>
   EN_HEADINGS.map((h, i) => `${h}\n${i === 3 ? '[filled by engine]' : i === 0 ? body : '(none)'}`).join('\n\n');
 
@@ -550,9 +548,7 @@ await test('engine-finish-batch-reports-accurate-threshold-and-cause-when-below-
 // [ARCHIVED v0.8.0 Step 2 A1 (audit-handles-list-prefixes-comma-subclauses-quoted-conjunctions-and-unit-identifiers): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
 await test('validate-and-deduplicate-accept-commonmark-0-to-3-space-indented-headings', () => {
-  const zhHeadings = buildCompactionInstruction('zh')
-    .split('\n')
-    .filter((line) => /^## [1-9]\./.test(line));
+  const zhHeadings = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   const twoSpaceLead = zhHeadings
     .map((h, i) => (i === 0 ? `  ${h}` : i === 3 ? `${h}\n[由引擎填充]` : `${h}\n`))
     .join('\n\n');
@@ -588,9 +584,7 @@ await test('validate-and-deduplicate-accept-commonmark-0-to-3-space-indented-hea
 // [ARCHIVED v0.8.0 Step 2 A1 (audit-binds-per-subject-scalars-strips-phase-numbers-skips-why-questions-and-allows-historical-snapshots): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
 await test('unwrap-json-section-map-normalizes-exact-9-sections-end-to-end-and-rejects-duplicates', async () => {
-  const zhHeadings = buildCompactionInstruction('zh')
-    .split('\n')
-    .filter((line) => /^## [1-9]\./.test(line));
+  const zhHeadings = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   const payload = {};
   for (let i = 0; i < zhHeadings.length; i += 1) {
     payload[zhHeadings[i]] =
@@ -652,9 +646,7 @@ await test('unwrap-json-section-map-normalizes-exact-9-sections-end-to-end-and-r
 // [ARCHIVED v0.8.0 Step 2 A1 (audit-ignores-compound-bie-such-as-panbie-while-catching-imperative-bie): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
 await test('unwrap-json-section-map-unwraps-single-key-markdown-wrapper-and-validates-fences', async () => {
-  const zhHeadings = buildCompactionInstruction('zh')
-    .split('\n')
-    .filter((line) => /^## [1-9]\./.test(line));
+  const zhHeadings = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   const validMd = zhHeadings
     .map((h, i) => `${h}\r${i === 0 ? 'Keep listenPort: 9443.' : i === 3 ? '[由引擎填充]' : i === 2 ? '```md\n## Inside Fence\n```' : '(无)'}`)
     .join('\r\n\r\n');
@@ -706,9 +698,7 @@ await test('unwrap-json-section-map-unwraps-single-key-markdown-wrapper-and-vali
 });
 
 await test('audit-matches-space-delimited-backticked-scalars-while-rejecting-mismatches-and-ranges', () => {
-  const zhHeadings = buildCompactionInstruction('zh')
-    .split('\n')
-    .filter((line) => /^## [1-9]\./.test(line));
+  const zhHeadings = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   const makeZhSummary = (sec2, sec3) =>
     zhHeadings
       .map((h, i) => `${h}\n${i === 1 ? sec2 : i === 3 ? '[由引擎填充]' : i === 2 ? sec3 : '(无)'}`)

@@ -18,6 +18,7 @@ import { apply as mountGate } from '../lib/index.js';
 import { SummaryAssembler, approxTokens, estimateHostHeuristicMessage } from '../lib/meter.js';
 import { commitObservationMask, planObservationMask } from '../lib/observation-mask.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { selectCompactableRange } from '../lib/region.js';
 import { commitSnip, planSnip } from '../lib/snip.js';
 import {
@@ -57,9 +58,7 @@ async function test(name, fn) {
 
 const TEST_BASE = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(sections = {}) {
   return EN_HEADINGS

@@ -42,12 +42,7 @@ import { boundMemoryQuotes } from '../lib/memory-policy.js';
 import { buildCompactionInstruction, renderRepairFeedback } from '../lib/prompt.js';
 import { selectSessionMemory } from '../lib/region.js';
 import { summarizeWithChain } from '../lib/summary.js';
-import {
-  materializeUserMessageSection,
-  validateCheckpointCoverage,
-  validateSummaryStructure,
-  validateUserMessageSection,
-} from '../lib/validate.js';
+import { materializeUserMessageSection, validateCheckpointCoverage, validateSummaryStructure, validateUserMessageSection, EN_V2_SECTION_TITLES, ZH_V2_SECTION_TITLES } from '../lib/validate.js';
 import { collectWorkReport } from '../lib/work-report.js';
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -64,14 +59,10 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(sectionsText, lang = 'en') {
-  const headings = buildCompactionInstruction(lang)
-    .split('\n')
-    .filter((line) => /^## [1-9]\./.test(line));
+  const headings = (lang === 'zh' ? ZH_V2_SECTION_TITLES : EN_V2_SECTION_TITLES).map((t, i) => `## ${i + 1}. ${t}`);
   const placeholderIdx = headings.length === 4 ? 3 : 5;
   const tailIdx = headings.length === 4 ? 2 : 8;
   return headings
@@ -446,7 +437,7 @@ await test('r2-adaptive-target-chars-and-nine-section-preservation', async () =>
       const cpMsg = sess.deriveEventMessage(sess.eventAt(res.replacementSeq));
       const st = validateSummaryStructure(blocksToText(cpMsg.content), { language: 'en' });
       assert.equal(st.ok, true, 'must keep all 4 v2 section headings');
-      const m = /Target (\d+) chars incl\. headings/i.exec(seenPrompts[0] ?? '');
+      const m = /Target (\d+) chars total/i.exec(seenPrompts[0] ?? '');
       assert.ok(m, `expected Target N chars in instruction, got: ${seenPrompts[0]?.slice(0, 200)}`);
       return Number(m[1]);
     };

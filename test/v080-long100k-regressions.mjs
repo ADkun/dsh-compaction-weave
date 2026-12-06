@@ -10,6 +10,7 @@ import { WeaveCompactionEngine } from '../lib/engine.js';
 import { matchDynamicNotSmallerError } from '../lib/engine/fallback-guards.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { SessionMemoryManager } from '../lib/session-memory.js';
 import { withStageTraceContext } from '../lib/stage-trace.js';
 import {
@@ -40,9 +41,7 @@ async function test(name, fn) {
 }
 
 function validV2Summary(body1 = 'Preserve active rules cleanly.', body2 = 'Verified current state; artifacts preserved in archive.') {
-  const headings = buildCompactionInstruction('en')
-    .split('\n')
-    .filter((l) => /^## [1-4]\./.test(l));
+  const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   assert.equal(headings.length, 4);
   return headings
     .map((h, i) => {

@@ -7,6 +7,7 @@ import { resolveConfig } from '../lib/config.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { CompactionArchive, spanEntries } from '../lib/history.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 
 const results = [];
 async function test(name, fn) {
@@ -18,9 +19,7 @@ async function test(name, fn) {
   }
 }
 
-const HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(extra = 'Keep integer cents.') {
   return HEADINGS.map((h, idx) => `${h}\n${idx === 5 ? '[filled by engine]' : idx === 8 ? extra : 'Evidence archived; continuing task.'}`).join('\n\n');

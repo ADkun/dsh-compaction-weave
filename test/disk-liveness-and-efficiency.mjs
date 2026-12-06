@@ -13,7 +13,7 @@ import {
 } from '../lib/disk-liveness.js';
 import { canonicalMessageBytes, WeaveCompactionEngine } from '../lib/engine.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
-import { materializeUserMessageSection } from '../lib/validate.js';
+import { materializeUserMessageSection, EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import {
   buildCompactionInstruction,
   CHECKPOINT_PREAMBLE,
@@ -41,9 +41,7 @@ async function test(name, fn) {
 
 const TEST_BASE = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(extra = 'Preserve strict integer cents.') {
   return EN_HEADINGS.map((h, idx) =>

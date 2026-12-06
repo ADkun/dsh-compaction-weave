@@ -16,6 +16,7 @@ import { decorateCompactCommand, parseCompactSubcommand } from '../lib/command-c
 import { CompactionArchive } from '../lib/history.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 
 const testBaseRoot = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 const results = [];
@@ -37,9 +38,7 @@ async function test(name, fn) {
 }
 
 function validV2Summary(body = 'Compressed earlier context cleanly.') {
-  const headings = buildCompactionInstruction('en')
-    .split('\n')
-    .filter(l => /^## [1-4]\./.test(l));
+  const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   return headings
     .map((h, i) => {
       if (i === 0) return `${h}\nKeep existing session constraints.`;

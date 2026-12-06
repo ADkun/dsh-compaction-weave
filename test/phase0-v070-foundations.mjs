@@ -14,6 +14,7 @@ import {
 import { memorySourceRefs } from '../lib/memory-policy.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { selectSessionMemory } from '../lib/region.js';
 import {
   computeSessionMemoryPolicyFingerprint,
@@ -42,9 +43,7 @@ function makeScratch(prefix = 'weave-phase0-') {
   return dir;
 }
 
-const HEADINGS_EN = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const HEADINGS_EN = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function validSummaryEn(notes = 'Archived engineering notes.', userBody = '[filled by engine]') {
   return HEADINGS_EN.map((heading, idx) => `${heading}\n${idx === 3 ? userBody : notes}`).join('\n\n');

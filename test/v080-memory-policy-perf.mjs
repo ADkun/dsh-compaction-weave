@@ -18,6 +18,7 @@ import {
 } from '../lib/memory-policy.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { commitSnip, planSnip } from '../lib/snip.js';
 
 const results = [];
@@ -265,9 +266,7 @@ await test('writespan-abort-timeout-and-attribution', async () => {
     );
 
     // 4. span-commit / engine must not misattribute aborted real archive.writeSpan as ARCHIVE_FAILED
-    const VALID_SUMMARY = buildCompactionInstruction('en')
-      .split('\n')
-      .filter((l) => /^## [1-9]\./.test(l))
+    const VALID_SUMMARY = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`)
       .map((h, i) => `${h}\n${i === 3 ? '[filled by engine]' : 'Verified diagnostics archived.'}`)
       .join('\n\n');
 

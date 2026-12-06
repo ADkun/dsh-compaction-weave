@@ -8,6 +8,7 @@ import { PassThrough } from 'node:stream';
 import { auditCompaction } from '../lib/audit.js';
 import { dumpAuditRejection } from '../lib/audit-reject.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import {
   decorateCompactCommand,
   parseCompactSubcommand,
@@ -52,9 +53,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(section1 = 'Keep invariant active.', section6 = '[filled by engine]') {
   return EN_HEADINGS.map((h, idx) => {

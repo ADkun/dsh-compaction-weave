@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { auditCompaction, auditInstructionProvenance, summarizeProvenanceFailures } from '../lib/audit.js';
 import { collectReferenceMessages } from '../lib/constraint-scope.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { ZH_V2_SECTION_TITLES } from '../lib/validate.js';
 
 const results = [];
 async function test(name, fn) {
@@ -23,9 +24,7 @@ const mkUser = (seq, text, sourceKind = 'user') => ({
   content: [{ type: 'text', text }],
 });
 
-const ZH_HEADINGS = buildCompactionInstruction('zh')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const ZH_HEADINGS = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeZhSummary(section1Body, extraSection5 = '') {
   return ZH_HEADINGS.map((h, i) => {

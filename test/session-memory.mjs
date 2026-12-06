@@ -9,6 +9,7 @@ import { DEFAULT_CONFIG, resolveConfig } from '../lib/config.js';
 import { FailureDiagnostics, diagnosticContext } from '../lib/failure-diagnostics.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { isReferenceContextKind, withExtraReferenceSourceKinds, withReferencePolicy } from '../lib/source-provenance.js';
 import { SessionStateStore, writeResumableCompaction } from '../lib/state.js';
 import { freezeContinuation } from '../lib/continuation-pending.js';
@@ -45,9 +46,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(section9Body = 'Continue from verified state.', section1Body = 'Concise request summary.') {
   const placeholderIdx = EN_HEADINGS.length === 4 ? 3 : 5;

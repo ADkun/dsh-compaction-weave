@@ -10,6 +10,7 @@ import { WeaveCompactionEngine } from '../lib/engine.js';
 import { resolveConfig } from '../lib/config.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import {
   readResumableCompaction,
   writeResumableCompaction,
@@ -30,9 +31,7 @@ async function test(name, fn) {
   }
 }
 
-const HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeValidSummary(note = 'Preserve strict integer cents.') {
   const placeholderIdx = HEADINGS.length === 4 ? 3 : 5;

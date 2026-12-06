@@ -13,6 +13,7 @@ import { apply as mountGate, SUMMARY_RPC_PATH } from '../lib/index.js';
 import { resolveConfig } from '../lib/config.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { OBSERVATION_MASK_MARKER } from '../lib/observation-mask.js';
 import { PLUGIN_VERSION } from '../lib/version.js';
 import { MAX_BODY_BYTES, handleSummaryConfigRpc } from '../lib/summary-config.js';
@@ -27,9 +28,7 @@ async function test(name, fn) {
   }
 }
 
-const HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(goalLine = 'Keep integer cents.', extraLine = 'Proceed safely.') {
   return HEADINGS.map((h, idx) => {

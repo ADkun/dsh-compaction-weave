@@ -49,7 +49,7 @@ import { hasProgressSignals } from '../lib/progress-state.js';
 import { CompactionProgressTracker } from '../lib/progress-tracker.js';
 import { reconstructDisputedLines } from '../lib/reconstruct.js';
 import { containsSecretCredential, redactCredentials, redactErrorText, redactPemPrivateKeys } from '../lib/redact.js';
-import { materializeUserMessageSection, stripMaterializedUserSection } from '../lib/validate.js';
+import { materializeUserMessageSection, stripMaterializedUserSection, EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { selectSessionMemory } from '../lib/region.js';
 import { SessionBackupStore } from '../lib/session-backup.js';
 import { SessionMemoryManager, SessionMemoryStore } from '../lib/session-memory.js';
@@ -1758,7 +1758,7 @@ await test('d07bffc9-audit-remediation-focus-conflict-scope-scaling-locks-rpc-cl
     assert.equal(split.conflictOther.length, 1);
     assert.equal(split.conflictOther[0].reason, 'value');
 
-    const enHeadings = buildCompactionInstruction('en').split('\n').filter((line) => /^## [1-9]\./.test(line));
+    const enHeadings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
     const events = [];
     const surface = { nodes: [], replaceGeneration: 0 };
     const focusSession = {
@@ -2130,7 +2130,7 @@ await test('ee09f93-audit-remediation-all-verified-p1-p2', async () => {
       sess.append('assistant/message', { message: { id: 'a2', role: 'assistant', content: [{ type: 'text', text: 'Noted. ' + 'Verbose deploy log entry '.repeat(800) }], source: { kind: 'model', provider: 'p', model: 'm' } } }, { surfaceOp: 'append' });
       sess.append('user/message', { id: 'u3', role: 'user', content: [{ type: 'text', text: 'Continue with database setup.' }], source: { kind: 'user' } }, { surfaceOp: 'append' });
 
-      const enHeadings = buildCompactionInstruction('en').split('\n').filter((line) => /^## [1-9]\./.test(line));
+      const enHeadings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
       const forgedBadSummary = [
         `${enHeadings[0]} Database setup`,
         `${enHeadings[1]} Deployment log review`,
@@ -2501,9 +2501,7 @@ await test('ee09f93-audit-remediation-all-verified-p1-p2', async () => {
             mgTriggered = true;
             yield {
               type: 'text-delta',
-              text: buildCompactionInstruction('en')
-                .split('\n')
-                .filter((l) => /^## [1-9]\./.test(l))
+              text: EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`)
                 .map((h, idx) =>
                   idx === 5
                     ? `${h} Source seq: 1. User turn: keep port 8080.`

@@ -8,6 +8,7 @@ import { instructionText, referenceTexts } from '../lib/instruction-source.js';
 import { auditCompaction, auditInstructionProvenance } from '../lib/audit.js';
 import { collectProgressFacts, validateProgressFacts } from '../lib/progress-facts.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { normalizeHostMethodSource } from '../lib/transaction-host.js';
 
 const results = [];
@@ -20,9 +21,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 const makeEnSummary = (body) =>
   EN_HEADINGS.map((h, i) => `${h}\n${i === 5 ? '[filled by engine]' : i === 0 ? body : '(none)'}`).join('\n\n');
 

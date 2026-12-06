@@ -16,6 +16,7 @@ import {
 } from '../lib/failure-diagnostics.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { withStageTraceContext } from '../lib/stage-trace.js';
 import { capacityLimit, resolveSummaryCapacity } from '../lib/summary-budget.js';
 import { lockWindow, lookupProviderWindow, resetWindowCache } from '../lib/window.js';
@@ -40,9 +41,7 @@ async function test(name, fn) {
 }
 
 function validV2Summary(rule = 'Preserve invariants.', body = 'Completed check cleanly.') {
-  const headings = buildCompactionInstruction('en')
-    .split('\n')
-    .filter((l) => /^## [1-4]\./.test(l));
+  const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   return headings
     .map((h, i) => {
       if (i === 0) return `${h}\n${rule}`;

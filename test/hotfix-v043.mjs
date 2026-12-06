@@ -52,6 +52,7 @@ import { selectSessionMemory } from '../lib/region.js';
 import { projectSummaryMessage } from '../lib/reference-input.js';
 import { isUserInput } from '../lib/idle-compaction.js';
 import { buildCompactionInstruction, renderRepairFeedback } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import {
   DEFAULT_REPAIR_FEEDBACK_HEADROOM_BYTES,
   buildFittedSummaryRequest,
@@ -80,9 +81,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(note = 'Preserve strict integer cents.') {
   return EN_HEADINGS.map((h, i) => {

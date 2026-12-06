@@ -1,3 +1,4 @@
+import { EN_V2_SECTION_TITLES } from '../../lib/validate.js';
 import assert from 'node:assert/strict';
 import {zstdCompressSync,zstdDecompressSync} from 'node:zlib';
 import {mkdtemp,readFile,writeFile,mkdir,unlink,readdir} from 'node:fs/promises';
@@ -12,7 +13,7 @@ const [{WeaveCompactionEngine},{resolveConfig},{CompactionArchive,spanEntries},{
 const results=[];async function test(id,fn){process.stderr.write(id+'\n');try{const detail=await fn();results.push({id,pass:true,detail});}catch(e){results.push({id,pass:false,error:e.stack});}}
 const plain=m=>(m?.content??[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
 const msg=(role,text)=>({id:'msg-'+Math.random().toString(16).slice(2),role,source:role==='user'?{kind:'user'}:{kind:'model',provider:'p',model:'m'},content:[{type:'text',text}]});
-const headings=prompt.buildCompactionInstruction('en').split('\n').filter(x=>/^## [1-9]\./.test(x));
+const headings=EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 function good(six='source messages listed by the engine',body='(none)'){return headings.map((h,i)=>h+'\n'+(i===3?six:body)).join('\n\n');}
 function chunks(text,reasoning=false){return [...(reasoning?[{type:'block-start',index:0,blockType:'reasoning'},{type:'block-end',index:0,block:{type:'reasoning',text:'synthetic reasoning'}}]:[]),{type:'block-start',index:1,blockType:'text'},{type:'block-end',index:1,block:{type:'text',text}},{type:'finish',reason:{kind:'stop'}}];}
 let n=0;

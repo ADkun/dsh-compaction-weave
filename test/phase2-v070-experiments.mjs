@@ -32,6 +32,7 @@ import {
   planPersistedOutput,
 } from '../lib/persisted-output.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { preservedForSource } from '../lib/region.js';
 import { EXPERIENCE_PRESETS, EXPERIENCE_PRESET_KEYS } from '../lib/settings-schema.js';
 import { withStageTraceContext } from '../lib/stage-trace.js';
@@ -53,9 +54,7 @@ async function test(name, fn) {
 }
 
 function validSummaryText(extra = 'Maintain strict accuracy.') {
-  const headings = buildCompactionInstruction('en')
-    .split('\n')
-    .filter((l) => /^## [1-9]\./.test(l));
+  const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   const placeholderIdx = headings.length === 4 ? 3 : 5;
   return headings
     .map((h, i) => {

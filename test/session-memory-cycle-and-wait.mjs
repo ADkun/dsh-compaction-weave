@@ -13,6 +13,7 @@ import { selectContextCollapseSpan } from '../lib/context-collapse.js';
 import { detectBiliSession, buildBiliMigrationPlan } from '../lib/foreign-fold.js';
 import { planObservationMask, OBSERVATION_MASK_MARKER } from '../lib/observation-mask.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { createSessionBackup } from '../lib/session-backup.js';
 import { SessionMemoryStore } from '../lib/session-memory.js';
 import { handleSummaryConfigRpc } from '../lib/summary-config.js';
@@ -42,9 +43,7 @@ function withTimeout(promise, ms, label) {
   });
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(section9 = 'Preserve all active rules and continue cleanly.') {
   return EN_HEADINGS.map((h, idx) =>

@@ -26,6 +26,7 @@ import {
   buildCompactionInstruction,
   renderRepairFeedback,
 } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { preservedForSource, selectSessionMemory } from '../lib/region.js';
 import {
   handleSummaryConfigRpc,
@@ -53,9 +54,7 @@ async function test(name, fn) {
 
 const TEST_BASE = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeEnSummary(body, section6 = '[filled by engine]') {
   const placeholderIdx = EN_HEADINGS.length === 4 ? 3 : 5;

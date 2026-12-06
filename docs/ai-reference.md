@@ -35,9 +35,11 @@
   config:
     mode: replace
     engine:
-      # 情况 A：第三方插件使用独立 source.kind（严禁填 "user" / "compact-checkpoint"）
+      # 情况 A：第三方插件使用独立 source.kind（不会写入内置白名单；严禁填 "user" / "compact-checkpoint"）
       extraReferenceSourceKinds:
         - memory-surface
+      - dsh-mnemon
+      - plugin:hindsight
       # 情况 B：仅当注入独占整个 text block 且 source.kind 为空/"user" 时使用（trimmed.startsWith，2–200 字，最多 64 项）
       extraReferencePrefixes:
         - "【MemX 检索上下文】"

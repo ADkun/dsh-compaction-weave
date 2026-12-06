@@ -14,6 +14,7 @@ import { dumpAuditRejection } from '../lib/audit-reject.js';
 import { CompactionArchive } from '../lib/history.js';
 import { CompactionJournal } from '../lib/journal.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 
 const results = [];
 async function test(name, fn) {
@@ -26,9 +27,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(body = 'Preserved details.') {
   return EN_HEADINGS.map((h, i) => `${h}\n${i === 5 ? '[filled by engine]' : body}`).join('\n\n');

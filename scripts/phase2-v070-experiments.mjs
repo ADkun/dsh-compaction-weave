@@ -29,16 +29,15 @@ import { buildCompactionInstruction } from '../lib/prompt.js';
 import { preservedForSource } from '../lib/region.js';
 import { withStageTraceContext } from '../lib/stage-trace.js';
 import { registerHistoryTools } from '../lib/tools.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeMockSummaryText(goalLine = 'Preserve exact constraints.', bodyChars = 1400) {
   const perSection = Math.max(40, Math.floor((bodyChars - 220) / 7));
   const filler = 'Retained progress and verified workspace state cleanly. '.repeat(Math.ceil(perSection / 56)).slice(0, perSection);
   return EN_HEADINGS.map((h, idx) => {
-    if (idx === 5) return `${h}\n[filled by engine]`;
+    if (idx === 3) return `${h}\n[filled by engine]`;
     if (idx === 0) return `${h}\n${goalLine}`;
     return `${h}\n${filler}`;
   }).join('\n\n');

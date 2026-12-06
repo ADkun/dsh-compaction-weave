@@ -5,12 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  validateSummaryStructure,
-  materializeUserMessageSection,
-  summaryProse,
-  unwrapJsonSectionMap,
-} from '../lib/validate.js';
+import { validateSummaryStructure, materializeUserMessageSection, summaryProse, unwrapJsonSectionMap, EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import {
   DEFAULT_MIN_PROSE_HEADROOM_BYTES,
   buildSummaryRequest,
@@ -41,9 +36,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeEnSummary(bodyNote = 'Archived progress; continuing task.') {
   return EN_HEADINGS.map((h, idx) =>

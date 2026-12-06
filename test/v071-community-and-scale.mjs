@@ -58,6 +58,7 @@ import { resumeCompactionFor } from '../lib/engine/resumable.js';
 import { writeResumableCompaction } from '../lib/state.js';
 import { withStageTraceContext } from '../lib/stage-trace.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 
 const results = [];
@@ -71,9 +72,7 @@ async function test(name, fn) {
 }
 
 const TEST_ROOT = process.env.WEAVE_TEST_ROOT ?? tmpdir();
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeStructuredSummary(sections = {}) {
   const placeholderIdx = EN_HEADINGS.length === 4 ? 3 : 5;

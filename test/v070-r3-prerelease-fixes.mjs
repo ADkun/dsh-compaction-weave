@@ -24,6 +24,7 @@ import {
   selectMemoryMessages,
 } from '../lib/memory-policy.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES, ZH_V2_SECTION_TITLES } from '../lib/validate.js';
 
 const results = [];
 async function test(name, fn) {
@@ -43,9 +44,7 @@ async function test(name, fn) {
 }
 
 function makeSummary(section1Or9, lang = 'en') {
-  const headings = buildCompactionInstruction(lang)
-    .split('\n')
-    .filter((line) => /^## [1-9]\./.test(line));
+  const headings = (lang === 'zh' ? ZH_V2_SECTION_TITLES : EN_V2_SECTION_TITLES).map((t, i) => `## ${i + 1}. ${t}`);
   const placeholderIdx = headings.length === 4 ? 3 : 5;
   const tailIdx = headings.length === 4 ? 2 : 8;
   return headings
@@ -91,12 +90,12 @@ await test('prompt-explicitly-requires-all-four-sections-and-section4-placeholde
   const msgs = [{ seq: 3, text: 'Keep strict invariants active.' }];
   const en = buildCompactionInstruction('en', { userMessages: msgs });
   const zh = buildCompactionInstruction('zh', { userMessages: msgs });
-  assert.match(en, /Use these 4 headings in order/);
-  assert.match(en, /Section 4 ONLY/);
-  assert.match(en, /Write Sections 1–3 in full/);
+  assert.match(en, /Output ONLY these 3 ASCII XML slot blocks in exact order/);
+  assert.match(en, /do NOT output Section 4/);
+  assert.match(en, /Write <weave_s1>, <weave_s2>, and <weave_s3> in full/);
   assert.doesNotMatch(en, /^Generate only the Section 4 placeholder/m);
-  assert.match(zh, /务必完整撰写其余三节（第 1–3 节）/);
-  assert.match(zh, /仅在第 4 节正文写占位符「\[由引擎填充\]」/);
+  assert.match(zh, /务必完整撰写 <weave_s1>、<weave_s2>、<weave_s3> 三段/);
+  assert.match(zh, /不要输出第 4 节/);
 });
 
 // ── 3. P1 Audit & Memory-Policy Precision Fixes ─────────────────────────────

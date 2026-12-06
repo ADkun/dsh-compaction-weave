@@ -394,19 +394,21 @@ test('approxTokens 对中文与英文给出同一量级', () => {
 
 // ───────────────────────────────────────────────────────── 6. L4 摘要模板
 
-test('英文模板包含四个固定小节', () => {
+test('英文模板包含三个ASCII槽位标签且不含第4节', () => {
   const text = buildCompactionInstruction('en');
-  for (let i = 1; i <= 4; i += 1) {
-    assert.ok(text.includes(`## ${i}.`), `缺少第 ${i} 节`);
+  for (let i = 1; i <= 3; i += 1) {
+    assert.ok(text.includes(`<weave_s${i}>`) && text.includes(`</weave_s${i}>`), `缺少第 ${i} 槽位`);
   }
-  assert.ok(/Verbatim User Anchors/i.test(text), '必须包含「近期关键原话锚点」一节');
+  assert.ok(!/^## [1-4]\./m.test(text), '模板不应出现裸标题行');
+  assert.ok(/engine automatically appends Section 4/i.test(text), '应注明由引擎自动追加第 4 节');
 });
 
-test('中文模板同样是四节', () => {
+test('中文模板同样是三槽位标签', () => {
   const text = buildCompactionInstruction('zh');
-  for (let i = 1; i <= 4; i += 1) {
-    assert.ok(text.includes(`## ${i}.`), `缺少第 ${i} 节`);
+  for (let i = 1; i <= 3; i += 1) {
+    assert.ok(text.includes(`<weave_s${i}>`) && text.includes(`</weave_s${i}>`), `缺少第 ${i} 槽位`);
   }
+  assert.ok(!/^## [1-4]\./m.test(text), '模板不应出现裸标题行');
 });
 
 test('有旧摘要时模板要求合并而不是照抄', () => {

@@ -44,9 +44,7 @@ async function test(name, fn) {
 }
 
 function makeV2Summary(extra = 'Maintain strict accuracy.') {
-  const headings = buildCompactionInstruction('en')
-    .split('\n')
-    .filter((l) => /^## [1-4]\./.test(l));
+  const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   assert.equal(headings.length, 4);
   return headings
     .map((h, i) => `${h}\n${i === 3 ? '[filled by engine]' : i === 0 ? extra : `## ${EN_V2_SECTION_TITLES[i]} OK.`}`)

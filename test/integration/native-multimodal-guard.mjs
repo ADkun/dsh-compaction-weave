@@ -10,6 +10,7 @@ import { resolveConfig } from '../../lib/config.js';
 import { approxTokens, blocksToText } from '../../lib/meter.js';
 import { measureVisibleImages } from '../../lib/image-budget.js';
 import { buildCompactionInstruction } from '../../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../../lib/validate.js';
 
 const modules = process.env.DSH_TEST_NODE_MODULES;
 const load = (file) => import(pathToFileURL(path.join(modules, file)));
@@ -19,9 +20,7 @@ const persistence = await load('@deepseek-ai/dsh-session-persistence-jsonl/lib/i
 const offloadPlugin = await load('@deepseek-ai/dsh-compaction-image-offload/lib/index.js');
 const { LlmError, IMAGE_OFFLOAD_REQUIRED_CODE } = await load('@deepseek-ai/dsh-llm/lib/index.js');
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 const summaryText = EN_HEADINGS.map((h, i) =>
   `${h}\n${i === 0 ? 'Continue multimodal test.' : i === 3 ? '[filled by engine]' : 'Archived cleanly.'}`,
 ).join('\n\n');

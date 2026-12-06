@@ -250,11 +250,16 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 >   config:
 >     mode: replace
 >     engine:
+>       # 第三方插件通道不会写入内置白名单，请显式列出真实 source.kind
 >       extraReferenceSourceKinds:
 >         - memory-surface
+>         - dsh-mnemon
+>         - plugin:hindsight
 >       extraReferencePrefixes:
 >         - "【MemX 检索上下文】"
 > ```
+>
+> **从 `0.4.x` 升级至 `0.8.x` 的配置迁移提示**：`0.5.0`–`0.8.x` 起插件已将设置页项全部转为 `summary-config.json` 热保存，profile 的 `cordis.patch.yml` 仅保留不进 UI 的底层/通道字段（如 `extraReferenceSourceKinds`、`windowClampMin`）；此前旧版的 `auditSemanticVerifier`（Stage-B LLM 二审）已在 `0.8.0` 移除并被自动忽略，历史 v1 9 节检查点可无缝自动共存或按需执行 `/compact migrate`。
 
 > **迁移说明**：早先 `0.7.x` 曾使用的 Stage-B LLM 二审开关 `auditSemanticVerifier` 已在 `0.8.0` 物理移除；若旧配置文件或预设中仍保留该字段，插件会自动作为未知键安全忽略而不影响启动。
 

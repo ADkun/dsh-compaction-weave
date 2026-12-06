@@ -51,6 +51,7 @@ import { activeTransactions } from '../lib/engine/shared.js';
 import { collectActiveWorkspaceFiles } from '../lib/file-reinject.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { containsSecretCredential, redactCredentials, redactErrorText } from '../lib/redact.js';
 import { spawn } from 'node:child_process';
 import { readResumableCompaction, writeResumableCompaction, withExclusiveFileLock } from '../lib/state.js';
@@ -76,7 +77,7 @@ function scratch() {
   roots.push(root);
   return root;
 }
-const headings = buildCompactionInstruction('en').split('\n').filter(line => /^## [1-9]\./.test(line));
+const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 const summary = (fact = 'Archived observations remain available.') =>
   headings.map((heading, index) => `${heading}\n${index === (headings.length === 4 ? 3 : 5) ? '[filled by engine]' : fact}`).join('\n\n');
 const notes = '## Goal\nContinue review.\n## State\nArchived observations remain available.\n## Next\nReview the source.\n## Uncertain\nVerification is pending.';

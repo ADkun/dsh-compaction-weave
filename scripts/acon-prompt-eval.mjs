@@ -17,6 +17,8 @@ import { CHECKPOINT_PREAMBLE, buildCompactionInstruction } from '../lib/prompt.j
 import { reconstructDisputedLines } from '../lib/reconstruct.js';
 import { buildCheckpointBlocks, selectSessionMemory } from '../lib/region.js';
 import {
+  EN_V2_SECTION_TITLES,
+  ZH_V2_SECTION_TITLES,
   materializeUserMessageSection,
   validateCheckpointCoverage,
   validateSummaryStructure,
@@ -414,8 +416,8 @@ export async function generateCandidatesIsolated({
   return output;
 }
 
-const HEADINGS_EN = buildCompactionInstruction('en').split('\n').filter((l) => /^## [1-9]\./.test(l));
-const HEADINGS_ZH = buildCompactionInstruction('zh').split('\n').filter((l) => /^## [1-9]\./.test(l));
+const HEADINGS_EN = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
+const HEADINGS_ZH = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function renderNineSectionSummary(lang, bodyByIndex) {
   const headings = lang === 'zh' ? HEADINGS_ZH : HEADINGS_EN;

@@ -6,6 +6,7 @@ import { resolveConfig } from '../lib/config.js';
 import { WeaveCompactionEngine } from '../lib/engine.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { selectCachePreservingRange } from '../lib/cache-policy.js';
 import {
   memoryDecisionsForSource,
@@ -855,9 +856,7 @@ await test('engine-secondary-compaction-63k-with-stage-trace-and-precheck', asyn
     f.session.append('turn/start', { turn: 99 });
     assert.ok(f.events.length >= 63500);
 
-    const headings = buildCompactionInstruction('en')
-      .split('\n')
-      .filter((line) => /^## [1-9]\./.test(line));
+    const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
     const keptConstraints = [
       'Keep e2e_0 integer cents.',
       'Keep e2e_1 integer cents.',

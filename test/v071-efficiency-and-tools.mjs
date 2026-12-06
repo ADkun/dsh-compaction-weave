@@ -19,6 +19,7 @@ import { CompactionArchive, HISTORY_SNAPSHOT_WARNING, HISTORY_TOOLS } from '../l
 import { boundMemoryQuotes, selectMemoryMessages } from '../lib/memory-policy.js';
 import { planMicrocompact } from '../lib/microcompact.js';
 import { buildCompactionInstruction, buildCompactionRepairBlock } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { SessionMemoryManager } from '../lib/session-memory.js';
 import { handleSummaryConfigRpc } from '../lib/summary-config.js';
 import { buildSummaryRequest } from '../lib/summary-budget.js';
@@ -84,9 +85,7 @@ function makeMeasurement(session, defaultTokensPerNode = 1000) {
   };
 }
 
-const HEADINGS_EN = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const HEADINGS_EN = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function validSummaryEn(extra = 'Recorded state.', userBody = '[filled by engine]') {
   const placeholderIdx = HEADINGS_EN.length === 4 ? 3 : 5;

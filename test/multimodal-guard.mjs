@@ -25,6 +25,7 @@ import {
 } from '../lib/image-budget.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { buildCheckpointBlocks } from '../lib/region.js';
 import { SessionMemoryStore, computeSessionMemoryPolicyFingerprint, computeSessionMemorySourceHash } from '../lib/session-memory.js';
 import { buildSummaryRequest } from '../lib/summary-budget.js';
@@ -49,9 +50,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(extra = 'Preserve active rules cleanly.') {
   return EN_HEADINGS.map((h, idx) =>

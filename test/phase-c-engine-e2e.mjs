@@ -11,6 +11,7 @@ import { apply as applyRoot, SUMMARY_RPC_PATH } from '../lib/index.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { MICROCOMPACT_SUPERSEDED_MARKER, OBSERVATION_MASK_MARKER } from '../lib/observation-mask.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { createSessionBackup } from '../lib/session-backup.js';
 import { SessionMemoryStore, computeSessionMemoryPolicyFingerprint, computeSessionMemorySourceHash } from '../lib/session-memory.js';
 
@@ -27,9 +28,7 @@ async function test(name, fn) {
 const TEST_BASE = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 const MINUTE = 60_000;
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(section3 = 'Preserve all active rules and continue the task.') {
   return EN_HEADINGS.map((h, idx) =>

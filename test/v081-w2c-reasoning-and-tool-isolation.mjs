@@ -23,6 +23,7 @@ import {
 } from '../lib/summary-budget.js';
 import { flattenToolInputForIsolation } from '../lib/region.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { FailureDiagnostics, diagnosticFor, failureExplanation } from '../lib/failure-diagnostics.js';
 import { WeaveCompactionEngine } from '../lib/engine.js';
 import { resolveConfig } from '../lib/config.js';
@@ -48,9 +49,7 @@ async function test(name, fn) {
 }
 
 function validV2Summary(body = 'Summarized prior steps cleanly.') {
-  const headings = buildCompactionInstruction('en')
-    .split('\n')
-    .filter((l) => /^## [1-4]\./.test(l));
+  const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   return headings
     .map((h, i) => {
       if (i === 0) return `${h}\nKeep existing session constraints.`;

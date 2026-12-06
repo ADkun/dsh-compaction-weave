@@ -99,7 +99,7 @@ Final dispositions from the `v0.7.0` observation pool through `v0.8.0` and `v0.8
 5. If publishing to npm manually from a local machine, publish the verified tarball (keep the leading `./` on npm 11+ so relative tarball paths are not parsed as GitHub `owner/repo` shorthand):
 
 ```bash
-npm publish ./dist/dsh-compaction-weave-0.8.1.tgz --tag latest --access public
+npm publish ./dist/dsh-compaction-weave-0.8.2.tgz --tag latest --access public
 ```
 
 Stable releases publish under the `latest` npm tag (prereleases honor `publishConfig.tag` such as `next` or `hotfix`).

@@ -12,6 +12,7 @@ import { decorateCompactCommand } from '../lib/command-compact.js';
 import { resolveConfig } from '../lib/config.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { detectBiliSession } from '../lib/foreign-fold.js';
 import { OBSERVATION_MASK_MARKER } from '../lib/observation-mask.js';
 import { StockTransactionAdapter } from '../lib/transaction.js';
@@ -28,9 +29,7 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeStructuredSummary(bodyNote = 'Archived progress; continuing task.') {
   return EN_HEADINGS.map((h, idx) =>

@@ -250,11 +250,16 @@ Older quotes leave the budget first; active requirements remain independently ch
 >   config:
 >     mode: replace
 >     engine:
+>       # Third-party channels are never hardcoded into the built-in allowlist; list exact source.kind values here
 >       extraReferenceSourceKinds:
 >         - memory-surface
+>         - dsh-mnemon
+>         - plugin:hindsight
 >       extraReferencePrefixes:
 >         - "[MemX Retrieved Context]"
 > ```
+>
+> **Upgrading from `0.4.x` to `0.8.x`**: Since `0.5.0`–`0.8.x`, Settings UI fields hot-save into `summary-config.json`, while `cordis.patch.yml` keeps only non-UI engine/channel overrides (such as `extraReferenceSourceKinds` and `windowClampMin`). Legacy `auditSemanticVerifier` (removed in `0.8.0`) is safely ignored as an unknown key, and existing v1 9-section checkpoints are read cleanly alongside v2 4-section checkpoints.
 
 > **Migration note**: The legacy Stage-B LLM secondary verifier flag `auditSemanticVerifier` (`0.7.x`) was removed in `0.8.0`. Any legacy configuration carrying that key safely ignores it as an unknown field without startup errors.
 

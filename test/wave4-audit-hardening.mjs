@@ -30,6 +30,7 @@ import { apply as mountGate } from '../lib/index.js';
 import { approxTokens } from '../lib/meter.js';
 import { registerCompactionTool } from '../lib/proactive.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { SessionMemoryManager } from '../lib/session-memory.js';
 import {
   handleSummaryConfigRpc,
@@ -62,9 +63,7 @@ async function test(name, fn) {
 
 const TEST_BASE = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(body, section6 = '[filled by engine]') {
   return EN_HEADINGS.map((h, idx) => `${h}\n${idx === 5 ? section6 : idx === 8 ? body : 'Archived progress.'}`).join('\n\n');

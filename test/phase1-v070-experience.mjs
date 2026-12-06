@@ -16,6 +16,7 @@ import { formatMaskedToolText, PERSISTED_OUTPUT_MARKER } from '../lib/observatio
 import { planPersistedOutput } from '../lib/persisted-output.js';
 import { registerCompactionTool } from '../lib/proactive.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import { projectSummaryMessage } from '../lib/reference-input.js';
 import { SessionMemoryManager } from '../lib/session-memory.js';
 import { EXPERIENCE_PRESETS, EXPERIENCE_PRESET_KEYS } from '../lib/settings-schema.js';
@@ -44,9 +45,7 @@ async function test(name, fn) {
 }
 
 function validSummaryJsonText(extraLine = '') {
-  const headings = buildCompactionInstruction('en')
-    .split('\n')
-    .filter((l) => /^## [1-9]\./.test(l));
+  const headings = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   return headings
     .map((h, i) => {
       if (i === 3) return `${h}\n[filled by engine]`;

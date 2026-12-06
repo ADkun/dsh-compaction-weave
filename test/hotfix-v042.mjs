@@ -27,12 +27,7 @@ import {
   summarizeWithTarget,
 } from '../lib/summary.js';
 import { buildCompactionInstruction, SUMMARY_TARGET_CHARS } from '../lib/prompt.js';
-import {
-  materializeUserMessageSection,
-  unwrapJsonSectionMap,
-  validateSummaryStructure,
-  validateUserMessageSection,
-} from '../lib/validate.js';
+import { materializeUserMessageSection, unwrapJsonSectionMap, validateSummaryStructure, validateUserMessageSection, EN_V2_SECTION_TITLES, ZH_V2_SECTION_TITLES } from '../lib/validate.js';
 import {
   classifyEventChannel,
   isReferenceContextKind,
@@ -56,12 +51,8 @@ async function test(name, fn) {
   }
 }
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
-const ZH_HEADINGS = buildCompactionInstruction('zh')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
+const ZH_HEADINGS = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 const EN_V1_HEADINGS = [
   '## 1. Primary Request and Intent',
   '## 2. Key Technical Concepts',
@@ -215,15 +206,18 @@ function makeEngine({ root, extraConfig = {}, streamHandler, resolveModelInfo } 
 
 await test('pr3-followup-prompt-en-and-zh-instructions-preserve-9-headings', () => {
   const en = buildCompactionInstruction('en');
-  assert.ok(en.includes('## 4. Verbatim User Anchors'));
-  assert.ok(en.includes('[filled by engine]'));
+  assert.ok(en.includes('<weave_s1>') && en.includes('</weave_s1>'));
+  assert.ok(en.includes('<weave_s2>') && en.includes('</weave_s2>'));
+  assert.ok(en.includes('<weave_s3>') && en.includes('</weave_s3>'));
   assert.ok(en.includes('engine inserts recent verbatim anchors'));
-  assert.equal((en.match(/^## [1-9]\./gm) || []).length, 4);
+  assert.equal((en.match(/^## [1-9]\./gm) || []).length, 0);
 
   const zh = buildCompactionInstruction('zh');
-  assert.ok(zh.includes('## 4. 近期关键原话锚点'));
-  assert.ok(zh.includes('[由引擎填充]'));
-  assert.equal((zh.match(/^## [1-9]\./gm) || []).length, 4);
+  assert.ok(zh.includes('<weave_s1>') && zh.includes('</weave_s1>'));
+  assert.ok(zh.includes('<weave_s2>') && zh.includes('</weave_s2>'));
+  assert.ok(zh.includes('<weave_s3>') && zh.includes('</weave_s3>'));
+  assert.ok(zh.includes('引擎会确定性追加近期关键原话'));
+  assert.equal((zh.match(/^## [1-9]\./gm) || []).length, 0);
 });
 
 await test('pr3-followup-placeholder-titles-and-cjk-preservation-without-clobbering', () => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';import {existsSync} from 'node:fs';import {mkdtemp,readFile,readdir,writeFile} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join,dirname} from 'node:path';
-import {FailureDiagnostics,diagnosticFor,diagnosticText,failureExplanation,diagnosticContext,noteDiagnosticMeasurement,sanitizeWindowLookupFailure} from '../lib/failure-diagnostics.js';import {summarizeWithChain} from '../lib/summary.js';import {dumpAuditRejection} from '../lib/audit-reject.js';import {decorateCompactCommand} from '../lib/command-compact.js';import {resolveSummaryCapacity,assertSummaryCapacity} from '../lib/summary-budget.js';import {resolveConfig} from '../lib/config.js';import {buildCompactionInstruction} from '../lib/prompt.js';import {WeaveCompactionEngine} from '../lib/engine.js';
+import {FailureDiagnostics,diagnosticFor,diagnosticText,failureExplanation,diagnosticContext,noteDiagnosticMeasurement,sanitizeWindowLookupFailure} from '../lib/failure-diagnostics.js';import {summarizeWithChain} from '../lib/summary.js';import {dumpAuditRejection} from '../lib/audit-reject.js';import {decorateCompactCommand} from '../lib/command-compact.js';import {resolveSummaryCapacity,assertSummaryCapacity} from '../lib/summary-budget.js';import {resolveConfig} from '../lib/config.js';import {buildCompactionInstruction} from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';import {WeaveCompactionEngine} from '../lib/engine.js';
 const results=[];async function test(name,fn){try{await fn();results.push({name,pass:true});}catch(error){results.push({name,pass:false,error:error.message,stack:error.stack});}}
 const root=await mkdtemp(join(tmpdir(),'weave-failure-reports-'));
 const err=(code,extras={})=>Object.assign(new Error('PRIVATE_TRANSCRIPT sk-'+'x'.repeat(30)),{code,...extras});
@@ -271,9 +272,7 @@ await test('issue25-COMPACTION_CAPACITY_BLOCKED-explanation-and-root-cause-prece
   assert.doesNotMatch(wrappedApi,/尾部保留区/);
 });
 await test('issue25-finishAutoBatch-attaches-capacity-details-and-preserves-cause-end-to-end',async()=>{
-  const validSummary=buildCompactionInstruction('en')
-    .split('\n')
-    .filter(line=>/^## [1-9]\./.test(line))
+  const validSummary=EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`)
     .map((heading,idx)=>`${heading}\n${idx===3?'[filled by engine]':'Compact earlier turn.'}`)
     .join('\n\n');
   const makeSession=(id,tailTokens)=>{

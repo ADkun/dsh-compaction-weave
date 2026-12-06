@@ -32,6 +32,7 @@ import { WeaveCompactionEngine } from '../lib/engine.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { CompactionProgressTracker } from '../lib/progress-tracker.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES, ZH_V2_SECTION_TITLES } from '../lib/validate.js';
 import { reconstructDisputedLines } from '../lib/reconstruct.js';
 import { projectSummaryMessage } from '../lib/reference-input.js';
 import { buildCheckpointBlocks } from '../lib/region.js';
@@ -57,12 +58,8 @@ async function test(name, fn) {
 
 const TEST_BASE = process.env.WEAVE_TEST_ROOT ?? tmpdir();
 const clientSource = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
-const ZH_HEADINGS = buildCompactionInstruction('zh')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
+const ZH_HEADINGS = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeStructuredSummary(sections = {}, language = 'en') {
   const headings = language === 'zh' ? ZH_HEADINGS : EN_HEADINGS;

@@ -7,6 +7,7 @@ import { resolveConfig } from '../lib/config.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { CompactionArchive } from '../lib/history.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES, ZH_V2_SECTION_TITLES } from '../lib/validate.js';
 import { OBSERVATION_MASK_MARKER, planObservationMask } from '../lib/observation-mask.js';
 import { selectMemoryMessages, memoryDecisionsForSource, restoreRetiredDecisions } from '../lib/memory-policy.js';
 import { auditCompaction, coverageOf } from '../lib/audit.js';
@@ -22,9 +23,7 @@ async function test(name, fn) {
   }
 }
 
-const HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(extra = 'Keep integer cents.') {
   const placeholderIdx = HEADINGS.length === 4 ? 3 : 5;
@@ -342,9 +341,7 @@ await test('audit-cjk-coverage-bigrams-and-antonym-polarity-fixes', async () => 
   assert.ok(coverageOf(sourceLine, paraphrase) >= 0.6, `expected >= 0.6, got ${coverageOf(sourceLine, paraphrase)}`);
   assert.equal(coverageOf(sourceLine, 'evidence archived continuing task'), 0);
 
-  const zhHeadings = buildCompactionInstruction('zh')
-    .split('\n')
-    .filter((line) => /^## [1-9]\./.test(line));
+  const zhHeadings = ZH_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
   const buildZhSummary = (body) =>
     zhHeadings.map((h, i) => `${h}\n${i === (zhHeadings.length === 4 ? 3 : 5) ? '[由引擎填充]' : i === 0 ? body : '已按要求继续推进。'}`).join('\n\n');
 

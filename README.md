@@ -55,33 +55,33 @@
 > - **混用 Issue 不予受理**：停用同类插件或还原供应商 `baseUrl` 后请务必**彻底重启 DSH** 以释放内存钩子与代理端口；因同时启用多个压缩插件、未彻底重启或在自带压缩引擎的第三方预设下混用导致的任何异常、命令失效或上下文异常，本项目一律不予受理。
 > - 切换回 Weave 单一引擎并彻底重启 DSH 后，可使用 `/compact migrate` 先备份原始会话再安全转换旧记录。
 
-支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。正式版已发布至 **[npm（`latest`）](https://www.npmjs.com/package/dsh-compaction-weave)** 与 [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest)：优先推荐通过 npm 安装 `dsh-compaction-weave`，也可手动使用无版本号 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.1.tgz`。
+支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。正式版已发布至 **[npm（`latest`）](https://www.npmjs.com/package/dsh-compaction-weave)** 与 [GitHub Releases](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest)：优先推荐通过 npm 安装 `dsh-compaction-weave`，也可手动使用无版本号 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.2.tgz`。
 
-> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.1`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
+> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.2`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
 
 ### 桌面端
 
-- **通过 npm / 插件市场安装（推荐，可自动获取更新）**：在 `dsh-market` 搜索或点击安装 `dsh-compaction-weave`（或使用 **插件 → 添加插件** 安装显式锁定版本 `dsh-compaction-weave@0.8.1`）。
+- **通过 npm / 插件市场安装（推荐，可自动获取更新）**：在 `dsh-market` 搜索或点击安装 `dsh-compaction-weave`（或使用 **插件 → 添加插件** 安装显式锁定版本 `dsh-compaction-weave@0.8.2`）。
 - **通过离线 `.tgz` 手动安装 / 升级**：
-  1. 从 [Releases 页面](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.1.tgz`。
+  1. 从 [Releases 页面](https://github.com/NightFrost42/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.2.tgz`。
   2. 升级安装时，先在 **插件** 页面卸载旧版 Weave，保留独立存储目录中的历史归档与设置；首次安装可跳过此步。
-  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.1.tgz`），完成安装并启用。
-  4. **重启 DSH**，在插件详情页确认版本号已更新为 `0.8.1`。
+  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.2.tgz`），完成安装并启用。
+  4. **重启 DSH**，在插件详情页确认版本号已更新为 `0.8.2`。
 
-> **重要版本锁定提示（避免被 DSH 内置 `minimumReleaseAge=1440` 静默降级）**：DSH 内置的 `pnpm` 依赖管理默认启用了 24 小时新版本冷静期（`minimumReleaseAge=1440`）。在新版发布后 24 小时内直接执行不带版本号的安装/更新命令，可能被静默解析为旧版（例如回退安装到 `0.8.0`）。**强烈建议显式锁定版本安装**（桌面端填 `dsh-compaction-weave@0.8.1`），并在安装/重启后到插件详情页核对实际生效版本号。
+> **重要版本锁定提示（避免被 DSH 内置 `minimumReleaseAge=1440` 静默降级）**：DSH 内置的 `pnpm` 依赖管理默认启用了 24 小时新版本冷静期（`minimumReleaseAge=1440`）。在新版发布后 24 小时内直接执行不带版本号的安装/更新命令，可能被静默解析为旧版（例如回退安装到 `0.8.1`）。**强烈建议显式锁定版本安装**（桌面端填 `dsh-compaction-weave@0.8.2`），并在安装/重启后到插件详情页核对实际生效版本号。
 
 ### 命令行
 
-停止目标 profile 后执行安装或覆盖升级。建议显式指定 `@0.8.1` 从 npm 安装（免受 24 小时 `minimumReleaseAge` 冷静期静默降级影响，且免 `allowBuilds`）：
+停止目标 profile 后执行安装或覆盖升级。建议显式指定 `@0.8.2` 从 npm 安装（免受 24 小时 `minimumReleaseAge` 冷静期静默降级影响，且免 `allowBuilds`）：
 
 ```bash
-dsh plugin --profile web add dsh-compaction-weave@0.8.1
+dsh plugin --profile web add dsh-compaction-weave@0.8.2
 ```
 
 如需离线安装或手动指定版本 `.tgz` 包，也可改用本地文件路径：
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.2.tgz
 ```
 
 请将 `web` 替换为实际使用的命令行 profile 名称，完成后重新启动该 profile。桌面端用户请参考上方的插件管理页流程。
@@ -127,7 +127,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.1.tgz
 
 ## 测试与验证
 
-`v0.8.1`（控制流等价基线 `b469113`）已通过全量静态拓扑检查（`93` 非客户端 ESM 模块 `0` 环 DAG）与 **130 套离线回归（`1,765` 项）+ 9 套 DSH 真实宿主集成测试（共 `1,900` 项 100% 通过）**，并在独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由同一作者 [`NightFrost42`](https://github.com/NightFrost42) 从本仓库早期 `benchmarks/` 脚手架拆分独立维护）完成 **`full` 极限小窗（15 题库 / 7 臂同源评测）** 与 **`long-100k` 100K 大窗（12 题库 / 70 串联长链 / 完整 8 臂含 `billion-context`）** 双工况严格窗口基准评测（含 `390 + 352` 项前置自检全部通过）：
+`v0.8.2` 已通过全量静态拓扑检查（`404` 源文件 / `93` 非客户端 ESM 模块 `0` 环 DAG）与 **131 套离线回归（`1,771` 项）+ 9 套 DSH 真实宿主集成测试（共 `140` 套、`1,906` 项 100% 通过）**；`v0.8.1`（核心压缩控制流基线 `b469113`，与 `v0.8.2` 在核心选区/阈值/Stage-1/2 上保持同源）并在独立开源评测库 [**agent-compaction-bench**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由同一作者 [`NightFrost42`](https://github.com/NightFrost42) 从本仓库早期 `benchmarks/` 脚手架拆分独立维护）完成 **`full` 极限小窗（15 题库 / 7 臂同源评测）** 与 **`long-100k` 100K 大窗（12 题库 / 70 串联长链 / 完整 8 臂含 `billion-context`）** 双工况严格窗口基准评测（含 `390 + 352` 项前置自检全部通过）：
 
 > **评测库链接、数据集来源与零特调作弊担保（作者担保 · 欢迎来测）**：
 > - **评测台与上游来源**：完整评测台开源于 [**`https://github.com/NightFrost42/agent-compaction-bench`**](https://github.com/NightFrost42/agent-compaction-bench)（MIT，由 `NightFrost42` 独立维护，按模型无关、子进程严格隔离方式运行）。除 `P0` 与 `B04` 为内置合成校准器外，其余 13 项外部基准均由评测台在运行时直接从 HuggingFace / GitHub 官方仓库拉取（含 `LongMemEval`、`Complex-IF`、`Compact-Bench`、`Terminal-Bench`、`SWE-bench Verified`、`Multi-SWE-bench`、`SWE-bench Pro`、`AppWorld`、`tau2-bench`、`LoCoMo`、`Ornn8`、`OpenAI MRCR`、`MemoryAgentBench`；其中 `B02` 叠加长审核日志填充与格式校验，已在下表 `Official-Only` 列剔除以单独对照纯官方原题）。全部上游仓库链接、开源协议与本地复现命令见 [测试记录](docs/testing.md)。

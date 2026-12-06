@@ -29,6 +29,7 @@ import { approxTokens, blocksToText } from '../lib/meter.js';
 import { COMPACTION_TOOL_NAME, registerCompactionTool } from '../lib/proactive.js';
 import { CompactionProgressTracker, normalizeRetryReasonCode } from '../lib/progress-tracker.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
+import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
 import {
   AWS_ACCESS_KEY_RE,
   BEARER_TOKEN_RE,
@@ -83,9 +84,7 @@ const FAKE_AKIA = 'AKIA' + 'IOSFODNN7EXAMPLE';
 const FAKE_ASIA = 'ASIA' + 'Z52L7EXAMPLEKEY9';
 const FAKE_LONG_B64 = 'QWxhZGRpbjpvcGVuIHNlc2FtZSB0ZXN0IHBheWxvYWQgZm9yIGJhc2U2NCBibG9iIHJlZGFjdGlvbg==';
 
-const EN_HEADINGS = buildCompactionInstruction('en')
-  .split('\n')
-  .filter((line) => /^## [1-9]\./.test(line));
+const EN_HEADINGS = EN_V2_SECTION_TITLES.map((t, i) => `## ${i + 1}. ${t}`);
 
 function makeSummary(section3 = 'Preserve active workspace changes and continue safely.') {
   return EN_HEADINGS.map((h, idx) =>
