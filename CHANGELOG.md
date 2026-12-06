@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **对齐 v0.9.0 定稿规格：非用户冷恢复改为 Opt-In 且只跑 0-LLM 微压缩（[idle-compaction.js](lib/idle-compaction.js)、[engine/fallback-guards.js](lib/engine/fallback-guards.js)、[config.js](lib/config.js)、[settings-schema.js](lib/settings-schema.js)、[summary-config.js](lib/summary-config.js)）**：
+  - 触发信号收紧：`agent/inbox/spliced` 需 `target==='next-turn'` 且 `outcome!=='canceled'` 才具备（非用户）触发资格，被 `canceled` 的 next-turn 投递不算「到达」。
+  - 候选侧深排除内部/被动 kind（`retry`、`compact-checkpoint`、`runtime-context`、`plan-mode`、`skill-catalog`、`model-selection`），不再把机制注入误判为会话到达。
+  - 新增默认关闭的 Opt-In 开关 `idleNonUserMicrocompact`：整批无真实 user 消息的非用户冷恢复只跑 0-LLM Microcompact，跳过 contextCollapse 与全量 LLM 闲置摘要；真实用户触发路径行为不变。
+  - 护栏：混合批次（含真实 user）按人类冷恢复处理、`arrivedAt` 取全批最早；同 id 更早任意 splice 封顶 `arrivedAt`（requeue 防伪造间隔）；信任隔离与约束审计不变（非用户来源仍为 `untrusted_reference`）。
+
 - **闲置恢复 0-LLM 微压缩改为「按宿主开回合结构」判定、kind 无关（[idle-compaction.js](lib/idle-compaction.js)、[config.js](lib/config.js)、[idle-compaction.mjs](test/idle-compaction.mjs)）**：
   - 触发识别改为结构信号：仅当 payload 消息的 id 曾由 `agent/inbox/spliced` 的 `target==='next-turn'` 插入（宿主 `followup` 唤醒式开新回合）才算回合触发，与 `source.kind` 无关；`steer`/`inject` 走 `next-step`、`runtime-context` 在 hook 之后才投影，二者天然被排除。故凡经宿主 `followup`（next-turn 唤醒）投递的来源全覆盖（含 user、bot、team、schedule、IM 桥 wechat/qq 及第三方自定义 kind）；`steer`/`inject`（`next-step`）不作回合触发——含 idle 下 `mode:'steer'` 唤醒的回合不触发闲置折叠。
   - 仍保留内容级过滤（`external-fold` / `system-reminder-only` / `reference-prefix-only` / 非 user 角色）与全部时序护栏（`turn/start` 回溯、`arrivedAt=min`、阈值、arrival 缺失即不折等）；`isUserInput` 一字未改（memory/snip/collapse 不受影响），`lastActivity` 仍用 `isUserInput` 以免注入提醒刷新时钟；旧 `isIdleResumeInput` 与 kind 白名单已删除。
