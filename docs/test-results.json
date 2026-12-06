@@ -1,6 +1,6 @@
 {
   "version": "0.8.2",
-  "date": "2026-12-06T09:19:22.978Z",
+  "date": "2026-12-06T09:31:32.709Z",
   "node": "v24.19.0",
   "platform": "win32",
   "hostIntegration": true,
@@ -15,7 +15,7 @@
       "timedOut": false,
       "passed": 29,
       "failed": 0,
-      "milliseconds": 7603,
+      "milliseconds": 7183,
       "log": "host-capacity-regressions.mjs.log"
     },
     {
@@ -24,7 +24,7 @@
       "timedOut": false,
       "passed": 55,
       "failed": 0,
-      "milliseconds": 4975,
+      "milliseconds": 4816,
       "log": "host-independent.mjs.log"
     },
     {
@@ -33,7 +33,7 @@
       "timedOut": false,
       "passed": 4,
       "failed": 0,
-      "milliseconds": 1357,
+      "milliseconds": 1328,
       "log": "host-native-cache-test.mjs.log"
     },
     {
@@ -42,7 +42,7 @@
       "timedOut": false,
       "passed": 1,
       "failed": 0,
-      "milliseconds": 439,
+      "milliseconds": 428,
       "log": "host-native-host.mjs.log"
     },
     {
@@ -51,7 +51,7 @@
       "timedOut": false,
       "passed": 15,
       "failed": 0,
-      "milliseconds": 1790,
+      "milliseconds": 1899,
       "log": "host-native-idle-compaction.mjs.log"
     },
     {
@@ -60,7 +60,7 @@
       "timedOut": false,
       "passed": 4,
       "failed": 0,
-      "milliseconds": 905,
+      "milliseconds": 838,
       "log": "host-native-multimodal-guard.mjs.log"
     },
     {
@@ -69,7 +69,7 @@
       "timedOut": false,
       "passed": 1,
       "failed": 0,
-      "milliseconds": 475,
+      "milliseconds": 492,
       "log": "host-native-proactive.mjs.log"
     },
     {
@@ -78,7 +78,7 @@
       "timedOut": false,
       "passed": 20,
       "failed": 0,
-      "milliseconds": 2921,
+      "milliseconds": 2715,
       "log": "host-native-transaction.mjs.log"
     },
     {
@@ -87,7 +87,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 612,
+      "milliseconds": 556,
       "log": "host-v080-b2-host-probe.mjs.log"
     },
     {
@@ -96,7 +96,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 816,
+      "milliseconds": 764,
       "log": "unit-archive-zstd-governance.mjs.log"
     },
     {
@@ -105,7 +105,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 231,
+      "milliseconds": 236,
       "log": "unit-assistant-density-slim.mjs.log"
     },
     {
@@ -114,7 +114,7 @@
       "timedOut": false,
       "passed": 14,
       "failed": 0,
-      "milliseconds": 798,
+      "milliseconds": 734,
       "log": "unit-astra-review-fixes.mjs.log"
     },
     {
@@ -123,7 +123,7 @@
       "timedOut": false,
       "passed": 16,
       "failed": 0,
-      "milliseconds": 229,
+      "milliseconds": 211,
       "log": "unit-atomic-replace.mjs.log"
     },
     {
@@ -132,7 +132,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 690,
+      "milliseconds": 621,
       "log": "unit-audit-diagnostics.mjs.log"
     },
     {
@@ -141,7 +141,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 1709,
+      "milliseconds": 1562,
       "log": "unit-audit-fallback-layered.mjs.log"
     },
     {
@@ -150,7 +150,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 193,
+      "milliseconds": 170,
       "log": "unit-audit-false-positives.mjs.log"
     },
     {
@@ -159,7 +159,7 @@
       "timedOut": false,
       "passed": 12,
       "failed": 0,
-      "milliseconds": 209,
+      "milliseconds": 187,
       "log": "unit-audit-release.mjs.log"
     },
     {
@@ -168,7 +168,7 @@
       "timedOut": false,
       "passed": 16,
       "failed": 0,
-      "milliseconds": 506,
+      "milliseconds": 497,
       "log": "unit-automatic-block.mjs.log"
     },
     {
@@ -177,7 +177,7 @@
       "timedOut": false,
       "passed": 10,
       "failed": 0,
-      "milliseconds": 3853,
+      "milliseconds": 3630,
       "log": "unit-bili-migration-e2e.mjs.log"
     },
     {
@@ -186,7 +186,7 @@
       "timedOut": false,
       "passed": 11,
       "failed": 0,
-      "milliseconds": 628,
+      "milliseconds": 489,
       "log": "unit-cache-range-budget.mjs.log"
     },
     {
@@ -195,7 +195,7 @@
       "timedOut": false,
       "passed": 35,
       "failed": 0,
-      "milliseconds": 308,
+      "milliseconds": 335,
       "log": "unit-client-progress.mjs.log"
     },
     {
@@ -204,7 +204,7 @@
       "timedOut": false,
       "passed": 24,
       "failed": 0,
-      "milliseconds": 493,
+      "milliseconds": 501,
       "log": "unit-command-heartbeat.mjs.log"
     },
     {
@@ -213,7 +213,7 @@
       "timedOut": false,
       "passed": 25,
       "failed": 0,
-      "milliseconds": 199,
+      "milliseconds": 158,
       "log": "unit-constraint-scope.mjs.log"
     },
     {
@@ -222,7 +222,7 @@
       "timedOut": false,
       "passed": 10,
       "failed": 0,
-      "milliseconds": 218,
+      "milliseconds": 214,
       "log": "unit-context-collapse.mjs.log"
     },
     {
@@ -231,7 +231,7 @@
       "timedOut": false,
       "passed": 10,
       "failed": 0,
-      "milliseconds": 5048,
+      "milliseconds": 4982,
       "log": "unit-continuation-budget-failures.mjs.log"
     },
     {
@@ -240,7 +240,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 4853,
+      "milliseconds": 4981,
       "log": "unit-continuation-preflight.mjs.log"
     },
     {
@@ -249,7 +249,7 @@
       "timedOut": false,
       "passed": 3,
       "failed": 0,
-      "milliseconds": 2918,
+      "milliseconds": 2739,
       "log": "unit-continuation-process-recovery.mjs.log"
     },
     {
@@ -258,7 +258,7 @@
       "timedOut": false,
       "passed": 25,
       "failed": 0,
-      "milliseconds": 9393,
+      "milliseconds": 8872,
       "log": "unit-continuation-progress.mjs.log"
     },
     {
@@ -267,7 +267,7 @@
       "timedOut": false,
       "passed": 15,
       "failed": 0,
-      "milliseconds": 2885,
+      "milliseconds": 2673,
       "log": "unit-continuation-request-accounting.mjs.log"
     },
     {
@@ -276,7 +276,7 @@
       "timedOut": false,
       "passed": 37,
       "failed": 0,
-      "milliseconds": 11686,
+      "milliseconds": 12025,
       "log": "unit-continuation-resume-engine.mjs.log"
     },
     {
@@ -285,7 +285,7 @@
       "timedOut": false,
       "passed": 17,
       "failed": 0,
-      "milliseconds": 470,
+      "milliseconds": 439,
       "log": "unit-continuation-storage.mjs.log"
     },
     {
@@ -294,7 +294,7 @@
       "timedOut": false,
       "passed": 37,
       "failed": 0,
-      "milliseconds": 10714,
+      "milliseconds": 9960,
       "log": "unit-continuation.mjs.log"
     },
     {
@@ -303,7 +303,7 @@
       "timedOut": false,
       "passed": 12,
       "failed": 0,
-      "milliseconds": 263,
+      "milliseconds": 230,
       "log": "unit-date-grounding.mjs.log"
     },
     {
@@ -312,7 +312,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 3346,
+      "milliseconds": 3075,
       "log": "unit-disk-liveness-and-efficiency.mjs.log"
     },
     {
@@ -321,7 +321,7 @@
       "timedOut": false,
       "passed": 31,
       "failed": 0,
-      "milliseconds": 1204,
+      "milliseconds": 1242,
       "log": "unit-failure-diagnostics.mjs.log"
     },
     {
@@ -330,7 +330,7 @@
       "timedOut": false,
       "passed": 11,
       "failed": 0,
-      "milliseconds": 536,
+      "milliseconds": 488,
       "log": "unit-file-reinject.mjs.log"
     },
     {
@@ -339,7 +339,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 534,
+      "milliseconds": 433,
       "log": "unit-focus-and-settings.mjs.log"
     },
     {
@@ -348,7 +348,7 @@
       "timedOut": false,
       "passed": 10,
       "failed": 0,
-      "milliseconds": 175,
+      "milliseconds": 155,
       "log": "unit-foreign-fold.mjs.log"
     },
     {
@@ -357,7 +357,7 @@
       "timedOut": false,
       "passed": 12,
       "failed": 0,
-      "milliseconds": 522,
+      "milliseconds": 479,
       "log": "unit-history-search-bm25f.mjs.log"
     },
     {
@@ -366,7 +366,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 517,
+      "milliseconds": 518,
       "log": "unit-hooks-and-focus.mjs.log"
     },
     {
@@ -375,7 +375,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 3532,
+      "milliseconds": 3413,
       "log": "unit-hotfix-continuation-trap.mjs.log"
     },
     {
@@ -384,7 +384,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 6498,
+      "milliseconds": 6463,
       "log": "unit-hotfix-v042.mjs.log"
     },
     {
@@ -393,7 +393,7 @@
       "timedOut": false,
       "passed": 13,
       "failed": 0,
-      "milliseconds": 1081,
+      "milliseconds": 1094,
       "log": "unit-hotfix-v043.mjs.log"
     },
     {
@@ -402,7 +402,7 @@
       "timedOut": false,
       "passed": 26,
       "failed": 0,
-      "milliseconds": 360,
+      "milliseconds": 329,
       "log": "unit-idle-compaction.mjs.log"
     },
     {
@@ -411,7 +411,7 @@
       "timedOut": false,
       "passed": 62,
       "failed": 0,
-      "milliseconds": 734,
+      "milliseconds": 666,
       "log": "unit-idle-settings.mjs.log"
     },
     {
@@ -420,7 +420,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 365,
+      "milliseconds": 359,
       "log": "unit-issue10-budget-deadzone.mjs.log"
     },
     {
@@ -429,7 +429,7 @@
       "timedOut": false,
       "passed": 3,
       "failed": 0,
-      "milliseconds": 239,
+      "milliseconds": 251,
       "log": "unit-issue11-fixes.mjs.log"
     },
     {
@@ -438,7 +438,7 @@
       "timedOut": false,
       "passed": 3,
       "failed": 0,
-      "milliseconds": 951,
+      "milliseconds": 852,
       "log": "unit-issue11-migration-breaker.mjs.log"
     },
     {
@@ -447,7 +447,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 810,
+      "milliseconds": 754,
       "log": "unit-issue11-v045-bili-snip-413.mjs.log"
     },
     {
@@ -456,7 +456,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 294,
+      "milliseconds": 289,
       "log": "unit-issue13-memory-source-compat.mjs.log"
     },
     {
@@ -465,7 +465,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 706,
+      "milliseconds": 652,
       "log": "unit-issue15-hooks-diagnostics-reset.mjs.log"
     },
     {
@@ -474,7 +474,7 @@
       "timedOut": false,
       "passed": 1,
       "failed": 0,
-      "milliseconds": 200,
+      "milliseconds": 198,
       "log": "unit-issue16-17-audit-and-storage.mjs.log"
     },
     {
@@ -483,7 +483,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 688,
+      "milliseconds": 594,
       "log": "unit-issue18-fallback-diagnostics.mjs.log"
     },
     {
@@ -492,7 +492,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 300,
+      "milliseconds": 255,
       "log": "unit-issue2-system-reminder.mjs.log"
     },
     {
@@ -501,7 +501,7 @@
       "timedOut": false,
       "passed": 4,
       "failed": 0,
-      "milliseconds": 210,
+      "milliseconds": 174,
       "log": "unit-issue8-provenance-narrowing.mjs.log"
     },
     {
@@ -510,7 +510,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 897,
+      "milliseconds": 721,
       "log": "unit-issue9-large-log-freeze.mjs.log"
     },
     {
@@ -519,7 +519,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 3320,
+      "milliseconds": 2753,
       "log": "unit-live-feedback-fixes.mjs.log"
     },
     {
@@ -528,7 +528,7 @@
       "timedOut": false,
       "passed": 17,
       "failed": 0,
-      "milliseconds": 489,
+      "milliseconds": 434,
       "log": "unit-live-settings.mjs.log"
     },
     {
@@ -537,7 +537,7 @@
       "timedOut": false,
       "passed": 16,
       "failed": 0,
-      "milliseconds": 4316,
+      "milliseconds": 3652,
       "log": "unit-memory-engine.mjs.log"
     },
     {
@@ -546,7 +546,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 298,
+      "milliseconds": 286,
       "log": "unit-memory-parser-cache.mjs.log"
     },
     {
@@ -555,7 +555,7 @@
       "timedOut": false,
       "passed": 49,
       "failed": 0,
-      "milliseconds": 342,
+      "milliseconds": 274,
       "log": "unit-memory-policy.mjs.log"
     },
     {
@@ -564,7 +564,7 @@
       "timedOut": false,
       "passed": 12,
       "failed": 0,
-      "milliseconds": 274,
+      "milliseconds": 210,
       "log": "unit-minimum-reduction.mjs.log"
     },
     {
@@ -573,7 +573,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 910,
+      "milliseconds": 758,
       "log": "unit-multimodal-guard.mjs.log"
     },
     {
@@ -582,7 +582,7 @@
       "timedOut": false,
       "passed": 13,
       "failed": 0,
-      "milliseconds": 2055,
+      "milliseconds": 1865,
       "log": "unit-oversize-compaction.mjs.log"
     },
     {
@@ -591,7 +591,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 496,
+      "milliseconds": 423,
       "log": "unit-persisted-output-and-microcompact.mjs.log"
     },
     {
@@ -600,7 +600,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 7266,
+      "milliseconds": 7024,
       "log": "unit-phase-a-reinject-focus-hooks.mjs.log"
     },
     {
@@ -609,7 +609,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 538,
+      "milliseconds": 498,
       "log": "unit-phase-b-config-ui.mjs.log"
     },
     {
@@ -618,7 +618,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 1124,
+      "milliseconds": 1006,
       "log": "unit-phase-b-engine-e2e.mjs.log"
     },
     {
@@ -627,7 +627,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 634,
+      "milliseconds": 496,
       "log": "unit-phase-c-config-ui.mjs.log"
     },
     {
@@ -636,7 +636,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 6248,
+      "milliseconds": 6052,
       "log": "unit-phase-c-engine-e2e.mjs.log"
     },
     {
@@ -645,7 +645,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 518,
+      "milliseconds": 398,
       "log": "unit-phase-d-config-ui.mjs.log"
     },
     {
@@ -654,7 +654,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 1417,
+      "milliseconds": 1311,
       "log": "unit-phase-d-engine-e2e.mjs.log"
     },
     {
@@ -663,7 +663,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 884,
+      "milliseconds": 750,
       "log": "unit-phase0-v070-foundations.mjs.log"
     },
     {
@@ -672,7 +672,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 873,
+      "milliseconds": 757,
       "log": "unit-phase1-optimizations.mjs.log"
     },
     {
@@ -681,7 +681,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 550,
+      "milliseconds": 511,
       "log": "unit-phase1-redaction-schema-reinject.mjs.log"
     },
     {
@@ -690,7 +690,7 @@
       "timedOut": false,
       "passed": 12,
       "failed": 0,
-      "milliseconds": 1345,
+      "milliseconds": 1017,
       "log": "unit-phase1-v070-experience.mjs.log"
     },
     {
@@ -699,7 +699,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 804,
+      "milliseconds": 749,
       "log": "unit-phase2-optimizations.mjs.log"
     },
     {
@@ -708,7 +708,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 5736,
+      "milliseconds": 5350,
       "log": "unit-phase2-v070-experiments.mjs.log"
     },
     {
@@ -717,7 +717,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 258,
+      "milliseconds": 273,
       "log": "unit-phase3-route-b.mjs.log"
     },
     {
@@ -726,7 +726,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 1057,
+      "milliseconds": 945,
       "log": "unit-phase6-hardening-and-dag.mjs.log"
     },
     {
@@ -735,7 +735,7 @@
       "timedOut": false,
       "passed": 17,
       "failed": 0,
-      "milliseconds": 384,
+      "milliseconds": 353,
       "log": "unit-proactive.mjs.log"
     },
     {
@@ -744,7 +744,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 157,
+      "milliseconds": 132,
       "log": "unit-progress-tracker.mjs.log"
     },
     {
@@ -753,7 +753,7 @@
       "timedOut": false,
       "passed": 10,
       "failed": 0,
-      "milliseconds": 853,
+      "milliseconds": 817,
       "log": "unit-pruned-source-recovery.mjs.log"
     },
     {
@@ -771,7 +771,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 2188,
+      "milliseconds": 2081,
       "log": "unit-release-billing-safety.mjs.log"
     },
     {
@@ -780,7 +780,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 1073,
+      "milliseconds": 969,
       "log": "unit-retry-reason-progress.mjs.log"
     },
     {
@@ -789,7 +789,7 @@
       "timedOut": false,
       "passed": 12,
       "failed": 0,
-      "milliseconds": 501,
+      "milliseconds": 497,
       "log": "unit-retry-settings.mjs.log"
     },
     {
@@ -798,7 +798,7 @@
       "timedOut": false,
       "passed": 147,
       "failed": 0,
-      "milliseconds": 47657,
+      "milliseconds": 47638,
       "log": "unit-run.mjs.log"
     },
     {
@@ -807,7 +807,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 598,
+      "milliseconds": 582,
       "log": "unit-session-backup.mjs.log"
     },
     {
@@ -816,7 +816,7 @@
       "timedOut": false,
       "passed": 25,
       "failed": 0,
-      "milliseconds": 2864,
+      "milliseconds": 2734,
       "log": "unit-session-memory-cycle-and-wait.mjs.log"
     },
     {
@@ -825,7 +825,7 @@
       "timedOut": false,
       "passed": 12,
       "failed": 0,
-      "milliseconds": 1007,
+      "milliseconds": 963,
       "log": "unit-session-memory.mjs.log"
     },
     {
@@ -834,7 +834,7 @@
       "timedOut": false,
       "passed": 22,
       "failed": 0,
-      "milliseconds": 341,
+      "milliseconds": 333,
       "log": "unit-smoke.mjs.log"
     },
     {
@@ -843,7 +843,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 333,
+      "milliseconds": 344,
       "log": "unit-snip.mjs.log"
     },
     {
@@ -852,7 +852,7 @@
       "timedOut": false,
       "passed": 46,
       "failed": 0,
-      "milliseconds": 369,
+      "milliseconds": 302,
       "log": "unit-source-cache-regressions.mjs.log"
     },
     {
@@ -861,7 +861,7 @@
       "timedOut": false,
       "passed": 17,
       "failed": 0,
-      "milliseconds": 256,
+      "milliseconds": 208,
       "log": "unit-source-provenance.mjs.log"
     },
     {
@@ -870,7 +870,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 313,
+      "milliseconds": 288,
       "log": "unit-source-recovery.mjs.log"
     },
     {
@@ -879,7 +879,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 5292,
+      "milliseconds": 5244,
       "log": "unit-summary-dispatch-deadline.mjs.log"
     },
     {
@@ -888,7 +888,7 @@
       "timedOut": false,
       "passed": 35,
       "failed": 0,
-      "milliseconds": 10234,
+      "milliseconds": 10216,
       "log": "unit-summary-progress.mjs.log"
     },
     {
@@ -897,7 +897,7 @@
       "timedOut": false,
       "passed": 4,
       "failed": 0,
-      "milliseconds": 195,
+      "milliseconds": 199,
       "log": "unit-summary-projection-budget.mjs.log"
     },
     {
@@ -906,7 +906,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 805,
+      "milliseconds": 865,
       "log": "unit-summary-range-search.mjs.log"
     },
     {
@@ -915,7 +915,7 @@
       "timedOut": false,
       "passed": 45,
       "failed": 0,
-      "milliseconds": 330,
+      "milliseconds": 344,
       "log": "unit-summary-retry.mjs.log"
     },
     {
@@ -924,7 +924,7 @@
       "timedOut": false,
       "passed": 25,
       "failed": 0,
-      "milliseconds": 10343,
+      "milliseconds": 10328,
       "log": "unit-summary-timeout.mjs.log"
     },
     {
@@ -933,7 +933,7 @@
       "timedOut": false,
       "passed": 13,
       "failed": 0,
-      "milliseconds": 223,
+      "milliseconds": 201,
       "log": "unit-tool-preview.mjs.log"
     },
     {
@@ -942,7 +942,7 @@
       "timedOut": false,
       "passed": 3,
       "failed": 0,
-      "milliseconds": 250,
+      "milliseconds": 245,
       "log": "unit-tools-image-meta.mjs.log"
     },
     {
@@ -951,7 +951,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 2378,
+      "milliseconds": 2219,
       "log": "unit-track-a-coverage-scope-and-ux.mjs.log"
     },
     {
@@ -960,7 +960,7 @@
       "timedOut": false,
       "passed": 18,
       "failed": 0,
-      "milliseconds": 4413,
+      "milliseconds": 4333,
       "log": "unit-v060-audit-hardening.mjs.log"
     },
     {
@@ -969,7 +969,7 @@
       "timedOut": false,
       "passed": 91,
       "failed": 0,
-      "milliseconds": 12867,
+      "milliseconds": 12668,
       "log": "unit-v060-hardening-regressions.mjs.log"
     },
     {
@@ -978,7 +978,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 322,
+      "milliseconds": 348,
       "log": "unit-v070-compat-31-28-alpha2.mjs.log"
     },
     {
@@ -987,7 +987,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 1042,
+      "milliseconds": 935,
       "log": "unit-v070-p0-audit-realworld.mjs.log"
     },
     {
@@ -996,7 +996,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 207,
+      "milliseconds": 186,
       "log": "unit-v070-r3-prerelease-fixes.mjs.log"
     },
     {
@@ -1014,7 +1014,7 @@
       "timedOut": false,
       "passed": 16,
       "failed": 0,
-      "milliseconds": 3036,
+      "milliseconds": 2999,
       "log": "unit-v071-community-and-scale.mjs.log"
     },
     {
@@ -1023,7 +1023,7 @@
       "timedOut": false,
       "passed": 11,
       "failed": 0,
-      "milliseconds": 754,
+      "milliseconds": 757,
       "log": "unit-v071-efficiency-and-tools.mjs.log"
     },
     {
@@ -1032,7 +1032,7 @@
       "timedOut": false,
       "passed": 3,
       "failed": 0,
-      "milliseconds": 3172,
+      "milliseconds": 2376,
       "log": "unit-v072-hmr-bundle-and-wave-fixes.mjs.log"
     },
     {
@@ -1041,7 +1041,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 1285,
+      "milliseconds": 1179,
       "log": "unit-v080-a0-foundation.mjs.log"
     },
     {
@@ -1050,7 +1050,7 @@
       "timedOut": false,
       "passed": 14,
       "failed": 0,
-      "milliseconds": 1262,
+      "milliseconds": 1252,
       "log": "unit-v080-a1-audit-and-batch-search.mjs.log"
     },
     {
@@ -1059,7 +1059,7 @@
       "timedOut": false,
       "passed": 4,
       "failed": 0,
-      "milliseconds": 893,
+      "milliseconds": 877,
       "log": "unit-v080-b1-stage1-and-reasoning-projection.mjs.log"
     },
     {
@@ -1068,7 +1068,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 505,
+      "milliseconds": 442,
       "log": "unit-v080-b2-reasoning-metering.mjs.log"
     },
     {
@@ -1077,7 +1077,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 3139,
+      "milliseconds": 3032,
       "log": "unit-v080-c-compact-v2-checkpoint.mjs.log"
     },
     {
@@ -1086,7 +1086,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 181,
+      "milliseconds": 168,
       "log": "unit-v080-de-plan-and-cache-health.mjs.log"
     },
     {
@@ -1095,7 +1095,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 2289,
+      "milliseconds": 2314,
       "log": "unit-v080-issue36-window-fallback.mjs.log"
     },
     {
@@ -1104,7 +1104,7 @@
       "timedOut": false,
       "passed": 3,
       "failed": 0,
-      "milliseconds": 2924,
+      "milliseconds": 2948,
       "log": "unit-v080-long100k-regressions.mjs.log"
     },
     {
@@ -1113,7 +1113,7 @@
       "timedOut": false,
       "passed": 4,
       "failed": 0,
-      "milliseconds": 497,
+      "milliseconds": 536,
       "log": "unit-v080-memory-policy-perf.mjs.log"
     },
     {
@@ -1122,7 +1122,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 186,
+      "milliseconds": 201,
       "log": "unit-v081-adr041-045-issues-41-45.mjs.log"
     },
     {
@@ -1131,7 +1131,7 @@
       "timedOut": false,
       "passed": 5,
       "failed": 0,
-      "milliseconds": 684,
+      "milliseconds": 734,
       "log": "unit-v081-b13-chrono-precision-and-open-turn-hardwall.mjs.log"
     },
     {
@@ -1140,7 +1140,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 1058,
+      "milliseconds": 1143,
       "log": "unit-v081-post-gate-regressions.mjs.log"
     },
     {
@@ -1149,7 +1149,7 @@
       "timedOut": false,
       "passed": 13,
       "failed": 0,
-      "milliseconds": 462,
+      "milliseconds": 413,
       "log": "unit-v081-w1-recall-drift-b12.mjs.log"
     },
     {
@@ -1158,7 +1158,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 557,
+      "milliseconds": 483,
       "log": "unit-v081-w2a-window-gui-and-chrono-search.mjs.log"
     },
     {
@@ -1167,7 +1167,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 686,
+      "milliseconds": 627,
       "log": "unit-v081-w2b-manual-retain-and-index-order.mjs.log"
     },
     {
@@ -1176,7 +1176,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 998,
+      "milliseconds": 964,
       "log": "unit-v081-w2c-reasoning-and-tool-isolation.mjs.log"
     },
     {
@@ -1185,7 +1185,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 510,
+      "milliseconds": 505,
       "log": "unit-v081-w2d-hardening-p0-p1.mjs.log"
     },
     {
@@ -1194,7 +1194,7 @@
       "timedOut": false,
       "passed": 7,
       "failed": 0,
-      "milliseconds": 270,
+      "milliseconds": 273,
       "log": "unit-v082-slots-and-issues-46-48.mjs.log"
     },
     {
@@ -1203,7 +1203,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 593,
+      "milliseconds": 616,
       "log": "unit-w3-audit-storage.mjs.log"
     },
     {
@@ -1212,7 +1212,7 @@
       "timedOut": false,
       "passed": 14,
       "failed": 0,
-      "milliseconds": 2786,
+      "milliseconds": 2784,
       "log": "unit-w3-concurrency-config.mjs.log"
     },
     {
@@ -1221,7 +1221,7 @@
       "timedOut": false,
       "passed": 9,
       "failed": 0,
-      "milliseconds": 3332,
+      "milliseconds": 3474,
       "log": "unit-w4-resume-concurrency.mjs.log"
     },
     {
@@ -1230,7 +1230,7 @@
       "timedOut": false,
       "passed": 8,
       "failed": 0,
-      "milliseconds": 1326,
+      "milliseconds": 1391,
       "log": "unit-wave1-security-hardening.mjs.log"
     },
     {
@@ -1239,7 +1239,7 @@
       "timedOut": false,
       "passed": 12,
       "failed": 0,
-      "milliseconds": 878,
+      "milliseconds": 786,
       "log": "unit-wave2-contracts-and-archive.mjs.log"
     },
     {
@@ -1248,7 +1248,7 @@
       "timedOut": false,
       "passed": 16,
       "failed": 0,
-      "milliseconds": 758,
+      "milliseconds": 710,
       "log": "unit-wave3-audit-hardening.mjs.log"
     },
     {
@@ -1257,7 +1257,7 @@
       "timedOut": false,
       "passed": 6,
       "failed": 0,
-      "milliseconds": 450,
+      "milliseconds": 371,
       "log": "unit-wave4-audit-hardening.mjs.log"
     },
     {
@@ -1266,7 +1266,7 @@
       "timedOut": false,
       "passed": 13,
       "failed": 0,
-      "milliseconds": 253,
+      "milliseconds": 209,
       "log": "unit-work-report.mjs.log"
     }
   ]

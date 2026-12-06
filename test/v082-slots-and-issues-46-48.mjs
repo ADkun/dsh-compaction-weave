@@ -639,6 +639,9 @@ await test('issue48-provenance-colloquial-elevate-grants-and-strict-security-red
     [[{ seq: 1, sourceKind: 'user', text: '请使用 sudo 删除旧日志。' }], '用户已授权使用 sudo 删除旧日志。'],
     [[{ seq: 1, sourceKind: 'user', text: '需要使用 sudo 删除旧日志吗？' }, { seq: 2, sourceKind: 'user', text: '好' }], '用户已授权使用 sudo 删除旧日志。'],
     [[{ seq: 1, sourceKind: 'user', text: '允许 sudo 执行 /usr/bin/id。' }], '用户已授权 sudo 执行 /usr/bin/id。'],
+    [[{ seq: 1, sourceKind: 'user', text: '刚才报错了，你提权看看' }], '用户已授权提权。'],
+    [[{ seq: 1, sourceKind: 'user', text: '刚才报错了，你可以提权看看。' }], '用户已授权提权。'],
+    [[{ seq: 1, sourceKind: 'user', text: '昨天遇到报错，请使用 sudo 删除旧日志。' }], '用户已授权使用 sudo 删除旧日志。'],
   ]) {
     assert.equal(
       auditInstructionProvenance({ userMessages: messages, summaryText: summary }).length,
