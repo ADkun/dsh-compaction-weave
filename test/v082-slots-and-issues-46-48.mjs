@@ -194,6 +194,39 @@ await test('v082-slots-adjacent-literal-close-substantive-heading-and-fail-close
   assert.ok(mlCompiled.includes('Never deploy production.'));
   assert.ok(mlCompiled.includes('## 2. Verified State and Artifacts\nState'));
 
+  // Mixed-delimiter multiline backtick span must match exact delimiter length (not prefix of ```),
+  // and escaped/unmatched stray backticks must NEVER suppress subsequent structural slot tags.
+  const mixedBacktickRuns = [
+    '<weave_s1>',
+    'Example ``text ``` code `',
+    '</weave_s1>',
+    '`` done.',
+    '',
+    'Never deploy production.',
+    '<weave_s2>State</weave_s2>',
+    '<weave_s3>Next</weave_s3>',
+  ].join('\n');
+  const mixedCompiled = compileCheckpointSlots(mixedBacktickRuns, { language: 'en' });
+  assert.equal(validateSummaryStructure(mixedCompiled, { language: 'en', format: 'v2' }).ok, true);
+  assert.ok(mixedCompiled.includes('Never deploy production.'));
+  const mixedJson = unwrapJsonSectionMap(JSON.stringify({ summary: mixedBacktickRuns }), { language: 'en', format: 'v2' });
+  assert.equal(validateSummaryStructure(mixedJson, { language: 'en', format: 'v2' }).ok, true);
+  assert.ok(mixedJson.includes('Never deploy production.'));
+
+  for (const strayBacktickBody of ['Keep the \\` marker.', 'Keep the ` marker.']) {
+    const rawStray = [
+      '<weave_s1>',
+      strayBacktickBody,
+      '</weave_s1>',
+      '<weave_s2>State ok</weave_s2>',
+      '<weave_s3>Next ok</weave_s3>',
+    ].join('\n');
+    const strayCompiled = compileCheckpointSlots(rawStray, { language: 'en' });
+    assert.equal(validateSummaryStructure(strayCompiled, { language: 'en', format: 'v2' }).ok, true, strayBacktickBody);
+    assert.ok(strayCompiled.includes(strayBacktickBody));
+    assert.ok(strayCompiled.includes('## 2. Verified State and Artifacts\nState ok'));
+  }
+
   // P2 #6: continuation output containing unfenced slot examples MUST NOT be rewritten into v2 Markdown,
   // even if the instruction/focus itself mentions `<weave_s1>` and omits explicit `outputFormat`.
   const contText = [
@@ -466,6 +499,46 @@ await test('issue48-provenance-colloquial-elevate-grants-and-strict-security-red
     summaryText: '## 1. 活跃约束与参数\n- 用户已同意发布插件 A 并删除旧备份。\n## 2. 已核实状态与产物\n- 完成。\n## 3. 关键决策与下一步\n- 继续。\n## 4. 近期关键原话锚点\n[由引擎填充]',
   });
   assert.equal(separateCompoundPass.length, 0, `Separately authorized compound claim must pass: ${JSON.stringify(separateCompoundPass)}`);
+
+  // Negative 8 (6Astra final P1 #1): path targets containing verb/generic words (/run, /updates) MUST stay protected.
+  for (const pathTarget of ['/run', '/updates']) {
+    const pathDropped = auditInstructionProvenance({
+      userMessages: [{ seq: 1, sourceKind: 'user', text: `你可以删除 ${pathTarget}。` }],
+      summaryText: '用户已授权删除完成。',
+    });
+    assert.equal(pathDropped.length > 0, true, `Dropping path target ${pathTarget} under 删除完成 must remain blocked`);
+    const pathKept = auditInstructionProvenance({
+      userMessages: [{ seq: 1, sourceKind: 'user', text: `你可以删除 ${pathTarget}。` }],
+      summaryText: `用户已授权删除 ${pathTarget}。`,
+    });
+    assert.equal(pathKept.length, 0, `Keeping explicit path target ${pathTarget} must pass`);
+  }
+
+  // Negative 9 (6Astra final P1 #2): punctuation-free trailing 1-char unauthorized action MUST remain blocked.
+  const trailingSingleCharVerb = auditInstructionProvenance({
+    userMessages: [
+      { seq: 1, sourceKind: 'user', text: '可以发布插件 A。' },
+      { seq: 2, sourceKind: 'user', text: '可以运行检查。' },
+    ],
+    summaryText: '用户已授权发布插件 A、运行检查、删',
+  });
+  assert.equal(trailingSingleCharVerb.length > 0, true, 'Trailing 1-char unauthorized verb 删 must be audited and blocked');
+
+  // Positive 4 (6Astra P2 #3): explicit sudo imperative and proposal touching 日志 MUST still pass.
+  const sudoLogImperative = auditInstructionProvenance({
+    userMessages: [{ seq: 1, sourceKind: 'user', text: '请使用 sudo 删除旧日志。' }],
+    summaryText: '用户已授权使用 sudo 删除旧日志。',
+  });
+  assert.equal(sudoLogImperative.length, 0, `Explicit sudo imperative touching 日志 must pass: ${JSON.stringify(sudoLogImperative)}`);
+
+  const sudoLogProposal = auditInstructionProvenance({
+    userMessages: [
+      { seq: 1, sourceKind: 'user', text: '需要使用 sudo 删除旧日志吗？' },
+      { seq: 2, sourceKind: 'user', text: '好' },
+    ],
+    summaryText: '用户已同意使用 sudo 删除旧日志。',
+  });
+  assert.equal(sudoLogProposal.length, 0, `Explicit sudo Q/A touching 日志 must pass: ${JSON.stringify(sudoLogProposal)}`);
 });
 
 await test('issue46-continuation-too-large-budget-arith-and-preflight-diagnostics', async () => {
