@@ -465,7 +465,7 @@ await test('cancellation-and-idle-compaction-ignore-system-reminder-and-external
       { type: 'turn/end', time: 11 * MINUTE + 1, data: {} },
       { type: 'user/message', time: now - MINUTE, data: { id: 'rem', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '<system-reminder>refresh</system-reminder>' }] } },
       { type: 'user/message', time: now - MINUTE, data: { id: 'fold', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'FOLD' }] } },
-      { type: 'agent/inbox/spliced', time: now, data: { inserted: [realInput] } },
+      { type: 'agent/inbox/spliced', time: now, data: { target: 'next-turn', inserted: [realInput] } },
       { type: 'turn/start', time: now, data: { turn: 2 } },
     ];
     const idleSession = makeSession(idleEvents);

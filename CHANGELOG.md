@@ -1,5 +1,11 @@
 # 更新记录
 
+## [Unreleased]
+
+- **闲置恢复 0-LLM 微压缩改为「按宿主开回合结构」判定、kind 无关（[idle-compaction.js](lib/idle-compaction.js)、[config.js](lib/config.js)、[idle-compaction.mjs](test/idle-compaction.mjs)）**：
+  - 触发识别改为结构信号：仅当 payload 消息的 id 曾由 `agent/inbox/spliced` 的 `target==='next-turn'` 插入（宿主 `followup` 唤醒式开新回合）才算回合触发，与 `source.kind` 无关；`steer`/`inject` 走 `next-step`、`runtime-context` 在 hook 之后才投影，二者天然被排除。故凡经宿主 `followup`（next-turn 唤醒）投递的来源全覆盖（含 user、bot、team、schedule、IM 桥 wechat/qq 及第三方自定义 kind）；`steer`/`inject`（`next-step`）不作回合触发——含 idle 下 `mode:'steer'` 唤醒的回合不触发闲置折叠。
+  - 仍保留内容级过滤（`external-fold` / `system-reminder-only` / `reference-prefix-only` / 非 user 角色）与全部时序护栏（`turn/start` 回溯、`arrivedAt=min`、阈值、arrival 缺失即不折等）；`isUserInput` 一字未改（memory/snip/collapse 不受影响），`lastActivity` 仍用 `isUserInput` 以免注入提醒刷新时钟；旧 `isIdleResumeInput` 与 kind 白名单已删除。
+
 ## [0.8.2] - 2026-12-06
 
 - **v2 单次调用 ASCII 槽位填块协议（根治 `#48` / `#45` 弱模型标题漂移，[prompt.js](lib/prompt.js)、[validate.js](lib/validate.js)、[summary.js](lib/summary.js)；感谢 `@soberkeen` 与 `@GarrisonDivision` 反馈与样本）**：

@@ -36,7 +36,7 @@ function userTurn(id, ageMinutes = 31) {
   const events = [
     {type:'assistant/message', time:now-ageMinutes*60000, data:{}},
     {type:'turn/end', time:now-ageMinutes*60000, data:{}},
-    {type:'agent/inbox/spliced', time:now, data:{inserted:[input]}},
+    {type:'agent/inbox/spliced', time:now, data:{target:'next-turn', inserted:[input]}},
     {type:'turn/start', time:now, data:{turn:2}},
   ].map((e,seq) => ({...e,seq}));
   const session = {id,seq:events.length,eventAt:seq=>events[seq],surface:{nodes:[]}};

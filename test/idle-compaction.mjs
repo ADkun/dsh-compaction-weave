@@ -14,6 +14,7 @@ const event=(type,time,data={})=>({type,time,data});
 const user=(time,id='old-user',kind='user')=>event('user/message',time,{id,role:'user',source:{kind},content:[{type:'text',text:'Earlier instruction.'}]});
 const assistant=time=>event('assistant/message',time,{message:{id:'reply',role:'assistant',source:{kind:'model'},content:[{type:'text',text:'Earlier response.'}]}});
 const arrival=(time,messages=[input])=>event('agent/inbox/spliced',time,{target:'next-turn',start:0,inserted:messages});
+const stepInject=(time,messages=[input])=>event('agent/inbox/spliced',time,{target:'next-step',start:0,inserted:messages});
 function session(events){
   const log=events.map((e,seq)=>({...e,seq}));
   return {id:'idle-fixture',seq:log.length,eventAt:seq=>log[seq],surface:{nodes:log.filter(e=>e.type.endsWith('/message')).map(e=>e.seq)}};
@@ -26,9 +27,46 @@ await test('strict-threshold-and-disabled',()=>{
   assert.equal(idleResumeDue(resumed(now-29*MINUTE),[input],30,now),null);
   assert.equal(idleResumeDue(resumed(),[input],30,now).elapsedMs,31*MINUTE);
 });
-await test('only-real-new-user-input',()=>{
-  for(const messages of [[],[{...input,role:'tool'}],[{...input,source:{kind:'runtime-context'}}],[{...input,source:{kind:'agent-message'}}],[{...input,source:{kind:'compact-checkpoint'}}]])assert.equal(idleResumeDue(resumed(),messages,30,now),null);
-  assert.ok(idleResumeDue(resumed(),[{...input,source:undefined}],30,now));
+await test('turn-sources-are-structural-not-kind',()=>{
+  // Real user plus arbitrary bot/team/schedule/IM/plugin sources — identical
+  // result for every kind, because the trigger is "delivered via next-turn",
+  // not a kind allowlist. This is the zero-maintenance guarantee.
+  for(const kind of ['user','agent-message','team-message','schedule','wechat','plugin:foo','some-custom']){
+    assert.equal(idleResumeDue(resumed(),[{...input,source:{kind}}],30,now).elapsedMs,31*MINUTE,kind+' via next-turn should open an idle turn');
+  }
+  assert.equal(idleResumeDue(resumed(),[{...input,source:undefined}],30,now).elapsedMs,31*MINUTE,'missing kind still counts');
+});
+await test('next-step-injection-does-not-open-a-turn',()=>{
+  // Same kind as an agent-message turn, but inserted into next-step (steer/inject
+  // mid-turn). Structurally it is not a turn opener, so it must not fold.
+  const s=session([user(now-90*MINUTE),assistant(now-89*MINUTE),event('turn/end',now-89*MINUTE+1),stepInject(now),event('turn/start',now)]);
+  assert.equal(idleResumeDue(s,[{...input,source:{kind:'agent-message'}}],30,now),null);
+});
+await test('turn-trigger-within-threshold-does-not-fire',()=>{
+  for(const kind of ['user','agent-message','schedule']){
+    assert.equal(idleResumeDue(resumed(now-29*MINUTE),[{...input,source:{kind}}],30,now),null,kind+' within threshold must not fold');
+  }
+});
+await test('turn-trigger-still-rejects-non-instruction-content',()=>{
+  for(const kind of ['user','agent-message','schedule']){
+    assert.equal(idleResumeDue(resumed(),[{...input,source:{kind},content:[{type:'text',text:'<system-reminder>note</system-reminder>'}]}],30,now),null,kind+' reminder-only');
+    assert.equal(idleResumeDue(resumed(),[{...input,source:{kind},externalFold:true}],30,now),null,kind+' externalFold');
+    assert.equal(idleResumeDue(resumed(),[{...input,source:{kind},content:[{type:'text',text:'=== 长期记忆 ===\n一些记忆内容'}]}],30,now),null,kind+' reference-prefix-only');
+    assert.equal(idleResumeDue(resumed(),[{...input,role:'tool',source:{kind}}],30,now),null,kind+' wrong role');
+  }
+});
+await test('runtime-context-payload-alone-does-not-fold',()=>{
+  // A runtime-context block never rides next-turn; without a next-turn insert it
+  // is not a turn trigger even though its payload content looks like plain text.
+  const s=session([user(now-90*MINUTE),assistant(now-89*MINUTE),event('turn/end',now-89*MINUTE+1),event('turn/start',now)]);
+  assert.equal(idleResumeDue(s,[{id:'rctx',role:'user',source:{kind:'runtime-context'},content:[{type:'text',text:'system context'}]}],30,now),null);
+});
+await test('next-step-only-turn-does-not-trigger-idle',()=>{
+  // S2 Deliberate boundary (NOT a bug): a turn opened only by a next-step
+  // steer/inject — e.g. an idle mode:'steer' wakeup — has no next-turn insert,
+  // so even with a real >threshold gap since last activity it must NOT fold.
+  const s=session([user(now-90*MINUTE),assistant(now-89*MINUTE),event('turn/end',now-89*MINUTE+1),stepInject(now),event('turn/start',now)]);
+  assert.equal(idleResumeDue(s,[{...input,source:{kind:'user'}}],30,now),null);
 });
 await test('new-conversation-never-compacts',()=>{
   assert.equal(idleResumeDue(session([arrival(now),event('turn/start',now)]),[input],30,now),null);
