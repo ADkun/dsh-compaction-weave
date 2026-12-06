@@ -114,8 +114,8 @@ Under Windows / Node.js `v24.19.0` (`v0.8.2`):
 | Verification gate | Scope & conditions | Result | Reference |
 | --- | --- | --- | --- |
 | **Static & DAG topology (`npm run check`)** | `404` release files, package `0.8.2`, relative links/images, personal-path gate, bundle SHA-256 sync | **93 non-client ESM modules, 0 cycles passed** | [../../scripts/check.mjs](../../scripts/check.mjs) |
-| **Offline unit suites (`npm test`)** | Separate child processes + isolated temp `DSH_HOME` (legacy prose regex specs archived in [`test/archived-regex/`](../../test/archived-regex/README.md)) | **131 suites, 1,771 checks passed, 0 failures** | [../test-results.json](../test-results.json), [../../test/v082-slots-and-issues-46-48.mjs](../../test/v082-slots-and-issues-46-48.mjs) |
-| **Real DSH host integration (`npm run test:host`)** | `--host-modules` against DSH host runtime (`0.2.2-rc.1`) | **9 host suites + 131 offline = 140 suites, 1,906 checks passed, 0 failures** | [../test-results.json](../test-results.json), [../../.github/workflows/ci.yml](../../.github/workflows/ci.yml) |
+| **Offline unit suites (`npm test`)** | Separate child processes + isolated temp `DSH_HOME` (legacy prose regex specs archived in [`test/archived-regex/`](../../test/archived-regex/README.md)) | **131 suites, 1,772 checks passed, 0 failures** | [../test-results.json](../test-results.json), [../../test/v082-slots-and-issues-46-48.mjs](../../test/v082-slots-and-issues-46-48.mjs) |
+| **Real DSH host integration (`npm run test:host`)** | `--host-modules` against DSH host runtime (`0.2.2-rc.1`) | **9 host suites + 131 offline = 140 suites, 1,907 checks passed, 0 failures** | [../test-results.json](../test-results.json), [../../.github/workflows/ci.yml](../../.github/workflows/ci.yml) |
 | **Release bundle verification (`npm run pack:release`)** | `0.8.2` tarball, `dsh-compaction-weave.tgz`, source tarball, `SHA256SUMS.txt` | **Passed (`215` runtime files / `404` source files, 0 leaks)** | [../../scripts/release.mjs](../../scripts/release.mjs) |
 
 ---

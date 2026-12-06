@@ -114,8 +114,8 @@
 | 验证维度 | 范围与条件 | 结果 | 数据记录 |
 | --- | --- | --- | --- |
 | **静态与拓扑校验 (`npm run check`)** | `404` 个发布源文件、`package.json` `0.8.2`、Markdown 相对链接/图片、个人路径检查、单文件 bundle SHA-256 同步 | **93 个非客户端 ESM 模块 `0` 环 DAG 全部通过** | [../scripts/check.mjs](../scripts/check.mjs) |
-| **全量离线单元测试 (`npm test`)** | 独立进程 + 隔离临时 `DSH_HOME`（旧散文正则测试归档至 [`test/archived-regex/`](../test/archived-regex/README.md)） | **131 套、1,771 项用例全部通过，0 失败** | [test-results.json](test-results.json)、[../test/v082-slots-and-issues-46-48.mjs](../test/v082-slots-and-issues-46-48.mjs) |
-| **真实 DSH 宿主集成测试 (`npm run test:host`)** | `--host-modules` 实测 DSH 宿主运行时（`0.2.2-rc.1`） | **9 套宿主集成套件连同离线共 140 套、1,906 项用例全绿，0 失败** | [test-results.json](test-results.json)、[../.github/workflows/ci.yml](../.github/workflows/ci.yml) |
+| **全量离线单元测试 (`npm test`)** | 独立进程 + 隔离临时 `DSH_HOME`（旧散文正则测试归档至 [`test/archived-regex/`](../test/archived-regex/README.md)） | **131 套、1,772 项用例全部通过，0 失败** | [test-results.json](test-results.json)、[../test/v082-slots-and-issues-46-48.mjs](../test/v082-slots-and-issues-46-48.mjs) |
+| **真实 DSH 宿主集成测试 (`npm run test:host`)** | `--host-modules` 实测 DSH 宿主运行时（`0.2.2-rc.1`） | **9 套宿主集成套件连同离线共 140 套、1,907 项用例全绿，0 失败** | [test-results.json](test-results.json)、[../.github/workflows/ci.yml](../.github/workflows/ci.yml) |
 | **独立发布打包校验 (`npm run pack:release`)** | `0.8.2` 归档包、`dsh-compaction-weave.tgz`、源码归档、`SHA256SUMS.txt` | **通过（`215` 运行文件 / `404` 源文件，0 泄漏）** | [../scripts/release.mjs](../scripts/release.mjs) |
 
 ---

@@ -7,14 +7,14 @@
   - 解析器 [`compileCheckpointSlots`](lib/validate.js) 支持围栏感知（代码围栏内标签不误切）、弱模型漏写 `</weave_s1>`/`</weave_s2>` 在下一槽起始标签处自动闭合及 `</weave_s3>` 截到 EOF 容错、槽内重复首行 `## 1..3` 去重与自动语言中英文判定；缺槽/重复/乱序/全空严格不拼装并透出识别到的槽位号，`detectForeignBiliSummaryOutput` 仍优先报错；
   - 完全保留旧 `## 1..4` Markdown 与单键 JSON 解析作为零开关兼容回退，并在 `V2_SECTION_TITLE_VARIANTS` 补入 `#48` 实测变体（`Active Constraints and Red Lines` / `Active Constraints and Hard Rules`、`决策、遗留问题与下一步` / `关键决策、遗留问题与下一步`、`逐字用户锚点`）。
 - **修复 Issue `#48` `provenance` 口语授权虚词误报与提权动词支持（[audit/provenance.js](lib/audit/provenance.js)）**：
-  - 在 `stripGrantBoilerplate` 剥离无实义前导口语连接词（`自己|自行|亲自|之后|后`）与句尾语气助词（`的|了|吧|呀|啊`），在 `approvalTargetsMatch` 对正例声明有条件剥离纯完成态后缀（`成功|完成|完毕`），解决 `"你可以自己提权的"` → `"用户授权后提权成功。"` / `"用户已授权提权。"` 误报；同步在 `ACTION_DIRECTIVE_RE` 与 `VERB_FAMILIES` 补入 `elevate` 族（`提权|提升权限|获取管理员权限|sudo|runas`），确保未信任/已撤回提权声明及范围缩小（如 `"可以发布插件 A"` → `"用户已同意发布。"`）保持 100% 强拦截。
+  - 在 `stripGrantBoilerplate` 剥离无实义前导口语连接词（`自己|自行|亲自|之后|后`）与句尾语气助词（`的|了|吧|呀|啊`），在 `approvalTargetsMatch` 对正例声明有条件剥离纯完成态后缀（`成功|完成|完毕`），解决 `"你可以自己提权的"` → `"用户授权后提权成功。"` / `"用户已授权提权。"` 误报；同步引入独立提权提议/显式祈使识别（排除`"发现提权漏洞"`等纯观察陈述避免绕过）与 `elevate` 动词族，强制要求声明动作族被授权覆盖并阻止具名对象退化宽化（如 `"你可以删除旧备份"` → `"用户已授权删除旧备份并提权成功。"`、`"可以发布插件 A"` → `"用户已同意发布。"` / `"用户已同意发布完成。"` 均保持 100% 强拦截）。
 - **修复 Issue `#46` `CONTINUATION_TOO_LARGE` 算术预算不可行可观测与文案拆分（[engine/fallback-guards.js](lib/engine/fallback-guards.js)、[continuation.js](lib/continuation.js)、[failure-diagnostics.js](lib/failure-diagnostics.js)；感谢 `@qqGit-0528`）**：
-  - 在 `budget-arith-exhausted` 与 `continuation-preflight-budget` 抛错点挂载 `throwSite` 及 `{ retainedTokens, reductionTarget, available, thresholdTokens, archivedTokens }`（保留有符号负值 `available`，如 `-121667`）；
-  - 将此类算术/预检拦截在 `failureKind` 中归类为 `local-storage-or-budget`（不再误标 `content-validation`），并在 `failureExplanation` 明确解释“受保留上下文与目标降幅的算术预算不足，尚未发起本块摘要请求”、部分已提交块保护提示及调小 `minimumReductionRatio` / `retainRatio` 引导。
+  - 在 `budget-arith-exhausted` 抛错点挂载 `throwSite` 与 5 项预算数字 `{ retainedTokens, reductionTarget, available, thresholdTokens, archivedTokens }`（保留有符号负值 `available`，如 `-121667`），并在 `continuation-preflight-budget` 抛错点挂载 `throwSite`；
+  - 将此类算术/预检拦截在顶层诊断字段与尝试行 `failureKind` 中均归类为 `local-storage-or-budget`（零模型调用同样生效，不再误标 `content-validation`），并在 `failureExplanation` 明确解释“受保留上下文与目标降幅的算术预算不足，尚未发起本块摘要请求”、部分已提交块保护提示及调小 `minimumReductionRatio` / `retainRatio` 引导。
 - **完善 Issue `#47` 第三方通道示例与 `0.4.x → 0.8.x` 迁移文档（[configuration.md](docs/configuration.md)、[configuration.en.md](docs/en/configuration.md)、[ai-reference.md](docs/ai-reference.md)）**：
   - 补充 `dsh-mnemon` 与 `plugin:hindsight` `extraReferenceSourceKinds` 示例及 `0.4.x → 0.8.x` 升级说明。
 - **工程验证与发布收口（`npm run check` / `npm test` / `npm run test:host` / `npm run pack:release`）**：
-  - `npm run check`（`404` 源文件 / `93` 非客户端 ESM 模块 `0` 环 DAG / bundle SHA-256 同步）、`npm test`（**`131` 套、`1,771` 项通过，0 失败**，含新增 [v082-slots-and-issues-46-48.mjs](test/v082-slots-and-issues-46-48.mjs)）、`npm run test:host`（**`140` 套、`1,906` 项通过，0 失败**）及 `npm run pack:release`（`215` 运行文件 / `404` 源文件）全部通过。
+  - `npm run check`（`404` 源文件 / `93` 非客户端 ESM 模块 `0` 环 DAG / bundle SHA-256 同步）、`npm test`（**`131` 套、`1,772` 项通过，0 失败**，含新增 [v082-slots-and-issues-46-48.mjs](test/v082-slots-and-issues-46-48.mjs)）、`npm run test:host`（**`140` 套、`1,907` 项通过，0 失败**）及 `npm run pack:release`（`215` 运行文件 / `404` 源文件）全部通过。
 
 ## [0.8.1] - 2026-12-05
 
